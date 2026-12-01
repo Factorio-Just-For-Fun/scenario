@@ -14,14 +14,14 @@ Severity legend: 🔴 genuine bug · 🟠 security / robustness · 🟡 design /
 
 Items 1–9 are mechanical and safe; **9 and 11 need a product decision** first.
 
-- [ ] **1.** `expcore/permission_groups.lua:329` — `table.insert(player, player)` → `table.insert(players, player)`; fix inverted doc line 310
-- [ ] **2.** `expcore/commands.lua:764` — quoted-arg pattern `'"[^"]-"` → `'"[^"]+"'`
-- [ ] **3.** `modules/commands/roles.lua:18,38` — `set_flag('admin-only')` → `set_flag('admin_only')`
-- [ ] **4.** `modules/commands/home.lua:17` — guard `pos` (result), not `position` (input)
-- [ ] **5.** `modules/gui/debug/model.lua:43` — `or` → `and` (type condition is always true)
-- [ ] **6.** `config/expcore/roles.lua:179` — `disallow(default.allowed)` → `disallow(default.allowed_actions)`
-- [ ] **7.** `expcore/roles.lua:778` — `internal.root.name` → `internal.root` (root is stored as a string)
-- [ ] **8.** `expcore/roles.lua:1104` — `block_auto_assign` check: compare role *names* against a lookup of role objects flagged `block_auto_assign`
+- [x] **1.** `expcore/permission_groups.lua:329` — `table.insert(player, player)` → `table.insert(players, player)`; fix inverted doc line 310
+- [x] **2.** `expcore/commands.lua:764` — quoted-arg pattern `'"[^"]-"` → `'"[^"]+"'`
+- [x] **3.** `modules/commands/roles.lua:18,38` — `set_flag('admin-only')` → `set_flag('admin_only')`
+- [x] **4.** `modules/commands/home.lua:17` — guard `pos` (result), not `position` (input)
+- [x] **5.** `modules/gui/debug/model.lua:43` — `or` → `and` (type condition is always true)
+- [x] **6.** `config/expcore/roles.lua:179` — `disallow(default.allowed)` → `disallow(default.allowed_actions)`
+- [x] **7.** `expcore/roles.lua:778` — `internal.root.name` → `internal.root` (root is stored as a string)
+- [x] **8.** `expcore/roles.lua:1104` — `block_auto_assign` check: compare role *names* against a lookup of role objects flagged `block_auto_assign`
 - [ ] **9.** `config/expcore/roles.lua:106–131` — fix minutes-vs-ticks threshold mismatch (**decision:** intended semantics of the `sec25`/`sec5` fallbacks)
 - [ ] **10.** `expcore/commands.lua` — convert `params` from string-keyed table to ordered array (parsing at :814 + help text at :617)
 - [ ] **11.** `clear-inventory` — fix or drop the chest-move path (`common.lua:644` `entity.can_insert` is a LuaInventory method; caller passes a LuaInventory; no surface/position passed) (**decision:** keep as move-to-chests or be honest about plain clear; rename `move-inventory` alias)
