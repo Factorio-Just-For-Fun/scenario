@@ -246,6 +246,10 @@ control stage `event_handlers[event_name]` is still nil (wiring happens in `add_
 :422–452). Asymmetric with `add_removable`. **No callers exist in the repo** (verified) —
 dead API that is also broken; delete it or fix it and its TODO (`event_view.lua:163`).
 
+**Resolved:** deleted — the entire removable family, its handler tables, the `Global.register`
+storage block and the `add_handlers` wiring are gone from `utils/event.lua` (see the
+dead-code section below); the TODO at `event_view.lua:163` was removed with it.
+
 ### `clear-inventory` — a command that does half its job (18 + 19)
 
 #### 18. `move_items_stack` calls a method that doesn't exist on the entity
@@ -368,34 +372,66 @@ passed, so items would land at `{0,0}` on `game.surfaces[1]`, not near the playe
 
 ## 🟡 Dead code (all verified zero-callers by repo-wide grep)
 
-- **`expcore/common.lua`:** `type_error` (:42), `multi_type_error` (:77), `validate_argument_type`
+✅ **All items removed.** Every symbol was re-verified zero-callers immediately before deletion;
+luacheck passes with 0 warnings / 0 errors; a reverse-check confirmed every locale key still
+referenced from code exists in all three locales. The pass also surfaced extra dead items
+beyond the original inventory, all removed: `Roles.set_custom_tag` (+ its doc-example uses),
+`Roles._prototype:get_players` / `:print`, the dead `self.auto_assign_condition` field write,
+`Token.set_global` / `Token.uid` / `Token.runtime_uid`, `Queue.size`, `PriorityQueue.size`,
+`EventCore.get_event_handlers` / `get_on_nth_tick_event_handlers` (existed only for the
+removable family), the stale commented `Event` require in `permission_groups.lua`, and the
+whole `overrides/debug.lua` module + `Debug` global + `_CHEATS` flag (their last consumers were
+the functions deleted in this pass). Kept deliberately: the sin/cos overrides in
+`overrides/math.lua` (behavioural desync fix) and `commands.lua` `rtn == Commands.error`
+(defensive clause).
+
+- [x] **`expcore/common.lua`:** `type_error` (:42), `multi_type_error` (:77), `validate_argument_type`
   (:96), `validate_argument_multi_type` (:124), `error_if_runetime_closure` (:149, "runetime"
   typo), `cast_bool` (:189), `ternary` (:195), `comma_value` (:201), `set_and_return` (:216),
   `get_file_path` (:256), `enum` (:273), `get_actor` (:330), `copy_items_stack` (:553),
-  `print_grid_value` (:764), `clear_flying_text` (:816) — plus a ~90-line commented-out legacy
+  `print_grid_value` (:764), `clear_flying_text` (:816) — plus the ~90-line commented-out legacy
   implementation at :654–745.
-- **`expcore/commands.lua`:** `remove_authenticator` (:246, leaves holes in the array),
-  `remove_parse` (:346), `Commands.get` (:394), `Commands.search` (:424); `:875`
-  `rtn == Commands.error` compares a return value to a **function** (never true).
-- **`expcore/roles.lua`:** `print_to_roles` (:213), `print_to_roles_higher` (:228),
-  `print_to_roles_lower` (:248), `Roles.debug` (:194); `short_hand` (:700) stored but never read.
-- **`utils/game.lua`:** `player_print` (:46).
-- **`utils/event.lua`:** the entire `add_removable`/`remove_removable` family (see bug 17).
-- **`utils/color_presets.lua:31`:** `chart_reuse` — misspelling of *chartreuse*, unused.
-- **Commented blocks:** `permission_groups.lua:110–147` (38 lines, "until a role system is
-  added" — it exists now), `player-list.lua:160–175` (the sole reason for the `Colors` require
-  + `luacheck:ignore 211`), `debug/main_view.lua:35–41` (caption "Debuggertron 3002" vs "3000").
-- **Locale-only sections with zero code references** (biggest cluster in `locale/en/`):
-  - `commands.cfg`: `[expcom-artillery]`, `[expcom-bonus]`, `[expcom-cheat]`, `[expcom-chelp]`,
-    `[expcom-connect]`, `[expcom-ff]`, `[expcom-lawnmower]`, `[expcom-personal-logistics]`,
-    `[expcom-pol]`, `[expcom-protection]`, `[expcom-quickbar]`, `[expcom-ratio]`, `[expcom-res]`,
-    `[expcom-spawn]`
-  - `addons.cfg`: `[warnings]` (whole ban/warning system), `[chat-bot]` (incl. a `verify` token
-    flow no code implements), `[nukeprotect]`, `[logging]`
-  - `data.cfg`: `[quickbar]`, `[exp-required]`, `[exp-settings]` Bonus / QuickbarFilters /
-    HasEnabledDecon
-  - `gui.cfg`: `[rocket-info]`, `[science-info]`, `[task-list]`, `[autofill]`, `[warp-list]`,
-    `[tree-decon]`, `[bonus]`, `[vlayer]`, `[module]`, `[landfill]`, `[production]`
+- [x] **`expcore/commands.lua`:** `remove_authenticator` (:246, leaves holes in the array),
+  `remove_parse` (:346), `Commands.get` (:394), `Commands.search` (:424).
+  (The inventory-search *command* `modules/commands/search.lua` is unrelated and alive.)
+- [x] **`expcore/roles.lua`:** `print_to_roles` (:213), `print_to_roles_higher` (:228),
+  `print_to_roles_lower` (:248), `Roles.debug` (:194); `short_hand` (:700) stored but never read
+  — the `new_role` parameter, its 6 call-site arguments in `config/expcore/roles.lua` and the
+  doc examples referencing it all removed.
+  `config/expcore/command_role_parse.lua:26` typo `expcore-role.reject-role` →
+  `expcore-roles.reject-role` (locale section is plural) fixed so that key stays alive.
+- [x] **`utils/game.lua`:** `player_print` (:46).
+- [x] **`utils/event.lua`:** the entire `add_removable`/`remove_removable` family (see bug 17)
+  + its header docs, handler tables, `Global.register` block, `add_handlers` wiring and 3 now-unused
+  requires.
+- [x] **`utils/color_presets.lua:31`:** `chart_reuse` — misspelling of *chartreuse*, unused.
+- [x] **`overrides/math.lua`:** `sqrt2`, `inv_sqrt2`, `tau`, `calculate_slope`,
+  `calculate_y_intercept`, `degrees` (+ `deg_to_rad` local) — zero consumers.
+- [x] **Commented blocks:** `permission_groups.lua:110–147` (38 lines, "until a role system is
+  added" — it exists now) + the commented `Event` require at :7; `player-list.lua:160–175`
+  (the sole reason for the `Colors` require at :12 + `luacheck:ignore 211` at :7 — both also
+  removed); `debug/main_view.lua:35–41` (caption "Debuggertron 3002" vs "3000").
+- [x] **Locale-only sections with zero code references** (identical deletions in
+  `en` / `zh-CN` / `zh-TW`; consumers deleted by hard-fork commit `b4ff9169`):
+  - [x] `commands.cfg`: 20 `[expcom-*]` sections — artillery, bonus, cheat, chelp, connect, ff,
+    lawnmower, personal-logistics, pol, protection, quickbar, ratio, res, spawn, spectate,
+    surface-clearing, tp, train, warnings, waterfill
+  - [x] `addons.cfg`: `[warnings]` (whole ban/warning system), `[chat-bot]` (incl. a `verify`
+    token flow no code implements), `[nukeprotect]`, `[logging]`, `[info]`; `[links]`
+    website/status/github/patreon keys — **`links.discord` kept** (used by `greetings.lua:22`)
+  - [x] `data.cfg`: `[quickbar]`, `[exp-required]`; `[exp-settings]` Bonus / QuickbarFilters /
+    HasEnabledDecon keys — **other `exp-settings` keys kept** (the settings still exist)
+  - [x] `gui.cfg`: `[rocket-info]`, `[science-info]`, `[task-list]`, `[autofill]`, `[warp-list]`,
+    `[tree-decon]`, `[bonus]`, `[vlayer]`, `[module]`, `[landfill]`, `[production]`; 10
+    `[player-list]` action keys (open/close-action-bar, reason-*, goto/bring/warn/jail/kick/ban
+    — the player-list action module was deleted). **`[readme]` kept** — `data-format` is used by
+    `playerdata.lua`
+  - [x] `expcore.cfg`: `[expcore-roles]` error-log-format-flag / game-message-assign /
+    game-message-unassign; `[expcore-data]` preference-{All,Statistics,Settings,Required} (the
+    string-options parser uses the raw option values for autocomplete, not these keys)
+  - [x] **Kept (looked dead, isn't):** the whole `[exp-statistics]` section (built dynamically
+    by `playerdata.lua`), `time-symbol-days-short` (built by `Common.format_time`), and the
+    `[join-message]` section (used by `greetings.lua`)
 
 ---
 
