@@ -255,6 +255,9 @@ function DatastoreManager.ingest(action, datastoreName, key, valueJson)
         value = datastore:raise_event('on_load', key, value, old_value)
         datastore:set(key, value)
 
+    else
+        assert(false, 'Datastore ingest error, Unknown action: '..tostring(action))
+
     end
 
 end
@@ -361,7 +364,33 @@ function Datastore:raw_set(key, value)
     end
 end
 
-local function serialize_error(err) error('An error ocurred in a datastore serializer: '..trace(err)) end
+local function logging_handler(label)
+    return function(err)
+        log('An error occurred in a datastore '..label..':\n\t'..trace(err))
+    end
+end
+
+local function serialize_error(err) error('An error occurred in a datastore serializer: '..trace(err)) end
+--[[-- Internal, Resolve the serializer for a datastore, walking up to the parent if this one
+-- has none (a child's serializer is always the same as the parent's, see combine)
+@tparam Datastore self The datastore to resolve the serializer for
+@treturn function|nil The serializer to use, or nil if none is set up the chain
+
+@usage-- Internal, Get the serializer to use for this datastore
+local serializer = get_serializer(self)
+
+]]
+local function get_serializer(self)
+    local ds = self
+    while ds do
+        local s = rawget(ds, 'serializer')
+        if s then
+            return s
+        end
+        ds = rawget(ds, 'parent')
+    end
+    return nil
+end
 --[[-- Internal, Return the serialized key
 @tparam any rawKey The key that needs to be serialized, if it is already a string then it is returned
 @treturn string The key after it has been serialized
@@ -372,8 +401,9 @@ key = self:serialize(key)
 ]]
 function Datastore:serialize(rawKey)
     if type(rawKey) == 'string' then return rawKey end
-    assert(self.serializer, 'Datastore does not have a serializer and received non string key')
-    local success, key = xpcall(self.serializer, serialize_error, rawKey)
+    local serializer = get_serializer(self)
+    assert(serializer, 'Datastore does not have a serializer and received non string key')
+    local success, key = xpcall(serializer, serialize_error, rawKey)
     return success and key or nil
 end
 
@@ -413,7 +443,6 @@ function Datastore:combine(subDatastoreName)
     local new_datastore = DatastoreManager.connect(self.name..'.'..subDatastoreName)
     self.children[subDatastoreName] = new_datastore
     rawset(new_datastore, 'value_name', subDatastoreName)
-    rawset(new_datastore, 'serializer', self.serializer)
     rawset(new_datastore, 'auto_save', self.auto_save)
     rawset(new_datastore, 'parent', self)
     Data[new_datastore.name] = nil
@@ -522,7 +551,7 @@ function Datastore:increment(key, delta)
     return self:set(key, value + (delta or 1))
 end
 
-local function update_error(err) log('An error occurred in datastore update:\n\t'..trace(err)) end
+local update_error = logging_handler('update')
 --[[-- Use a function to update the value locally, will trigger on_update then on_save, save_to_disk and auto_save is required for on_save
 @tparam any key The key that you want to apply the update to, must be a string unless a serializer is set
 @tparam function callback The function that will be used to update the value at this key
@@ -569,7 +598,7 @@ function Datastore:remove(key)
     if self.parent and self.parent.auto_save then return self.parent:save(key) end
 end
 
-local function filter_error(err) log('An error ocurred in a datastore filter:\n\t'..trace(err)) end
+local filter_error = logging_handler('filter')
 --[[-- Internal, Used to filter elements from a table
 @tparam table tbl The table that will have the filter applied to it
 @tparam[opt] function callback The function that will be used as a filter, if none giving then the provided table is returned
@@ -668,7 +697,7 @@ ExampleData:save('TestKey')
 
 ]]
 function Datastore:save(key)
-    if self.parent then self.parent:save(key) end
+    if self.parent then return self.parent:save(key) end
     if not self.save_to_disk then return end
     key = self:serialize(key)
     local value  = self:raise_event('on_save', key, copy(self:raw_get(key)))
@@ -747,7 +776,7 @@ end
 ----- Events
 -- @section events
 
-local function event_error(err) log('An error ocurred in a datastore event handler:\n\t'..trace(err)) end
+local event_error = logging_handler('event handler')
 --[[-- Internal, Raise an event on this datastore
 @tparam string event_name The name of the event to raise for this datastore
 @tparam string key The key that this event is being raised for
