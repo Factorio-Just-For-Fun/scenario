@@ -176,7 +176,7 @@ Roles.new_role('Jail')
 :set_custom_color{r=50,g=50,b=50}
 :set_block_auto_assign(true)
 :set_flag('defer_role_changes')
-:disallow(default.allowed)
+:disallow(default.allowed_actions)
 
 --- System defaults which are required to be set
 Roles.set_root('System')
