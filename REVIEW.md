@@ -22,9 +22,9 @@ Items 1–9 are mechanical and safe; **9 and 11 need a product decision** first.
 - [x] **6.** `config/expcore/roles.lua:179` — `disallow(default.allowed)` → `disallow(default.allowed_actions)`
 - [x] **7.** `expcore/roles.lua:778` — `internal.root.name` → `internal.root` (root is stored as a string)
 - [x] **8.** `expcore/roles.lua:1104` — `block_auto_assign` check: compare role *names* against a lookup of role objects flagged `block_auto_assign`
-- [ ] **9.** `config/expcore/roles.lua:106–131` — fix minutes-vs-ticks threshold mismatch (**decision:** intended semantics of the `sec25`/`sec5` fallbacks)
-- [ ] **10.** `expcore/commands.lua` — convert `params` from string-keyed table to ordered array (parsing at :814 + help text at :617)
-- [ ] **11.** `clear-inventory` — fix or drop the chest-move path (`common.lua:644` `entity.can_insert` is a LuaInventory method; caller passes a LuaInventory; no surface/position passed) (**decision:** keep as move-to-chests or be honest about plain clear; rename `move-inventory` alias)
+- [x] **9.** `config/expcore/roles.lua:106–131` — fix minutes-vs-ticks threshold mismatch (**decision:** intended semantics of the `sec25`/`sec5` fallbacks) — resolved as *hours*: `25*60`/`5*60` minutes are 25 h / 5 h cumulative net play; only the names/comment lied (`sec25` → `hours25_min`)
+- [x] **10.** `expcore/commands.lua` — convert `params` from string-keyed table to ordered array (parsing at :814 + help text at :617)
+- [x] **11.** `clear-inventory` — fix or drop the chest-move path (`common.lua:644` `entity.can_insert` is a LuaInventory method; caller passes a LuaInventory; no surface/position passed) (**decision:** keep as move-to-chests or be honest about plain clear; rename `move-inventory` alias) — resolved as *fix*: inventory's `can_insert`, player's surface/position passed, help text updated
 - [x] **12a.** `modules/gui/playerdata.lua:150,167` — name lookup: use dropdown `items[selected_index]` like `surveillance.lua:165`
 - [x] **12b.** `modules/commands/reports.lua:43` — rcon guard: `player and player.name or '<server>'` (siblings do this)
 - [x] **12c.** `modules/data/statistics.lua:110–122` — nil-guard `ore`/`trees`/`machines` per config flag
@@ -82,6 +82,9 @@ only work if the accidental hash order matches declaration order. Renaming/addin
 silently swap which input feeds which parser. Help-text generation in `register()` (`:617`)
 has the same non-determinism. Fix: ordered array.
 
+**Resolved:** `params` is now an ordered array; `run_command` and the help-text generation
+iterate with `ipairs`, and `set_defaults` scans by name.
+
 #### 4. Locale key used in code does not exist
 `expcore/commands.lua:855`
 ```lua
@@ -134,6 +137,11 @@ return playTime - afkTime >= sec25 and mapCount >= 3
 1500/300 means the fallback auto-assign thresholds are effectively **25 h / 5 h of net play**,
 not "25 s / 5 s". The `online_time >= hours10` branch above it is correctly in ticks —
 only the stats fallback is broken.
+
+**Resolved (re-analysis):** `online_time` is per-session ticks while `stats.Playtime` is
+cumulative across restarts, and `25*60`/`5*60` *minutes* are exactly 25 h / 5 h — so the
+fallback was a reachable, sensible "25 h / 5 h of cumulative net play" bar all along. The
+variable names and comment were the only bug; they now say `hours25_min`/`hours5_min`.
 
 #### 9. `home` nil-checks the wrong variable → crash on rare path
 `modules/commands/home.lua:17–20`
@@ -265,6 +273,8 @@ if entity.can_insert(item) then
 `copy_items_stack` (`:576`) does it correctly:
 `chest.get_inventory(defines.inventory.chest).can_insert(item)`.
 
+**Resolved:** `move_items_stack` now uses the chest inventory's `can_insert` (see bug 19).
+
 #### 19. The only caller passes a LuaInventory → silent no-op
 `modules/commands/clear-inventory.lua:17,21`
 ```lua
@@ -276,6 +286,11 @@ move_items_stack(inv)
 returns. The "move items to chests" half (and the `move-inventory`/`move-inv` aliases) never
 happens; the inventory is simply wiped. Even if both bugs were fixed, no surface/position is
 passed, so items would land at `{0,0}` on `game.surfaces[1]`, not near the player.
+
+**Resolved (all three bugs):** the type guard now accepts a LuaInventory (or array of stacks),
+`can_insert` is called on the chest's inventory, and the command passes the player's
+surface/position. The command now does what its name and aliases promise: items are rescued
+into chests next to the player, leftovers cleared.
 
 ---
 
