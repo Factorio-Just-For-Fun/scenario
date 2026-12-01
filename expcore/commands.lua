@@ -361,7 +361,7 @@ function Commands.new_command(name, help, descr)
         max_param_count = 0,
         flags   = {}, -- stores flags that can be used by auth
         aliases = {}, -- stores aliases to this command
-        params  = {}, -- [param_name] = {optional: boolean, default: any, parse: function, parse_args: table}
+        params  = {}, -- ordered array: [{name, optional, default, parse, parse_args}, ...]
     }, {
         __index = Commands._prototype
     })
@@ -396,7 +396,8 @@ function Commands._prototype:add_param(name, optional, parse, ...)
         optional = false
     end
 
-    self.params[name] = {
+    self.params[#self.params+1] = {
+        name       = name,
         optional   = optional,
         parse      = parse or function(string) return string end,
         parse_args = parse_args
@@ -426,8 +427,11 @@ command:set_defaults{
 ]]
 function Commands._prototype:set_defaults(defaults)
     for name, value in pairs(defaults) do
-        if self.params[name] then
-            self.params[name].default = value
+        for _, param in ipairs(self.params) do
+            if param.name == name then
+                param.default = value
+                break
+            end
         end
     end
     return self
@@ -488,8 +492,8 @@ command:register(function(player, repeat_count, smiley, raw)
     local msg = ') '..player.name
     if smiley then msg = ':'..msg end
 
-    for 1 = 1, repeat_count do
-        Command.print(1..msg)
+    for _ = 1, repeat_count do
+        Command.print(msg)
     end
 end)
 
@@ -498,15 +502,15 @@ function Commands._prototype:register(callback)
     self.callback = callback
 
     -- Generates a description to be used
-    local description = ''
-    for param_name, param_details in pairs(self.params) do
+    local parts = {}
+    for _, param_details in ipairs(self.params) do
         if param_details.optional then
-            description = string.format('%s [%s]', description, param_name)
+            parts[#parts+1] = '['..param_details.name..']'
         else
-            description = string.format('%s <%s>', description, param_name)
+            parts[#parts+1] = '<'..param_details.name..'>'
         end
     end
-    self.description = description
+    self.description = table.concat(parts, ' ')
 
     -- Last resort error handler for commands
     local function command_error(err)
@@ -520,7 +524,7 @@ function Commands._prototype:register(callback)
     end
 
     -- Registers the command under its own name
-    local help = {'expcore-commands.command-help', description, self.help}
+    local help = {'expcore-commands.command-help', self.description, self.help}
     commands.add_command(self.name, help, command_callback)
 
     -- Adds any aliases that it has
@@ -696,7 +700,8 @@ function Commands.run_command(command_event)
     -- Parse the arguments
     local index = 1
     local params = {}
-    for param_name, param_data in pairs(command_data.params) do
+    for _, param_data in ipairs(command_data.params) do
+        local param_name = param_data.name
         local parse_callback = param_data.parse
         -- If its a string this get it from the parser table
         if type(parse_callback) == 'string' then
