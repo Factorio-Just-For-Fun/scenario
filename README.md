@@ -1,34 +1,31 @@
 <p align="center">
-  <img alt="logo" src="https://avatars2.githubusercontent.com/u/39745392?s=200&v=4" width="120">
+  <img alt="logo" src="https://avatars.githubusercontent.com/org/Factorio-Just-For-Fun" width="120">
   <br>
-  <a href="https://github.com/explosivegaming/scenario/tags">
-    <img src="https://img.shields.io/github/tag/explosivegaming/scenario.svg?label=Release" alt="Release">
+  <a href="https://github.com/Factorio-Just-For-Fun/scenario/tags">
+    <img src="https://img.shields.io/github/tag/Factorio-Just-For-Fun/scenario.svg?label=Release" alt="Release">
   </a>
-  <a href="https://github.com/explosivegaming/scenario/archive/master.zip">
-    <img src="https://img.shields.io/github/downloads/explosivegaming/scenario/total.svg?label=Downloads" alt="Downloads">
+  <a href="https://github.com/Factorio-Just-For-Fun/scenario/archive/refs/heads/hard-fork.zip">
+    <img src="https://img.shields.io/github/downloads/Factorio-Just-For-Fun/scenario/total.svg?label=Downloads" alt="Downloads">
   </a>
-  <a href="https://github.com/explosivegaming/scenario/stargazers">
-    <img src="https://img.shields.io/github/stars/explosivegaming/scenario.svg?label=Stars" alt="Star">
+  <a href="https://github.com/Factorio-Just-For-Fun/scenario/stargazers">
+    <img src="https://img.shields.io/github/stars/Factorio-Just-For-Fun/scenario.svg" alt="Star">
   </a>
-  <a href="http://github.com/explosivegaming/scenario/fork">
-    <img src="https://img.shields.io/github/forks/explosivegaming/scenario.svg?label=Forks" alt="Fork">
+  <a href="https://github.com/Factorio-Just-For-Fun/scenario/fork">
+    <img src="https://img.shields.io/github/forks/Factorio-Just-For-Fun/scenario.svg" alt="Fork">
   </a>
-  <a href="https://www.codefactor.io/repository/github/explosivegaming/scenario">
-    <img src="https://www.codefactor.io/repository/github/explosivegaming/scenario/badge" alt="CodeFactor">
-  </a>
-  <a href="https://discord.explosivegaming.nl">
-    <img src="https://discordapp.com/api/guilds/260843215836545025/widget.png?style=shield" alt="Discord">
+  <a href="https://discord.gg/QKy2A6exdH">
+    <img src="https://img.shields.io/badge/Discord-Join-blue?labelColor=5865F2" alt="Discord">
   </a>
 </p>
-<h1 align="center">ExpGaming Scenario Repository</h2>
+<h1 align="center">Factorio Just For Fun Scenario</h1>
 
-## Explosive Gaming
+## About
 
-Explosive Gaming (often ExpGaming) is a server hosting community with a strong focus on [Factorio][factorio] and games with similar themes. We are best known for our weekly reset Factorio server with a vanilla+ scenario where we add new features and mechanics that are balanced with base game progression. Although our servers tend to attract the more experienced players, our servers are open to everyone. You can find us through our [website], [discord], or the public server list with the name ExpGaming.
+Factorio Just For Fun (FJFF) is a community-run Factorio server. This repository is a fork of the [Explosive Gaming scenario][upstream] for [Factorio][factorio] — a vanilla+ scenario where we add new features and mechanics that are balanced with base game progression, plus a role system, player data and statistics tracking, and admin tooling. You can find us on [discord].
 
 ## Use and Installation
 
-1) Download our [git repository][experimental-dl] for the latest version. For a stable release you can download from our [stable branch][stable-dl]. See [releases](#releases) for other major releases.
+1) Download the zip of our [git repository][repo-dl] (the `hard-fork` branch is the default and the one we maintain). See [Releases](#releases) for the upstream release history.
 
 2) Extract the downloaded zip file into your Factorio scenario directory:
     * Windows: `%appdata%\Factorio\scenarios`
@@ -38,7 +35,7 @@ Explosive Gaming (often ExpGaming) is a server hosting community with a strong f
 
 4) More advanced users can adjust other configs files within `./config` but some files will require a basic understanding of lua.
 
-5) Once you have made your config changes: open Factorio, select either single or multiplayer, select (host) new game, and finally select our scenario which will be called `scenario-stable` or `scenario-dev` under user scenarios.
+5) Once you have made your config changes: open Factorio, select either single or multiplayer, select (host) new game, and finally select our scenario which will be called `Factorio Just For Fun` under user scenarios.
 
 6) You will now be asked to generate your map and the scenario will load all selected modules. If any module does not load as expected please check `factorio-current.log` in your Factorio directory for errors and report them on our [issues page][issues].
 
@@ -58,8 +55,8 @@ All are welcome to make bug reports, feature requests, and pull requests for our
 
 For developers wanting to add features please follow these guidelines:
 
-* All code is documented using ldoc, the end result can be found [here][docs].
-* Changes should be made on your own fork and merged into `dev` through a pull request.
+* All code is documented using ldoc.
+* Changes should be made on your own fork and merged into `hard-fork` through a pull request.
 * Each pull request should be limited to one feature or a few bug fixes.
 * Pull requests are automatically checked with luacheck (see [Linting](#linting)).
 * Pull requests are manually reviewed to maintain code and language quality.
@@ -87,14 +84,16 @@ To install luacheck locally:
 
 About our versioning and branch structure:
 
-* Versions track changes to the stable branch and are managed by organisation members.
-* Versions to not track changes on the dev branch which may contain some critical bugs.
-* Other branches may exist for alternative version of our scenario, these are not versioned.
+* Versions track changes to the main branch and are managed by organisation members.
+* Versions do not track changes on feature branches which may contain some critical bugs.
+* Other branches may exist for alternative versions of our scenario, these are not versioned.
 * Major releases contain significant changes to core modules.
 * Minor releases contain many new features and bug fixes.
 * Patch releases are only used for critical bugs.
 
 ## Releases
+
+Upstream (Explosive Gaming) release history — the FJFF fork builds on top of these:
 
 | Release* | Release Name | Factorio Version** |
 |---|---|---|
@@ -169,13 +168,11 @@ About our versioning and branch structure:
 
 ## License
 
-The Explosive Gaming codebase is licensed under the [GNU General Public License v3.0](LICENSE)
+This codebase (a fork of the Explosive Gaming scenario) is licensed under the [GNU General Public License v3.0](LICENSE)
 
-[stable-dl]: https://github.com/explosivegaming/scenario/archive/master.zip
-[experimental-dl]: https://github.com/explosivegaming/scenario/archive/dev.zip
+[upstream]: https://github.com/explosivegaming/scenario
+[repo-dl]: https://github.com/Factorio-Just-For-Fun/scenario/archive/refs/heads/hard-fork.zip
 [releases]: https://github.com/explosivegaming/scenario/releases
 [factorio]: https://factorio.com
-[docs]: https://explosivegaming.github.io/scenario
-[issues]: https://github.com/explosivegaming/scenario/issues/new/choose
-[website]: https://explosivegaming.nl
-[discord]: https://discord.explosivegaming.nl
+[issues]: https://github.com/Factorio-Just-For-Fun/scenario/issues/new/choose
+[discord]: https://discord.gg/QKy2A6exdH
