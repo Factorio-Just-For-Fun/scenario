@@ -307,7 +307,8 @@ into chests next to the player, leftovers cleared.
     layer (gated by `admin_only` + Administrator role).
   - `modules/gui/debug/model.lua:128–145` — `dump_text` does `loadstring('return '..text)` and
     **temporarily overwrites `game.player`** via `rawset(game, 'player', player)` while
-    evaluating. Fragile; can corrupt concurrent handler state.
+    evaluating. Fragile; can corrupt concurrent handler state. — **Resolved:** now evaluates in a
+    per-call closure environment that shadows `game.player`, so the real global is never touched.
 - [x] **Destructive commands trust role order only** — `jail.lua:16`, `clear-inventory.lua:14`,
   `kill.lua:15` use the `player-role` parse (`command_role_parse.lua:37`: pure role-index
   compare). A game admin not yet given the `Administrator` scenario role resolves to Guest and
@@ -346,27 +347,32 @@ into chests next to the player, leftovers cleared.
   typo'd action crashes instead of returning false. — **Resolved:** `Permissions_Groups:is_allowed`
   now returns `false` for an action that doesn't resolve to a number (unknown string).
 - **Datastore doc/behavior gaps:**
-  - `combine` snapshots the parent's serializer at creation (`datastore.lua:416`), contradicting
+  - [x] `combine` snapshots the parent's serializer at creation (`datastore.lua:416`), contradicting
     the header claim "the serializer … is always the same as the parent" (a child created before
-    `set_serializer` keeps `serializer = false` and later asserts on non-string keys, `:375`).
+    `set_serializer` keeps `serializer = false` and later asserts on non-string keys, `:375`). —
+    **Resolved:** the snapshot is removed; a `get_serializer` helper walks up the parent chain so a
+    child always uses the parent's current serializer.
   - [x] Parent event propagation passes the **new** value as `old_value` (`:783–786`: `raw_get`
     after `raw_set`). — **Resolved:** the parent's true previous value is unknown at that point,
     so `nil` is now passed (no current handler reads it — no behaviour change).
-  - `ingest` silently ignores unknown actions (`:238–258` — if/elseif with no else) while
-    asserting on the field types.
-  - Four near-identical log-only `xpcall` handlers, "ocurred" misspelled ×3
-    (`:364,525,572,750`); handler failures swallowed and execution continues.
-  - Child `remove`/`save` external persistence is inconsistent for the
+  - [x] `ingest` silently ignores unknown actions (`:238–258` — if/elseif with no else) while
+    asserting on the field types. — **Resolved:** an `else` now asserts on the unknown action.
+  - [x] Four near-identical log-only `xpcall` handlers, "ocurred" misspelled ×3
+    (`:364,525,572,750`); handler failures swallowed and execution continues. — **Resolved:** the
+    three log handlers now share a `logging_handler(label)` factory and the typos are fixed.
+  - [x] Child `remove`/`save` external persistence is inconsistent for the
     `save_to_disk && not auto_save` parent mode (`:563–570`); `Datastore:save` (`:671`) is
-    missing a `return` after delegating to parent (harmless only because of the guard below).
+    missing a `return` after delegating to parent (harmless only because of the guard below). —
+    **Resolved:** `save` now `return`s the parent's save (matching `remove`).
 - [x] **`Gui.raise_event` re-throws** into Factorio's dispatch (`prototype.lua:296–299`),
   contradicting the log-and-continue pattern used by `draw_left_flow`; one bad handler kills
   the rest of the event dispatch for the player. ("There as been" typo, repeated at
   `left_flow.lua:124,134`.) — **Resolved:** now logs the error and continues; the typo is gone.
 - **`overrides/math.lua` replaces `math.sin`/`math.cos` globally** with 7-decimal quantized
-  versions — a side effect on *all* game code that calls sin/cos. Six additions
-  (`math.sqrt2`, `math.inv_sqrt2`, `math.tau`, `math.degrees`, `math.calculate_slope`,
-  `math.calculate_y_intercept`) are **unused anywhere** (verified 0 external uses).
+  versions — a side effect on *all* game code that calls sin/cos. (The six extra `math` helpers
+  this once listed — `sqrt2`, `inv_sqrt2`, `tau`, `degrees`, `calculate_slope`,
+  `calculate_y_intercept` — were already removed in the dead-code pass; only the sin/cos/round/clamp
+  overrides remain.) — **Kept:** the sin/cos quantization is a deliberate desync fix.
 - [x] **`control.lua:44` uses `pairs()`** over the order-sensitive module loader
   (`expcore.player_data -- must be loaded first`, `modules.gui.toolbar -- must be loaded last`)
   — should be `ipairs`. — **Resolved:** now `ipairs`.
