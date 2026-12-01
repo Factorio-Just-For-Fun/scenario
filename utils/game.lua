@@ -40,18 +40,6 @@ function Game.get_player_from_any(obj)
     end
 end
 
---- Prints to player or console.
--- @param str <string|table> table if locale is used
--- @param color <table> defaults to white
-function Game.player_print(str, color)
-    color = color or Color.white
-    if game.player then
-        game.player.print(str, color)
-    else
-        print(str)
-    end
-end
-
 --[[
     Creates a floating text entity at a location with the specified color.
     Example: "+10 iron" or "-10 coins"

@@ -40,30 +40,4 @@ function Token.get_global(token_id)
     return storage.tokens[token_id]
 end
 
-function Token.set_global(token_id, var)
-    storage.tokens[token_id] = var
-end
-
-local uid_counter = 0
-
-function Token.uid()
-    if _LIFECYCLE == 8 then
-        return Token.runtime_uid()
-    end
-
-    uid_counter = uid_counter + 1
-
-    return uid_counter
-end
-
-function Token.runtime_uid()
-    if not storage.uid_counter then
-        storage.uid_counter = 0
-    end
-
-    storage.uid_counter = storage.uid_counter + 1
-
-    return storage.uid_counter+uid_counter
-end
-
 return Token

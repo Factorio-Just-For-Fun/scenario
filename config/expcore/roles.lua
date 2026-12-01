@@ -19,14 +19,14 @@ Roles.define_flag_trigger('is_jail',function(player,state)
 end)
 
 --- Admin Roles
-Roles.new_role('System','SYS')
+Roles.new_role('System')
 :set_permission_group('Default', true)
 :set_flag('is_admin')
 :set_flag('is_spectator')
 :set_flag('report-immune')
 :set_allow_all()
 
-Roles.new_role('Administrator','Admin')
+Roles.new_role('Administrator')
 :set_permission_group('Admin')
 :set_custom_color{r=233,g=63,b=233}
 :set_flag('is_admin')
@@ -84,7 +84,7 @@ Roles.new_role('Moderator')
 }
 
 --- Trusted Roles
-Roles.new_role('Supporter','Sup')
+Roles.new_role('Supporter')
 :set_permission_group('Trusted')
 :set_custom_color{r=230,g=99,b=34}
 :set_flag('is_spectator')
@@ -105,7 +105,7 @@ Roles.new_role('Supporter','Sup')
 
 -- hours10 = 10 hours in ticks; sec25 = 25 seconds in ticks (25*60)
 local hours10, sec25 = 10*216000, 25*60
-Roles.new_role('Veteran','Vet')
+Roles.new_role('Veteran')
 :set_permission_group('Trusted')
 :set_custom_color{r=140,g=120,b=200}
 -- Member was removed in the FJFF hard fork (its permissions were pasted into
@@ -133,7 +133,7 @@ end)
 --- Standard User Roles
 -- hours3 = 3 hours in ticks; sec5 = 5 seconds in ticks (5*60)
 local hours3, sec5 = 3*216000, 5*60
-Roles.new_role('Regular','Reg')
+Roles.new_role('Regular')
 :set_permission_group('Standard')
 :set_custom_color{r=79,g=155,b=163}
 :set_parent('Guest')
@@ -154,7 +154,7 @@ Roles.new_role('Regular','Reg')
 end)
 
 --- Guest/Default role
-local default = Roles.new_role('Guest','')
+local default = Roles.new_role('Guest')
 :set_permission_group('Guest')
 :set_custom_color{r=185,g=187,b=160}
 :allow{

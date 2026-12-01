@@ -48,10 +48,6 @@ local function HeapifyFromStartToEnd(queue, comp)
     end
 end
 
-function PriorityQueue.size(queue)
-    return #queue
-end
-
 function PriorityQueue.push(queue, element, comp)
     table.insert(queue, element)
     HeapifyFromEndToStart(queue, comp)

@@ -28,11 +28,9 @@ globals = {
 
     -- Defined by this scenario (control.lua + overrides/)
     '_C',
-    '_CHEATS',
     '_DEBUG',
     '_STAGE',
     '_LIFECYCLE',
-    'Debug',
     'inspect',
 
     -- Overrides.lua deliberately replaces the require function to lock down

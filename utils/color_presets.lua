@@ -28,7 +28,6 @@ return {
     dark_olive_green = {r = 85, g = 107, b = 47},
     olive_drab = {r = 107, g = 142, b = 35},
     lawn_green = {r = 124, g = 252, b = 0},
-    chart_reuse = {r = 127, g = 255, b = 0},
     green_yellow = {r = 173, g = 255, b = 47},
     dark_green = {r = 0, g = 100, b = 0},
     green = {r = 0, g = 128, b = 0},

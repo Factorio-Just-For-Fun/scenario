@@ -23,7 +23,7 @@ Commands.add_parse('role',function(input, player, reject)
     local role = auto_complete(rev_roles, input)
     role = Roles.get_role_by_name(role)
     if not role then
-        return reject{'expcore-role.reject-role'}
+        return reject{'expcore-roles.reject-role'}
     else
         return role
     end

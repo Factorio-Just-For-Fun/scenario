@@ -126,12 +126,4 @@ function Public.on_nth_tick(tick, handler)
     end
 end
 
-function Public.get_event_handlers()
-    return event_handlers
-end
-
-function Public.get_on_nth_tick_event_handlers()
-    return on_nth_tick_event_handlers
-end
-
 return Public

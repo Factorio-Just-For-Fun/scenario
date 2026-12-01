@@ -50,25 +50,23 @@ if Roles.player_has_flag(player, 'is_donator') then
 end
 
 @usage--- Example Role Define:
---You can't use a role system without any roles so first you must define your roles; each role has a minimum of a name with
---the option for a shorthand:
-Roles.new_role('Administrator', 'Admin')
+--You can't use a role system without any roles so first you must define your roles; each role has a minimum of a name:
+Roles.new_role('Administrator')
 
---Next you will want to add any extras you want to have, such as a tag, colour, permission group or any custom flags:
-Roles.new_role('Administrator', 'Admin')
-:set_custom_tag('[Admin]')
+--Next you will want to add any extras you want to have, such as a colour, permission group or any custom flags:
+Roles.new_role('Administrator')
 :set_custom_color('red') -- this can be {r=0, g=0, b=0} or a predefined value
 :set_permission_group('Staff') -- a second argument can be added if you have not used the custom permission group config
 :set_flag('is_admin')
 
 --You will then want to decide if you want to allow all actions, this should of course be used sparely:
-Roles.new_role('Administrator', 'Admin')
+Roles.new_role('Administrator')
 ...extras...
 :set_allow_all()
 
 --If you don't do this want this as i would advise you do then you will want to define what the role can do; this comes with
 --an optional inheritance system if you like those sort of things in which case disallow may also be of some use to you:
-Roles.new_role('Administrator', 'Admin')
+Roles.new_role('Administrator')
 ...extras...
 :set_parent('Moderator') -- the admin can do anything that a moderator can do
 :allow{ -- these actions can be anything just try to keep them without conflicts
@@ -77,8 +75,7 @@ Roles.new_role('Administrator', 'Admin')
 }
 
 --Here is what the finished admin role would look like:
-Roles.new_role('Administrator', 'Admin')
-:set_custom_tag('[Admin]')
+Roles.new_role('Administrator')
 :set_custom_color('red')
 :set_permission_group('Staff')
 :set_flag('is_admin')
@@ -182,79 +179,6 @@ local function emit_player_roles_updated(player, type, roles, by_player_name, sk
         type=type,
         roles_changed=role_names
     })
-end
-
---[[-- Returns a string which contains all roles in index order displaying all data for them
-@treturn string the debug output string
-
-@usage-- Print the debug string
-game.player.print(Roles.debug())
-
-]]
-function Roles.debug()
-    local output = ''
-    for index, role_name in ipairs(Roles.config.order) do
-        local role = Roles.config.roles[role_name]
-        local color = role.custom_color or Colours.white
-        color = string.format('[color=%d, %d, %d]', color.r, color.g, color.b)
-        output = output..string.format('\n%s %s) %s[/color]', color, index, serpent.line(role))
-    end
-    return output
-end
-
---[[-- Prints a message to all players in the given roles, may send duplicate message however factorio blocks spam
-@tparam table roles table a of roles which to send the message to
-@tparam string message the message to send to the players
-
-@usage-- Print a message to the given roles
-Roles.print_to_roles({'Administrator', 'Moderator'}, 'Hello, World!')
-
-]]
-function Roles.print_to_roles(roles, message)
-    for _, role in ipairs(roles) do
-        role = Roles.get_role_from_any(role)
-        if role then role:print(message) end
-    end
-end
-
---[[-- Prints a message to all players who have the given role or one which is higher (excluding default)
-@tparam string role the name of the role to send the message to
-@tparam string message the message to send to the players
-
-@usage-- Print a message to the roles above this role, includes the given role
-Roles.print_to_roles_higher('Moderator', 'Hello, World!')
-
-]]
-function Roles.print_to_roles_higher(role, message)
-    role = Roles.get_role_from_any(role)
-    if not role then return end
-    local roles = {}
-    for index, role_name in ipairs(Roles.config.order) do
-        if index <= role.index and role_name ~= Roles.config.internal.default then
-            roles[#roles+1] = role_name
-        end
-    end
-    Roles.print_to_roles(roles, message)
-end
-
---[[-- Prints a message to all players who have the given role or one which is lower (excluding default)
-@tparam string role the name of the role to send the message to
-@tparam string message the message to send to the players
-
-@usage-- Print a message to the roles below this role, includes the given role
-Roles.print_to_roles_higher('Moderator', 'Hello, World!')
-
-]]
-function Roles.print_to_roles_lower(role, message)
-    role = Roles.get_role_from_any(role)
-    if not role then return end
-    local roles = {}
-    for index, role_name in ipairs(Roles.config.order) do
-        if index >= role.index and role_name ~= Roles.config.internal.default then
-            roles[#roles+1] = role_name
-        end
-    end
-    Roles.print_to_roles(roles, message)
 end
 
 --[[-- Get a role for the given name
@@ -685,19 +609,17 @@ end
 
 --[[-- Defines a new role and returns the prototype to allow configuration
 @tparam string name the name of the new role, must be unique
-@tparam[opt=name] string short_hand the shortened version of the name
 @treturn Roles._prototype the start of the config chain for this role
 
 @usage-- Defining a new role
-local role = Roles.new_role('Moderator', 'Mod')
+local role = Roles.new_role('Moderator')
 
 ]]
-function Roles.new_role(name, short_hand)
+function Roles.new_role(name)
     _C.error_if_runtime()
     if Roles.config.roles[name] then return error('Role name is non unique') end
     local role = setmetatable({
         name=name,
-        short_hand=short_hand or name,
         allowed_actions={},
         allow_all_actions=false,
         flags={}
@@ -826,19 +748,6 @@ end
 -- Functions for changing other properties
 -- @section properties
 
---[[-- Sets a custom player tag for the role, can be accessed by other code
-@tparam string tag the value that the tag will be
-@treturn Roles._prototype allows chaining
-
-@usage-- Set a custom tag for this role, other code is required to set the tag
-role:set_custom_tag('Mod')
-
-]]
-function Roles._prototype:set_custom_tag(tag)
-    self.custom_tag = tag
-    return self
-end
-
 --[[-- Sets a custom colour for the role, can be accessed by other code
 @tparam table color ?string|table can either be and rgb colour or the name of a colour defined in the presets
 @treturn Roles._prototype allows chaining
@@ -907,20 +816,8 @@ end)
 ]]
 function Roles._prototype:set_auto_assign_condition(callback)
     _C.error_if_runtime()
-    self.auto_assign_condition = true
     Roles.config.auto_assign[self.name] = callback
     return self
-end
-
---[[-- Get the auto assign condition for this role, returns nil if no condition is set
-@treturn function The callback which was assigned as the auto assign condition
-
-@usage-- Give this role to a user if there are admin, ran every 60 seconds
-local condition = role:get_auto_assign_condition()
-
-]]
-function Roles._prototype:get_auto_assign_condition()
-    return Roles.config.auto_assign[self.name]
 end
 
 --[[-- Sets the role to not allow players to have auto assign effect them, useful to keep people locked to a role
@@ -1025,51 +922,6 @@ function Roles._prototype:remove_player(player, skip_check, skip_event)
         emit_player_roles_updated(valid_player, 'unassign', {self})
     end
     return found
-end
-
---[[-- Returns an array of all the players who have this role, can be filtered by online status
-@tparam[opt=nil] boolean online when given will filter by this online state, nil will return all players
-@treturn table all the players who have this role, indexed order is meaningless
-
-@usage-- Get all the players with this role
-local players = role:get_players()
-
-@usage-- Get all online players with this role
-local players = role:get_players(true)
-
-]]
-function Roles._prototype:get_players(online)
-    local players = {}
-    -- Search all players to check if they have this role
-    for player_name, player_roles in pairs(Roles.config.players) do
-        for _, role_name in ipairs(player_roles) do
-            if role_name == self.name then
-                local player = game.players[player_name]
-                -- Filter by online state if required
-                if player and (online == nil or player.connected == online) then
-                    players[#players+1] = player
-                end
-                break
-            end
-        end
-    end
-    return players
-end
-
---[[-- Will print a message to all players with this role
-@tparam string message the message that will be printed to the players
-@treturn number the number of players who received the message
-
-@usage-- Print a message to all players with this role
-role:print('Hello, World!')
-
-]]
-function Roles._prototype:print(message)
-    local players = self:get_players(true)
-    for _, player in ipairs(players) do
-        player.print(message)
-    end
-    return #players
 end
 
 --- Used internally to be the first trigger on an event change, would be messy to include this in 4 different places

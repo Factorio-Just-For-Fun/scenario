@@ -185,7 +185,6 @@ end)
 
 ]]
 
-local Game = require 'utils.game' --- @dep utils.game
 local player_return, write_json = _C.player_return, _C.write_json --- @dep expcore.common
 local trace = debug.traceback
 
@@ -233,33 +232,6 @@ function Commands.add_authenticator(authenticator)
     local next_index = #Commands.authenticators + 1
     Commands.authenticators[next_index] = authenticator
     return next_index
-end
-
---[[-- Removes an authorization function, can use the index or the function value
-@tparam function|number authenticator The authenticator to remove, either the index return from add_authenticator or the function used
-@treturn boolean If the authenticator was found and removed successfully
-
-@usage-- Removing the admin authenticator, can not be done during runtime
-Commands.remove_authenticator(admin_authenticator)
-
-]]
-function Commands.remove_authenticator(authenticator)
-    if type(authenticator) == 'number' then
-        -- If a number is passed then it is assumed to be the index
-        if Commands.authenticators[authenticator] then
-            Commands.authenticators[authenticator] = nil
-            return true
-        end
-    else
-        -- will search the array and remove the key
-        for index, value in pairs(Commands.authenticators) do
-            if value == authenticator then
-                Commands.authenticators[index] = nil
-                return true
-            end
-        end
-    end
-    return false
 end
 
 --[[-- Mostly used internally, calls all authenticators, returns if the player is authorized
@@ -336,17 +308,6 @@ function Commands.add_parse(name, parser)
     return true
 end
 
---[[-- Removes a parse function, see add_parse for adding them, cant be done during runtime
-@tparam string name The name of the parse to remove
-
-@usage-- Removing a parse
-Commands.remove_parse('number-range-int')
-
-]]
-function Commands.remove_parse(name)
-    Commands.parsers[name] = nil
-end
-
 --[[-- Intended to be used within other parse functions, runs a parse and returns success and new value
 @tparam string name The name of the parse to call, must be a registered parser
 @tparam string input The input to pass to the parse, must be a string but not necessarily the original input
@@ -374,82 +335,6 @@ function Commands.parse(name, input, player, reject, ...)
     if not success then error(rtn, 2) return end
     if not rtn or rtn == Commands.defines.error then return end
     return rtn
-end
-
---- Getters.
--- Functions that get commands
--- @section getters
-
---[[-- Gets all commands that a player is allowed to use, game commands are not included
-@tparam[opt] LuaPlayer player The player that you want to get commands of, nil will return all commands
-@treturn table All commands that that player is allowed to use, or all commands
-
-@usage-- Get the commands you are allowed to use
-local commands = Commands.get(game.player)
-
-@usage-- Get all commands that are registered
-local commands = Commands.get()
-
-]]
-function Commands.get(player)
-    player = Game.get_player_from_any(player)
-
-    if not player then
-        return Commands.commands
-    end
-
-    local allowed = {}
-
-    for name, command_data in pairs(Commands.commands) do
-        if Commands.authorize(player, name) then
-            allowed[name] = command_data
-        end
-    end
-
-    return allowed
-end
-
---[[-- Searches command names and help messages to find possible commands, game commands are included
-@tparam string keyword The word which you are trying to find in your search
-@tparam[opt] LuaPlayer player The player to get allowed commands of, if nil all commands are searched
-@treturn table All commands that contain the key word, and allowed by the player if a player was given
-
-@usage-- Get all commands which "repeat"
-local commands = Commands.search('repeat')
-
-@usage-- Get all commands which "repeat" and you are allowed to use
-local commands = Commands.search('repeat', game.player)
-
-]]
-function Commands.search(keyword, player)
-    local custom_commands = Commands.get(player)
-    local matches = {}
-    keyword = keyword:lower()
-
-    -- Loops over custom commands
-    for name, command_data in pairs(custom_commands) do
-        -- combines name help and aliases into one message to be searched
-        local search = string.format('%s %s %s %s', name, command_data.help, command_data.searchable_description, table.concat(command_data.aliases, ' '))
-
-        if search:lower():match(keyword) then
-            matches[name] = command_data
-        end
-    end
-
-    -- Loops over the names of game commands
-    for name, description in pairs(commands.game_commands) do
-        if name:lower():match(keyword) then
-            -- because game commands lack some stuff that the custom ones have they are formatted
-            matches[name] = {
-                name = name,
-                help = description,
-                description = '',
-                aliases = {}
-            }
-        end
-    end
-
-    return matches
 end
 
 --- Creation.

@@ -4,7 +4,6 @@
 -- then use :allow{} and :disallow{} to specify certain actions to allow/disallow
 -- @config Permission-Groups
 
---local Event = require 'utils.event' -- @dep utils.event
 local Permission_Groups = require 'expcore.permission_groups' --- @dep expcore.permission_groups
 
 Permission_Groups.new_group('Admin')
@@ -106,42 +105,3 @@ Permission_Groups.new_group('Guest')
 Permission_Groups.new_group('Restricted')
 :disallow_all()
 :allow('write_to_console')
-
---[[ These events are used until a role system is added to make it easier for our admins
-
-local trusted_time = 60*60*60*10 -- 10 hour
-local standard_time = 60*60*60*3 -- 3 hour
-local function assign_group(player)
-    local current_group_name = player.permission_group and player.permission_group.name or 'None'
-    if player.admin then
-        Permission_Groups.set_player_group(player,'Admin')
-    elseif player.online_time > trusted_time or current_group_name == 'Trusted' then
-        Permission_Groups.set_player_group(player,'Trusted')
-    elseif player.online_time > standard_time or current_group_name == 'Standard' then
-        Permission_Groups.set_player_group(player,'Standard')
-    else
-        Permission_Groups.set_player_group(player,'Guest')
-    end
-end
-
-Event.add(defines.events.on_player_joined_game,function(event)
-    local player = game.players[event.player_index]
-    assign_group(player)
-end)
-
-Event.add(defines.events.on_player_promoted,function(event)
-    local player = game.players[event.player_index]
-    assign_group(player)
-end)
-
-Event.add(defines.events.on_player_demoted,function(event)
-    local player = game.players[event.player_index]
-    assign_group(player)
-end)
-
-local check_interval = 60*60*15 -- 15 minutes
-Event.on_nth_tick(check_interval,function(event)
-    for _,player in pairs(game.connected_players) do
-        assign_group(player)
-    end
-end)]]

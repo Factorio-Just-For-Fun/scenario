@@ -5,10 +5,6 @@ function Queue.new()
     return queue
 end
 
-function Queue.size(queue)
-    return queue._tail - queue._head
-end
-
 function Queue.push(queue, element)
     local index = queue._head
     queue[index] = element
