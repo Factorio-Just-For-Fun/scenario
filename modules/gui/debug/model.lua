@@ -6,8 +6,6 @@ local type = type
 local concat = table.concat
 local inspect = table.inspect
 local pcall = pcall
-local loadstring = loadstring ---@diagnostic disable-line
-local rawset = rawset
 
 local Public = {}
 
@@ -126,16 +124,17 @@ function Public.dump_function(func)
 end
 
 function Public.dump_text(text, player)
-    local func = loadstring('return ' .. text)
+    -- Evaluate in an environment where game.player resolves to the given player,
+    -- without overwriting the real global game.player
+    local game_proxy = setmetatable({player = player}, {__index = game})
+    local env = setmetatable({game = game_proxy}, {__index = _G})
+
+    local func = load('return ' .. text, 'dump_text', 't', env)
     if not func then
         return false
     end
 
-    rawset(game, 'player', player)
-
     local suc, var = pcall(func)
-
-    rawset(game, 'player', nil)
 
     if not suc then
         return false
