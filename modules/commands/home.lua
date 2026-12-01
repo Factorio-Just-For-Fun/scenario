@@ -7,11 +7,17 @@ local Commands = require 'expcore.commands' --- @dep expcore.commands
 local Global = require 'utils.global' --- @dep utils.global
 require 'config.expcore.command_general_parse'
 
+-- per-player home/return points, persisted via the global table;
+-- homes[player.index] = { [1]=home position, [2]=return position }
 local homes = {}
 Global.register(homes, function(tbl)
     homes = tbl
 end)
 
+--- Teleports a player to a position, falling back to the nearest non-colliding spot
+-- @tparam LuaPlayer player the player to teleport
+-- @tparam table position the target position {x=, y=}
+-- @treturn boolean true if the teleport happened, false if no valid spot was found
 local function teleport(player, position)
     local surface = player.surface
     local pos = surface.find_non_colliding_position('character', position, 32, 1)
@@ -21,6 +27,9 @@ local function teleport(player, position)
     return true
 end
 
+--- Floors a position to whole tiles so stored home/return points are tile coordinates
+-- @tparam table position the position to floor {x=, y=}
+-- @treturn table the floored position {x=, y=}
 local function floor_pos(position)
     return {
         x=math.floor(position.x),
@@ -30,6 +39,8 @@ end
 
 --- Teleports you to your home location
 -- @command home
+-- nb: no admin_only flag; requires the command/home role permission
+-- nb: your current position is recorded first, so it becomes the /return point
 Commands.new_command('home', {'expcom-home.description-home'}, 'Teleports you to your home location')
 :register(function(player)
     local home = homes[player.index]
@@ -44,6 +55,7 @@ end)
 
 --- Sets your home location to your current position
 -- @command home-set
+-- nb: no admin_only flag; requires the command/home-set role permission
 Commands.new_command('home-set', {'expcom-home.description-home-set'}, 'Sets your home location to your current position')
 :register(function(player)
     local home = homes[player.index]
@@ -58,6 +70,7 @@ end)
 
 --- Returns your current home location
 -- @command home-get
+-- nb: no admin_only flag; requires the command/home-get role permission
 Commands.new_command('home-get', {'expcom-home.description-home-get'}, 'Returns your current home location')
 :register(function(player)
     local home = homes[player.index]
@@ -70,6 +83,8 @@ end)
 
 --- Teleports you to previous location
 -- @command return
+-- nb: no admin_only flag; requires the command/return role permission
+-- nb: your current position is recorded first, so it becomes the new /return point
 Commands.new_command('return', {'expcom-home.description-return'}, 'Teleports you to previous location')
 :register(function(player)
     local home = homes[player.index]

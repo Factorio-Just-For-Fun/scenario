@@ -21,6 +21,8 @@ end)
 
 --- Toggle admin marker mode, can only be applied to yourself
 -- @command admin-marker
+-- nb: admin only (admin_only flag) and requires the command/admin-marker role permission
+-- nb: while active, chart tags YOU place are recorded as admin markers and protected afterwards
 Commands.new_command('admin-marker', {'expcom-admin-marker.description'}, 'Toggles admin marker mode, new markers can only be edited by admins')
 :set_flag('admin_only')
 :add_alias('am', 'admin-markers')
@@ -42,6 +44,7 @@ Event.add(defines.events.on_chart_tag_added, function(event)
     local player = game.get_player(event.player_index)
     if not admins[player.name] then return end
     local tag = event.tag
+    -- key = "<force_name>.<tag_number>"; tag_number is unique per force, so this identifies the tag
     markers[tag.force.name..tag.tag_number] = true
     Commands.print({'expcom-admin-marker.place'}, nil, player)
 end)
@@ -53,7 +56,10 @@ Event.add(defines.events.on_player_left_game, function(event)
     admins[player.name] = nil
 end)
 
---- Listen for tags being removed or edited, maintain tags edited by non admins
+--- Handles modification/removal of protected admin markers:
+-- an admin editing one is allowed (with a notice); a non-admin edit is reverted to the
+-- previous text/author/icon, and a non-admin removal is re-created, so admin markers persist
+-- @tparam table event the on_chart_tag_modified or on_chart_tag_removed event
 local function maintain_tag(event)
     local tag = event.tag
     if not event.player_index then return end

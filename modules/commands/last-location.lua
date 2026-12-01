@@ -9,11 +9,13 @@ require 'config.expcore.command_general_parse'
 
 --- Get the last location of a player.
 -- @command last-location
--- @tparam LuaPlayer player the player that you want a location of
+-- @tparam LuaPlayer action_player the player that you want a location of
+-- nb: no admin_only flag; requires the command/last-location role permission
 Commands.new_command('last-location', {'expcom-lastlocation.description'}, 'Sends you the last location of a player')
 :add_alias('location')
 :add_param('player', false, 'player')
 :register(function(_, action_player)
     local action_player_name_color = format_chat_player_name(action_player)
+    -- returns the player's last known position (works for offline players too), to 1 decimal place
     return Commands.success{'expcom-lastlocation.response', action_player_name_color, string.format('%.1f', action_player.position.x), string.format('%.1f', action_player.position.y)}
 end)

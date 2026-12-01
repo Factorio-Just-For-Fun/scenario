@@ -10,8 +10,10 @@ local format_chat_player_name, format_chat_colour_localized = _C.format_chat_pla
 
 --- Assigns a role to a player
 -- @command assign-role
--- @tparam LuaPlayer player the player to assign the role to
--- @tparam string role the name of the role to assign to the player, supports auto complete after enter
+-- @tparam LuaPlayer action_player the player to assign the role to
+-- @tparam string role the name of the role to assign to the player (autocompleted)
+-- nb: admin only (admin_only flag) and requires the command/assign-role role permission
+-- nb: only roles strictly lower than the caller's highest role can be assigned
 Commands.new_command('assign-role', {'expcom-roles.description-assign-role'}, 'Assigns a role to a player')
 :add_param('player', false, 'player-role')
 :add_param('role', false, 'role')
@@ -30,8 +32,10 @@ end)
 
 --- Unassigns a role from a player
 -- @command unassign-role
--- @tparam LuaPlayer player the player to unassign the role from
--- @tparam string role the name of the role to unassign from the player, supports auto complete after enter
+-- @tparam LuaPlayer action_player the player to unassign the role from
+-- @tparam string role the name of the role to unassign from the player (autocompleted)
+-- nb: admin only (admin_only flag) and requires the command/unassign-role role permission
+-- nb: only roles strictly lower than the caller's highest role can be unassigned
 Commands.new_command('unassign-role', {'expcom-roles.description-unassign-role'}, 'Unassigns a role from a player')
 :add_param('player', false, 'player-role')
 :add_param('role', false, 'role')
@@ -48,9 +52,10 @@ Commands.new_command('unassign-role', {'expcom-roles.description-unassign-role'}
     end
 end)
 
---- Lists all roles in they correct order
+--- Lists all roles in the correct order
 -- @command list-roles
--- @tparam[opt=all] LuaPlayer player list only the roles which this player has
+-- @tparam[opt] LuaPlayer player when given, list only the roles this player has
+-- nb: no admin_only flag; requires the command/list-roles role permission
 Commands.new_command('list-roles', {'expcom-roles.description-list-roles'}, 'Lists all roles in they correct order')
 :add_param('player', true, 'player')
 :add_alias('lsroles', 'roles')

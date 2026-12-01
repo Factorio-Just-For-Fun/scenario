@@ -10,7 +10,10 @@ require 'config.expcore.command_role_parse'
 
 --- Kills yourself or another player.
 -- @command kill
--- @tparam[opt=self] LuaPlayer player the player to kill, must be alive to be valid
+-- @tparam[opt=self] LuaPlayer action_player the player to kill, must be alive to be valid
+-- nb: no admin_only flag
+-- nb: omitting the param targets the caller (when alive); killing another player requires the command/kill/always role permission
+-- nb: a specified target is further gated by the player-role-alive parse (lower role than the caller, and alive)
 Commands.new_command('kill', {'expcom-kill.description'}, 'Kills yourself or another player.')
 :add_param('player', true, 'player-role-alive')
 :set_defaults{player=function(player)

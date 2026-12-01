@@ -15,8 +15,10 @@ local sanitize_chat_string = _C.sanitize_chat_string --- @dep expcore.common
 
 --- Reports a player; the report is broadcast to every non-admin player (by design)
 -- @command report
--- @tparam LuaPlayer player the player to report, some players are immune
+-- @tparam LuaPlayer action_player the player to report
 -- @tparam string reason the reason the player is being reported
+-- nb: no admin_only flag; requires the command/report role permission
+-- nb: the custom player parser rejects report-immune targets and self-reports
 Commands.new_command('report', {'expcom-report.description-report'}, 'Reports a player; the report is broadcast to every non-admin player')
 :add_param('player', false, function(input, player, reject)
     input = Commands.parse('player', input, player, reject)
@@ -47,7 +49,8 @@ end)
 
 --- Gets a list of all reports that a player has on them. If no player then lists all players and the number of reports on them.
 -- @command get-reports
--- @tparam LuaPlayer player the player to get the report for
+-- @tparam[opt] LuaPlayer player the player to list the reports for; omit to list every player with a report count
+-- nb: no admin_only flag; requires the command/get-reports role permission
 Commands.new_command('get-reports', {'expcom-report.description-get-reports'}, 'Gets a list of all reports that a player has on them. If no player then lists all players and the number of reports on them.')
 :add_param('player', true, 'player')
 :add_alias('reports', 'list-reports')
@@ -73,8 +76,9 @@ end)
 
 --- Clears all reports from a player or just the report from one player.
 -- @command clear-reports
--- @tparam LuaPlayer player the player to clear the report(s) from
--- @tparam[opt=all] LuaPlayer from-player remove only the report made by this player
+-- @tparam LuaPlayer action_player the player to clear the report(s) from
+-- @tparam[opt] LuaPlayer from_player when given, only that reporter's report is removed (otherwise all are removed)
+-- nb: no admin_only flag; requires the command/clear-reports role permission
 Commands.new_command('clear-reports', {'expcom-report.description-clear-reports'}, 'Clears all reports from a player or just the report from one player.')
 :add_param('player', false, 'player')
 :add_param('from-player', true, 'player')

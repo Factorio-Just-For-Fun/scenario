@@ -6,7 +6,8 @@
 local Commands = require 'expcore.commands' --- @dep expcore.commands
 local Global = require 'utils.global' --- @dep utils.global
 
--- modules that are loaded into the interface env to be accessed
+-- names available to interface invocations; table values are used as-is,
+-- string values are module paths that get required below (opt_require, so a missing file just stays nil)
 local interface_modules = {
     ['Commands'] = Commands,
     ['output'] = _C.player_return,
@@ -18,15 +19,17 @@ local interface_modules = {
     ['External'] = 'expcore.external'
 }
 
--- loads all the modules given in the above table
+-- resolves the string entries above to their modules once at load
 for key, value in pairs(interface_modules) do
     if type(value) == 'string' then
         interface_modules[key] = _C.opt_require(value)
     end
 end
 
-local interface_env = {} -- used as a persistent sandbox for interface commands
-local interface_callbacks = {} -- saves callbacks which can load new values per use
+-- persistent scratch space for invocations (survives /stop via Global); also the __newindex target of the sandbox
+local interface_env = {}
+-- dynamic values resolved once per invocation, e.g. the acting player or their surface
+local interface_callbacks = {}
 Global.register(interface_env, function(tbl)
     interface_env = tbl
 end)
@@ -34,21 +37,22 @@ end)
 --- Adds a static module that can be accessed with the interface
 -- @tparam string name The name that the value is assigned to
 -- @tparam any value The value that will be accessible in the interface env
--- callback param - player: LuaPlayer - the player who used the command
 local function add_interface_module(name, value)
     interface_modules[name] = value
 end
 
 --- Adds a dynamic value that is calculated when the interface is used
 -- @tparam string name The name that the value is assigned to
--- @tparam function callback The function that will be called to get the value
+-- @tparam function callback The function that will be called to get the value, receives the acting player
 local function add_interface_callback(name, callback)
     if type(callback) == 'function' then
         interface_callbacks[name] = callback
     end
 end
 
---- Internal, this is a meta function for __index when self[key] is nil
+--- __index fallback for the sandbox, consulted when a key is missing from the invocation env itself:
+-- persistent env first, then the registered modules, then globals
+-- nb: the _G fallthrough means invocations can read any scenario global (deliberate debug escape hatch)
 local function get_index(_, key)
     if interface_env[key] then
         return interface_env[key]
@@ -59,20 +63,22 @@ local function get_index(_, key)
     end
 end
 
---- Sends an invocation to be ran and returns the result.
+--- Evaluates arbitrary Lua supplied via chat in a sandbox env and returns the result; the admin debug escape hatch
 -- @command interface
--- @tparam string invocation the command that will be run
+-- @tparam string invocation the Lua chunk to compile and run (a bare expression gets an implicit `return`)
+-- nb: admin only (admin_only flag) and requires the command/interface role permission (by design)
 Commands.new_command('interface', {'expcom-interface.description'}, 'Sends an invocation to be ran and returns the result.')
 :add_param('invocation', false)
 :enable_auto_concat()
 :set_flag('admin_only')
 :register(function(player, invocation)
-    -- If the invocation has no white space then prepend return to it
+    -- single bare expression (no whitespace, no "return") is treated as an expression to return a value
     if not invocation:find('%s') and not invocation:find('return') then
         invocation = 'return '..invocation
     end
 
-    -- _env will be the new _ENV that the invocation will run inside of
+    -- the sandbox _ENV: reads fall through get_index (env → modules → _G),
+    -- writes land in the persistent interface_env, so variables survive between invocations
     local _env = setmetatable({}, {
         __index = get_index,
         __newindex = interface_env
@@ -81,18 +87,20 @@ Commands.new_command('interface', {'expcom-interface.description'}, 'Sends an in
     -- If the command is ran by a player then load the dynamic values
     if player then
         for name, callback in pairs(interface_callbacks) do
+            -- nb: if a callback errors, pcall returns the error string, so the env value becomes that string
             local _, rtn = pcall(callback, player)
             rawset(_env, name, rtn)
         end
     end
 
-    -- Compile the invocation with the custom _env value
+    -- compile the chat-supplied chunk with the sandbox as its environment
     local invocation_func, compile_error = load(invocation, 'interface', nil, _env)
     if compile_error then return Commands.error(compile_error) end
 
     -- Run the invocation
     local success, rtn = pcall(invocation_func)
     if not success then
+        -- strip the absolute scenario path from runtime error messages before showing them
         local err = rtn:gsub('%.%.%..-/temp/currently%-playing', '')
         return Commands.error(err)
     end

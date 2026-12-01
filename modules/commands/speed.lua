@@ -6,6 +6,10 @@
 local Commands = require 'expcore.commands' --- @dep expcore.commands
 require 'config.expcore.command_general_parse'
 
+--- Sets the global game speed
+-- @command game-speed
+-- @tparam number amount the new speed, 0.2 to 8 inclusive
+-- nb: admin only (admin_only flag) and requires the command/game-speed role permission
 Commands.new_command('game-speed', {'expcom-speed.description'}, 'Set game speed')
 :add_param('amount', 'number-range', 0.2, 8)
 :set_flag('admin_only')
