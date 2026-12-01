@@ -24,7 +24,6 @@ Roles.new_role('System','SYS')
 :set_flag('is_admin')
 :set_flag('is_spectator')
 :set_flag('report-immune')
-:set_flag('instant-respawn')
 :set_allow_all()
 
 Roles.new_role('Administrator','Admin')
@@ -33,21 +32,13 @@ Roles.new_role('Administrator','Admin')
 :set_flag('is_admin')
 :set_flag('is_spectator')
 :set_flag('report-immune')
-:set_flag('instant-respawn')
 :set_flag('deconlog-bypass')
 :set_parent('Moderator')
 :allow{
-    'gui/warp-list/bypass-proximity',
-    'gui/warp-list/bypass-cooldown',
-    'command/connect-all',
-    'command/collectdata',
-
     -- FJFF
     -- Pasted from removed role SAdmin
     'command/interface',
-    'command/debug',
-    'command/toggle-cheat-mode',
-    'command/research-all'
+    'command/debug'
 }
 
 Roles.new_role('Moderator')
@@ -56,7 +47,6 @@ Roles.new_role('Moderator')
 :set_flag('is_admin')
 :set_flag('is_spectator')
 :set_flag('report-immune')
-:set_flag('instant-respawn')
 :set_flag('deconlog-bypass')
 :set_parent('Veteran')
 :allow{
@@ -65,48 +55,26 @@ Roles.new_role('Moderator')
     'command/repair',
     'command/kill/always',
     'command/clear-tag/always',
-    'command/go-to-spawn/always',
     'command/clear-reports',
-    'command/clear-warnings',
     'command/clear-inventory',
-    -- 'command/bonus',
-    'gui/bonus',
     'command/home',
     'command/home-set',
     'command/home-get',
     'command/return',
-    'command/connect-player',
-    'gui/rocket-info/toggle-active',
-    'gui/rocket-info/remote_launch',
-    'command/toggle-friendly-fire',
-    'command/toggle-always-day',
-    'fast-tree-decon',
 
     -- FJFF
     -- Pasted from removed role Trainee
     'command/admin-chat',
     'command/admin-marker',
-    'command/goto',
     'command/teleport',
     'command/bring',
-    'command/give-warning',
-    'command/get-warnings',
     'command/get-reports',
-    'command/protect-entity',
-    'command/protect-area',
     'command/jail',
     'command/unjail',
-    'command/kick',
-    'command/ban',
-    'command/spectate',
-    'command/follow',
     'command/search',
     'command/search-amount',
     'command/search-recent',
     'command/search-online',
-    'command/personal-battery-recharge',
-    'command/pollution-off',
-    'command/pollution-clear',
     'command/bot-queue-get',
     'command/bot-queue-set',
     'command/game-speed',
@@ -143,26 +111,10 @@ Roles.new_role('Veteran','Vet')
 :set_parent('Member')
 :set_flag('deconlog-bypass')
 :allow{
-    'command/chat-bot',
-    'command/last-location',    
+    'command/last-location',
 
     -- FJFF
     -- Pasted from removed role Member
-    'gui/task-list/add',
-    'gui/task-list/edit',
-    'gui/warp-list/add',
-    'gui/warp-list/edit',
-    'command/save-quickbar',
-    'gui/vlayer-edit',
-    'command/vlayer-info',
-    'command/personal-logistic',
-    'command/auto-research',
-    'command/set-trains-to-automatic',
-    'command/lawnmower',
-    'command/waterfill',
-    'command/artillery-target-remote',
-    'command/clear-item-on-ground',
-    'command/clear-blueprint',
     'gui/surveillance'
 }
 :set_auto_assign_condition(function(player)
@@ -185,11 +137,8 @@ Roles.new_role('Regular','Reg')
 :allow{
     'command/kill',
     'command/rainbow',
-    'command/go-to-spawn',
     'command/me',
-    'standard-decon',
-    'bypass-entity-protection',
-    'bypass-nukeprotect'
+    'bypass-entity-protection'
 }
 :set_auto_assign_condition(function(player)
     if player.online_time >= hours3 then
@@ -208,28 +157,14 @@ local default = Roles.new_role('Guest','')
 :allow{
     'command/tag',
     'command/tag-clear',
-    'command/search-help',
     'command/list-roles',
     'command/find-on-map',
     'command/report',
-    'command/ratio',
     'command/server-ups',
     'command/save-data',
     'command/preference',
     'command/set-preference',
-    'command/connect',
-    'gui/player-list',
-    'gui/rocket-info',
-    'gui/science-info',
-    'gui/task-list',
-    'gui/warp-list',
-    'gui/readme',
-    'gui/vlayer',
-    'gui/research',
-    'gui/autofill',
-    'gui/module',
-    'gui/landfill',
-    'gui/production'
+    'gui/player-list'
 }
 
 --- Jail role
