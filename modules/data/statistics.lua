@@ -113,9 +113,13 @@ if config.MachinesRemoved or config.TreesDestroyed or config.OreMined then
         if not player.valid or not player.connected then return end
         local entity = event.entity -- Check entity is valid
         if not entity.valid then return end
-        if entity.type == 'resource' then ore:increment(player)
-        elseif entity.type == 'tree' then trees:increment(player)
-        elseif entity.force == player.force then machines:increment(player) end
+        if ore and entity.type == 'resource' then
+            ore:increment(player)
+        elseif trees and entity.type == 'tree' then
+            trees:increment(player)
+        elseif machines and entity.force == player.force then
+            machines:increment(player)
+        end
     end
     Event.add(defines.events.on_marked_for_deconstruction, on_event)
     Event.add(defines.events.on_player_mined_entity, on_event)
