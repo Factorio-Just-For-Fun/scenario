@@ -41,7 +41,7 @@ if _DEBUG or true then
 
     local names = {}
     Global.names = names
-    
+
     function Global.register(tbl, callback)
         local filepath = debug.getinfo(2, 'S').source:match('^.+__level__/(.+)$'):sub(1, -5)
         local token = Token.register_global(tbl)

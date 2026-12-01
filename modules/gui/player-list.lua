@@ -42,7 +42,7 @@ Gui.element(function(_, parent, player_data)
 
     return player_name
 end)
-:on_click(function(player, element, event)
+:on_click(function(_, element, event)
     local selected_player_name = element.caption
     local selected_player = game.players[selected_player_name]
     if event.button == defines.mouse_button_type.left then

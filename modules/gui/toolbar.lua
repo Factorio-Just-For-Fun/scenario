@@ -344,7 +344,7 @@ local function to_datastore_id(element_define)
 end
 
 --- For all top element, register an on click which will copy their style
-for index, element_define in ipairs(Gui.top_elements) do
+for _, element_define in ipairs(Gui.top_elements) do
     -- This is a bit hacky, the gui system cant have multiple handlers registered
     local prev_handler = element_define[Gui.events.on_toolbar_button_toggled]
 
@@ -425,7 +425,7 @@ function Gui.update_top_flow(player)
     _update_top_flow(player) -- Call the original
 
     local order = ToolbarState:get(player)
-    for index, state in ipairs(order) do
+    for _, state in ipairs(order) do
         local element_define = Gui.defines[state.element_uid]
         local top_element = Gui.get_top_element(player, element_define)
         top_element.visible = top_element.visible and state.favourite or false

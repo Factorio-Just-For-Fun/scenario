@@ -148,7 +148,7 @@ Roles.new_role('Regular','Reg')
         return true
     else
         local stats = Statistics:get(player, {})
-        local playTime, afkTime, mapCount = stats.Playtime or 0, stats.AfkTime or 0, stats.MapsPlayed or 0
+        local playTime, afkTime = stats.Playtime or 0, stats.AfkTime or 0
         return playTime - afkTime >= sec5
     end
 end)

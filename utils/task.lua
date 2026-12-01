@@ -35,7 +35,7 @@ end
 
 local function on_tick()
     local queue = storage.task_queue
-    for i = 1, get_task_per_tick() do
+    for _ = 1, get_task_per_tick() do
         local task = Queue.peek(queue)
         if task ~= nil then
             -- result is error if not success else result is a boolean for if the task should stay in the queue.

@@ -100,8 +100,7 @@ Permission_Groups.new_group('Guest')
     'add_train_interrupt',
     'drag_train_schedule_interrupt',
     'edit_interrupt',
-    'remove_train_interrupt',
-    
+    'remove_train_interrupt'
 }
 
 Permission_Groups.new_group('Restricted')
