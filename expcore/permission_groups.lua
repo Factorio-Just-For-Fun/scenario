@@ -307,7 +307,7 @@ function Permissions_Groups._prototype:remove_player(player)
 end
 
 --[[-- Returns all player that are in this group with the option to filter to online/offline only
-@tparam[opt] boolean online if nil returns all players, if true online players only, if false returns online players only
+@tparam[opt] boolean online if nil returns all players, if true online players only, if false returns offline players only
 @treturn table a table of players that are in this group; filtered if online param is given
 
 @usage-- Get all players in this group
@@ -326,7 +326,7 @@ function Permissions_Groups._prototype:get_players(online)
         else
             for _, player in pairs(group.players) do
                 if player.connected == online then
-                    table.insert(player, player)
+                    table.insert(players, player)
                 end
             end
         end
