@@ -108,7 +108,10 @@ local hours10, sec25 = 10*216000, 25*60
 Roles.new_role('Veteran','Vet')
 :set_permission_group('Trusted')
 :set_custom_color{r=140,g=120,b=200}
-:set_parent('Member')
+-- Member was removed in the FJFF hard fork (its permissions were pasted into
+-- Veteran above); Regular is the role below Veteran in the chain, so inherit
+-- from it. The link is established by define_role_order at the end of config.
+:set_parent('Regular')
 :set_flag('deconlog-bypass')
 :allow{
     'command/last-location',
