@@ -5,18 +5,24 @@ local Gui = require 'expcore.gui' --- @dep expcore.gui
 local Roles = require 'expcore.roles' --- @dep expcore.roles
 local Event = require 'utils.event' --- @dep utils.event
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
+-- Registers the PlayerData.Statistics datastores and their metadata (already loaded by the file loader; required here to make the dependency explicit)
 require 'modules.data.statistics'
 local format_time = _C.format_time --- @dep expcore.common
 local connected_player_names = _C.connected_player_names --- @dep expcore.common
 local format_number = require('util').format_number --- @dep util
 
 local pd_container
+-- Column widths for the stats tables; 480 also doubles as the max height passed to Gui.scroll_table
 local label_width = {
     ['name'] = 135,
     ['count'] = 105,
     ['total'] = 480
 }
 
+--[[-- Format a value in hours as a short time string (hours + minutes)
+@tparam number value hours
+@treturn table the localized time string
+]]
 local function format_time_short(value)
     return format_time(value*3600, {
         hours=true,
@@ -25,11 +31,16 @@ local function format_time_short(value)
     })
 end
 
+--[[-- Format a number with a thousands separator and exactly two decimals
+@tparam number n the number to format
+@treturn string the formatted number
+]]
 local function format_number_n(n)
     return format_number(math.floor(n)) .. string.format('%.2f', n % 1):sub(2)
 end
 
 local playerStats = PlayerData.Statistics
+-- Stats derived from the raw counters; each division uses a minimum of 1 to avoid divide-by-zero
 local computed_stats = {
     DamageDeathRatio = {
         default = format_number_n(0),
@@ -81,6 +92,7 @@ local computed_stats = {
     },
 }
 
+-- A fixed-width heading label (width comes first so it can be reused for both columns)
 local label =
 Gui.element(function(_, parent, width, caption, tooltip, name)
     local new_label = parent.add{
@@ -95,11 +107,14 @@ Gui.element(function(_, parent, width, caption, tooltip, name)
     return new_label
 end)
 
+-- The stats table: one row per statistic (name + value), in the config's display order, then the computed stats
+-- Tree: pd_data_set flow → 'disp' scroll pane → 4-column 'table' with two labels per stat (the value label is named by stat name)
 local pd_data_set =
 Gui.element(function(_, parent, name)
     local pd_data_set = parent.add{type='flow', direction='vertical', name=name}
     local disp = Gui.scroll_table(pd_data_set, label_width['total'], 4, 'disp')
 
+    -- Raw statistics registered in modules.data.statistics (0 shown as a placeholder until pd_update fills it)
     for _, stat_name in pairs(PlayerData.Statistics.metadata.display_order) do
         local child = PlayerData.Statistics[stat_name]
         local metadata = child.metadata
@@ -108,6 +123,7 @@ Gui.element(function(_, parent, name)
         label(disp, label_width['count'], {'readme.data-format', value, metadata.unit or ''}, metadata.value_tooltip or {'exp-statistics.'..stat_name..'-tooltip'}, stat_name)
     end
 
+    -- Computed statistics (derived from the raw counters)
     for stat_name, data in pairs(computed_stats) do
         label(disp, label_width['name'], {'exp-statistics.'..stat_name}, {'exp-statistics.'..stat_name..'-tooltip'})
         label(disp, label_width['count'], {'readme.data-format', data.default, ''}, {'exp-statistics.'..stat_name..'-tooltip'}, stat_name)
@@ -116,6 +132,10 @@ Gui.element(function(_, parent, name)
     return pd_data_set
 end)
 
+--[[-- Fill the stats table with the current values for a player
+@tparam LuaGuiElement table the stats 'table' element (its children are the value labels, named by stat name)
+@tparam string player_name the player to read the values for
+]]
 local function pd_update(table, player_name)
     for _, stat_name in pairs(PlayerData.Statistics.metadata.display_order) do
         local child = PlayerData.Statistics[stat_name]
@@ -136,6 +156,7 @@ local function pd_update(table, player_name)
     end
 end
 
+-- Dropdown of the connected players; selecting one refreshes the stats table
 local pd_username_player =
 Gui.element(function(definition, parent, player_list)
     return parent.add{
@@ -149,11 +170,13 @@ end)
     horizontally_stretchable = true
 }:on_selection_changed(function(_, element, _)
     local player_name = element.items[element.selected_index]
+    -- climb dropdown → table → scroll → username set → container, then find the sibling stats set
     local table = element.parent.parent.parent.parent['pd_st_2'].disp.table
     pd_update(table, player_name)
 end)
 :static_name(Gui.unique_static_name)
 
+-- Re-read the current datastore values and refresh the stats table (catches increments since the last update)
 local pd_username_update =
 Gui.element{
     type = 'button',
@@ -162,15 +185,18 @@ Gui.element{
 }:style{
     width = 128
 }:on_click(function(_, element, _)
+    -- the dropdown is a sibling in the same table
     local player_index = element.parent[pd_username_player.name].selected_index
 
     if player_index > 0 then
         local player_name = element.parent[pd_username_player.name].items[player_index]
+        -- climb dropdown → table → scroll → username set → container, then find the sibling stats set
         local table = element.parent.parent.parent.parent['pd_st_2'].disp.table
         pd_update(table, player_name)
     end
 end)
 
+-- The username row: the player dropdown and the update button in a scrollable 2-column table
 local pd_username_set =
 Gui.element(function(_, parent, name, player_list)
     local pd_username_set = parent.add{type='flow', direction='vertical', name=name}
@@ -182,6 +208,7 @@ Gui.element(function(_, parent, name, player_list)
     return pd_username_set
 end)
 
+-- The player data panel: the username row (pd_st_1) and the stats table (pd_st_2) in a scrollable container
 pd_container =
 Gui.element(function(definition, parent)
     local container = Gui.container(parent, definition.name, label_width['total'])
@@ -193,12 +220,15 @@ Gui.element(function(definition, parent)
     return container.parent
 end)
 :static_name(Gui.unique_static_name)
-:add_to_left_flow()
+:add_to_left_flow() -- start hidden on join
 
+-- Top-flow button (power armor icon) that toggles the panel; only visible if the role allows 'gui/playerdata'
 Gui.left_toolbar_button('item/power-armor-mk2', 'Player Data GUI', pd_container, function(player)
 	return Roles.player_allowed(player, 'gui/playerdata')
 end)
 
+--[[-- Refresh the connected-players dropdown in every player's panel
+]]
 local function gui_player_list_update()
     local player_list = connected_player_names()
 

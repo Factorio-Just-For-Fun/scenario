@@ -1,6 +1,7 @@
 local Gui = require 'utils.gui' --- @dep utils.gui
 local table = require 'overrides.table' --- @dep overrides.table
 
+-- Optional element-name map (utils.gui does not currently define `names`, so this is nil and the raw name is used)
 local gui_names = Gui.names
 local type = type
 local concat = table.concat
@@ -9,15 +10,21 @@ local pcall = pcall
 
 local Public = {}
 
+-- Reusable format templates for Lua objects; the nil slots are filled per object before concat
 local luaObject = {'{', nil, ", name = '", nil, "'}"}
 local luaPlayer = {"{LuaPlayer, name = '", nil, "', index = ", nil, '}'}
 local luaEntity = {"{LuaEntity, name = '", nil, "', unit_number = ", nil, '}'}
 local luaGuiElement = {"{LuaGuiElement, name = '", nil, "'}"}
 
+-- pcall-able property accessor (reading a property of an invalid object would otherwise error)
 local function get(obj, prop)
     return obj[prop]
 end
 
+--[[-- Read the 'name' property without erroring (invalid objects or missing name)
+@tparam any obj the object to read
+@treturn string the name, or 'nil'
+]]
 local function get_name_safe(obj)
     local s, r = pcall(get, obj, 'name')
     if not s then
@@ -27,6 +34,11 @@ local function get_name_safe(obj)
     end
 end
 
+--[[-- Read the Lua object's type from its help() text (e.g. "LuaPlayer"); returns nil when help() is unavailable
+@tparam any obj the object to read
+@treturn string the type name, or nil when the 'help' read fails
+-- Note: if obj has no 'help' property at all, r() is a nil call and this errors (only reachable for valid=true objects)
+]]
 local function get_lua_object_type_safe(obj)
     local s, r = pcall(get, obj, 'help')
 
@@ -37,6 +49,11 @@ local function get_lua_object_type_safe(obj)
     return r():match('Lua%a+')
 end
 
+--[[-- Classify one value for the dump: scalars pass through, Lua objects become a short readable form
+-- like {LuaPlayer, name='x', index=1}; anything without valid=true (incl. plain tables) becomes '{Invalid LuaObject}'
+@tparam any item the value to classify
+@treturn any the value itself, or a pre-rendered string
+]]
 local function inspect_process(item)
     if type(item) ~= 'table' and type(item) ~= 'userdata' then
         return item
@@ -44,7 +61,7 @@ local function inspect_process(item)
 
     local suc, valid = pcall(get, item, 'valid')
     if not suc then
-        -- no 'valid' property
+        -- no 'valid' property (a plain table or an unknown object)
         return get_lua_object_type_safe(item) or '{NoHelp LuaObject}'
     end
 
@@ -69,6 +86,7 @@ local function inspect_process(item)
         return concat(luaEntity)
     elseif obj_type == 'LuaGuiElement' then
         local name = item.name
+        -- resolve the element name via Gui.names when available
         luaGuiElement[2] = gui_names and gui_names[name] or name or 'nil'
 
         return concat(luaGuiElement)
@@ -81,11 +99,19 @@ local function inspect_process(item)
 end
 
 local inspect_options = {process = inspect_process}
+--[[-- Dump a value to a string for the debug UI (Lua objects are rendered readably, see inspect_process)
+@tparam any data the value to dump
+@treturn string the dumped value
+]]
 function Public.dump(data)
     return inspect(data, inspect_options)
 end
 local dump = Public.dump
 
+--[[-- Build a dumper like Public.dump that skips the values listed in the ignore map
+@tparam table ignore map of values that should be rendered as nil
+@treturn function a dump function taking the value to dump
+]]
 function Public.dump_ignore_builder(ignore)
     local function process(item)
         if ignore[item] then
@@ -101,6 +127,10 @@ function Public.dump_ignore_builder(ignore)
     end
 end
 
+--[[-- Dump a function's upvalues (name = value), skipping _ENV
+@tparam function func the function to dump
+@treturn string the upvalue list
+]]
 function Public.dump_function(func)
     local res = {'upvalues:\n'}
 
@@ -123,12 +153,20 @@ function Public.dump_function(func)
     return concat(res)
 end
 
+--[[-- Evaluate a Lua expression and dump its result, for the free-text debug input boxes
+@tparam string text the expression to evaluate
+@tparam LuaPlayer player the player the expression should see as game.player
+@treturn boolean true when the expression evaluated
+@treturn string the dumped result (only when true)
+]]
 function Public.dump_text(text, player)
     -- Evaluate in an environment where game.player resolves to the given player,
-    -- without overwriting the real global game.player
+    -- without overwriting the real global game.player: the proxy shadows only 'player'
+    -- and falls through to the real game table for everything else
     local game_proxy = setmetatable({player = player}, {__index = game})
     local env = setmetatable({game = game_proxy}, {__index = _G})
 
+    -- 't' mode: text-only chunk; load() returns nil when the expression has a syntax error
     local func = load('return ' .. text, 'dump_text', 't', env)
     if not func then
         return false

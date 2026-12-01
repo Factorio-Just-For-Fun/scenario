@@ -1,5 +1,5 @@
 local Gui = require 'utils.gui' --- @dep utils.gui
-local ExpGui = require 'expcore.gui' --- @dep utils.global
+local ExpGui = require 'expcore.gui' --- @dep expcore.gui
 local Color = require 'utils.color_presets' --- @dep utils.color_presets
 local Model = require 'modules.gui.debug.model' --- @dep modules.gui.debug.model
 
@@ -7,8 +7,10 @@ local dump = Model.dump
 local dump_text = Model.dump_text
 local concat = table.concat
 
+-- A debug page (see modules.gui.debug.main_view): browses the expcore.gui element defines
 local Public = {}
 
+-- Unique names for this tab's elements; events are routed by element name
 local header_name = Gui.uid_name()
 local left_panel_name = Gui.uid_name()
 local right_panel_name = Gui.uid_name()
@@ -17,6 +19,9 @@ local refresh_name = Gui.uid_name()
 
 Public.name = 'Elements'
 
+-- Tree: main flow → [ left scroll pane of 'uid - file' labels,
+--   right column → [ expression text-box + refresh button, read-only dump text-box ] ]
+-- (like browse_view; the input box holds a Lua expression, e.g. Gui.defines[3])
 function Public.show(container)
     local main_flow = container.add {type = 'flow', direction = 'horizontal'}
 
@@ -24,8 +29,10 @@ function Public.show(container)
     local left_panel_style = left_panel.style
     left_panel_style.width = 300
 
+    -- One label per element define (uid - where it was defined)
     for element_id, file_path in pairs(ExpGui.file_paths) do
         local header = left_panel.add({type = 'flow'}).add {type = 'label', name = header_name, caption = element_id..' - '..file_path}
+        -- Attach the define uid to its label so the click handler can find it
         Gui.set_data(header, element_id)
     end
 
@@ -61,23 +68,28 @@ function Public.show(container)
         selected_header = nil
     }
 
+    -- Shared view state, reachable from any of the three elements below
     Gui.set_data(input_text_box, data)
     Gui.set_data(left_panel, data)
     Gui.set_data(refresh_button, data)
 end
 
+-- Selecting an element define: highlight the label, put a reference to it in the input box
+-- and dump its debug info (draw/style/events)
 Gui.on_click(
     header_name,
     function(event)
         local element = event.element
         local element_id = Gui.get_data(element)
 
+        -- climb label → wrapper flow → left panel, which holds the shared view data
         local left_panel = element.parent.parent
         local data = Gui.get_data(left_panel)
         local right_panel = data.right_panel
         local selected_header = data.selected_header
         local input_text_box = data.input_text_box
 
+        -- restore the previously selected label's colour
         if selected_header then
             selected_header.style.font_color = Color.white
         end
@@ -85,6 +97,7 @@ Gui.on_click(
         element.style.font_color = Color.orange
         data.selected_header = element
 
+        -- pre-fill an expression that resolves to the define (editable in the box)
         input_text_box.text = concat {'Gui.defines[', element_id, ']'}
         input_text_box.style.font_color = Color.black
 
@@ -93,6 +106,8 @@ Gui.on_click(
     end
 )
 
+-- Evaluate the expression in the input box (game.player resolves to this player, see Model.dump_text);
+-- red font marks a failed evaluation
 local function update_dump(text_input, data, player)
     local suc, ouput = dump_text(text_input.text, player)
     if not suc then
@@ -103,6 +118,7 @@ local function update_dump(text_input, data, player)
     end
 end
 
+-- Re-evaluate on every keystroke in the input box
 Gui.on_text_changed(
     input_text_box_name,
     function(event)
@@ -113,6 +129,7 @@ Gui.on_text_changed(
     end
 )
 
+-- Re-evaluate the current input box content
 Gui.on_click(
     refresh_name,
     function(event)

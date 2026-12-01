@@ -1,8 +1,10 @@
 local Gui = require 'utils.gui' --- @dep utils.gui
 local Color = require 'utils.color_presets' --- @dep utils.color_presets
 
+-- A debug page container: opened by the /debug command (modules.commands.debug)
 local Public = {}
 
+-- The tab pages, in order; each is a module with .name (tab caption) and .show(container)
 local pages = {
     require 'modules.gui.debug.redmew_global_view',
     require 'modules.gui.debug.expcore_datastore_view',
@@ -13,11 +15,16 @@ local pages = {
     require 'modules.gui.debug.event_view'
 }
 
+-- Unique names for the frame, close button and tab buttons; events are routed by element name
 local main_frame_name = Gui.uid_name()
 local close_name = Gui.uid_name()
 local tab_name = Gui.uid_name()
 
+--[[-- Open (or focus) the debug frame for a player: one tab button per page, first tab active
+@tparam LuaPlayer player the player to open the debug frame for
+]]
 function Public.open_debug(player)
+    -- One-shot setup hooks (e.g. event_view re-binding its storage tables)
     for i = 1, #pages do
         local page = pages[i]
         local callback = page.on_open_debug
@@ -29,6 +36,7 @@ function Public.open_debug(player)
     local center = player.gui.center
     local frame = center[main_frame_name]
     if frame then
+        -- already open for this player: opening is idempotent
         return
     end
 
@@ -37,6 +45,7 @@ function Public.open_debug(player)
     frame_style.height = 600
     frame_style.width = 900
 
+    -- Tree: frame → [ row of tab buttons, container flow (the active page is drawn here), close button ]
     local tab_flow = frame.add {type = 'flow', direction = 'horizontal'}
     local container = frame.add {type = 'flow'}
     container.style.vertically_stretchable = true
@@ -45,14 +54,17 @@ function Public.open_debug(player)
 
     for i = 1, #pages do
         local page = pages[i]
+        -- each tab button is wrapped in its own flow (shared tab_name, data disambiguates)
         local tab_button = tab_flow.add({type = 'flow'}).add {type = 'button', name = tab_name, caption = page.name}
         local tab_button_style = tab_button.style
 
+        -- Attach the page index and a shared reference to the frame state
         Gui.set_data(tab_button, {index = i, frame_data = data})
 
         if i == 1 then
             tab_button_style.font_color = Color.orange
 
+            -- frame state: active tab, its button and the page container
             data.selected_index = i
             data.selected_tab_button = tab_button
             data.container = container
@@ -65,6 +77,7 @@ function Public.open_debug(player)
     frame.add {type = 'button', name = close_name, caption = 'Close'}
 end
 
+-- Switching tabs: re-color the buttons, clear the container and re-draw the target page
 Gui.on_click(
     tab_name,
     function(event)
@@ -87,11 +100,13 @@ Gui.on_click(
         element.style.font_color = Color.orange
 
         local container = frame_data.container
+        -- remove the old page (and its associated data) before drawing the new one
         Gui.clear(container)
         pages[index].show(container)
     end
 )
 
+-- Close the debug frame (destroys the frame and its associated data)
 Gui.on_click(
     close_name,
     function(event)

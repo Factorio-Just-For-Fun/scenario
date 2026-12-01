@@ -10,15 +10,15 @@ local Datastore = require 'expcore.datastore' --- @dep expcore.datastore
 local Event = require 'utils.event' --- @dep utils.event
 local format_time = _C.format_time --- @dep expcore.common
 
---- Stores per-player data for the player list (online time, afk time, tag and role per row)
+-- Per-player datastore for the player list (name-serialized); declared for per-row data but not currently read or written by this view
 local PlayerListData = Datastore.connect('PlayerListData')
 PlayerListData:set_serializer(Datastore.name_serializer)
 
---- Set of elements that are used to make up a row of the player table
+--- One row of the player table: the player's name (coloured, clickable) and their online time
 -- @element add_player_base
 local add_player_base =
 Gui.element(function(_, parent, player_data)
-    -- Add the player name
+    -- Add the player name (caption doubles as the name used by the click handler)
     local player_name = parent.add{
         type = 'label',
         name = 'player-name-'..player_data.index,
@@ -28,7 +28,7 @@ Gui.element(function(_, parent, player_data)
     player_name.style.padding = {0, 2,0, 0}
     player_name.style.font_color = player_data.chat_color
 
-    -- Add the time played label
+    -- Add the time played label (in a right-aligned flow)
     local alignment = Gui.alignment(parent, 'player-time-'..player_data.index)
     local time_label = alignment.add{
         name = 'label',
@@ -41,34 +41,45 @@ Gui.element(function(_, parent, player_data)
     return player_name
 end)
 :on_click(function(_, element, event)
+    -- the row label's caption is the player's name, so no element data is needed
     local selected_player_name = element.caption
     local selected_player = game.players[selected_player_name]
     if event.button == defines.mouse_button_type.left then
         -- LMB will open the map to the selected player's physical position
         event.player.set_controller{ type = defines.controllers.remote, position = selected_player.physical_position, surface = selected_player.physical_surface }
     else
-        -- RMB will open the map to the selected player
+        -- RMB will open the map to the selected player's gui position
         event.player.set_controller{ type = defines.controllers.remote, position = selected_player.position, surface = selected_player.surface }
     end
 end)
 
--- Removes the three elements that are added as part of the base
+--[[-- Remove a player's row elements from the table
+@tparam LuaGuiElement parent the table element
+@tparam LuaPlayer player the leaving player
+]]
+-- Removes the elements that are added as part of the base (parent[player.name] is a defensive leftover; rows are named by index)
 local function remove_player_base(parent, player)
     Gui.destroy_if_valid(parent[player.name])
     Gui.destroy_if_valid(parent['player-name-'..player.index])
     Gui.destroy_if_valid(parent['player-time-'..player.index])
 end
 
+--[[-- Update a row's time label (caption + tooltip) without redrawing the table
+@tparam LuaGuiElement parent the table element
+@tparam table player_time the {element_name, caption, tooltip} entry from get_player_times
+]]
 -- Update the time label for a player using there player time data
 local function update_player_base(parent, player_time)
     local time_element = parent[player_time.element_name]
     if time_element and time_element.valid then
+        -- the time label is the 'label' child of the 'player-time-N' alignment flow
         time_element.label.caption = player_time.caption
         time_element.label.tooltip = player_time.tooltip
     end
 end
 
 --- Main player list container for the left flow
+-- Tree: outer frame → 'container' frame → 'scroll' pane → 2-column 'table' with one row per online player
 -- @element player_list_container
 local player_list_container =
 Gui.element(function(definition, parent)
@@ -86,16 +97,24 @@ Gui.element(function(definition, parent)
     return container.parent
 end)
 :static_name(Gui.unique_static_name)
-:add_to_left_flow(true)
+:add_to_left_flow(true) -- open by default on join
 
 --- Button on the top flow used to toggle the player list container
 -- @element toggle_player_list
+-- the returned button define is registered on the top flow by left_toolbar_button; no local handle needed
 Gui.left_toolbar_button('entity/character', {'player-list.main-tooltip'}, player_list_container, function(player)
     return Roles.player_allowed(player, 'gui/player-list')
 end)
 
+--[[-- Build the caption (online time) and tooltip (share of total map time online + last moved ago) for a player row
+@tparam number online_time ticks the player has been online
+@tparam number afk_time ticks since the player last moved
+@treturn string the caption
+@treturn table the tooltip
+]]
 -- Get caption and tooltip format for a player
 local function get_time_formats(online_time, afk_time)
+    -- percent of total map time the player was online (game.tick guards against divide-by-zero at map start)
     local tick = game.tick > 0 and game.tick or 1
     local percent = math.round(online_time/tick, 3)*100
     local caption = format_time(online_time)
@@ -103,6 +122,9 @@ local function get_time_formats(online_time, afk_time)
     return caption, tooltip
 end
 
+--[[-- Collect the time label updates for all connected players
+@treturn table array of {element_name, caption, tooltip} entries
+]]
 -- Get the player time to be used to update time label
 local function get_player_times()
     local ctn = 0
@@ -121,6 +143,9 @@ local function get_player_times()
     return player_times
 end
 
+--[[-- Get the online players grouped by their highest role, in the role config's order
+@treturn table array of row data {name, index, tag, role_name, chat_color, caption, tooltip}
+]]
 -- Get a sorted list of all online players
 local function get_player_list_order()
     -- Sort all the online players into roles
@@ -181,6 +206,7 @@ Event.add(defines.events.on_player_left_game, function(event)
 end)
 
 --- All other events require a full redraw of the table
+-- Redraws every player's table, sorted by role, with fresh times
 local function redraw_player_list()
     local player_list_order = get_player_list_order()
     for _, player in pairs(game.connected_players) do

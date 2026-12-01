@@ -3,10 +3,13 @@ local Color = require 'utils.color_presets' --- @dep utils.color_presets
 local Model = require 'modules.gui.debug.model' --- @dep modules.gui.debug.model
 
 local dump_function = Model.dump_function
+-- The require cache: module name → module return value (or loader function)
 local loaded = _G.package.loaded
 
+-- A debug page (see modules.gui.debug.main_view): browses the loaded Lua modules (package.loaded)
 local Public = {}
 
+-- The standard library and a few well-known modules; everything else is scenario-specific
 local ignore = {
     _G = true,
     package = true,
@@ -23,6 +26,7 @@ local ignore = {
     ['mod-gui'] = true
 }
 
+-- Unique names for this tab's elements; events are routed by element name
 local file_label_name = Gui.uid_name()
 local left_panel_name = Gui.uid_name()
 local breadcrumbs_name = Gui.uid_name()
@@ -32,6 +36,10 @@ local text_box_name = Gui.uid_name()
 
 Public.name = 'package'
 
+-- Tree: main flow → [ left scroll pane of module-name labels,
+--   right column → [ 'breadcrumbs' label, 'top' scroll pane of variable labels, read-only dump text-box ] ]
+-- Selecting a module lists its keys in the top panel; selecting a key lists its sub-keys (tables)
+-- or dumps it (functions via their upvalues, scalars via tostring) in the text-box
 function Public.show(container)
     local main_flow = container.add {type = 'flow', direction = 'horizontal'}
 
@@ -39,6 +47,7 @@ function Public.show(container)
     local left_panel_style = left_panel.style
     left_panel_style.width = 300
 
+    -- One label per loaded module (all share file_label_name, the module is attached as data)
     for name, file in pairs(loaded) do
         if not ignore[name] then
             local file_label =
@@ -76,21 +85,25 @@ function Public.show(container)
         selected_variable_label = nil
     }
 
+    -- Shared view state, reachable from the panels that hold the labels
     Gui.set_data(left_panel, data)
     Gui.set_data(top_panel, data)
 end
 
+-- Selecting a module: highlight its label and list its keys in the top panel (or dump it directly)
 Gui.on_click(
     file_label_name,
     function(event)
         local element = event.element
         local file = Gui.get_data(element)
 
+        -- climb label → wrapper flow → left panel, which holds the shared view data
         local left_panel = element.parent.parent
         local data = Gui.get_data(left_panel)
 
         local selected_file_label = data.selected_file_label
 
+        -- restore the previously selected label's colour
         if selected_file_label then
             selected_file_label.style.font_color = Color.white
         end
@@ -106,6 +119,7 @@ Gui.on_click(
         local file_type = type(file)
 
         if file_type == 'table' then
+            -- list the module's keys as clickable variable labels
             for k, v in pairs(file) do
                 local label =
                     top_panel.add({type = 'flow'}).add {type = 'label', name = variable_label_name, caption = k}
@@ -119,12 +133,14 @@ Gui.on_click(
     end
 )
 
+-- Selecting a variable: tables drill down (re-listed in the top panel), everything else is dumped
 Gui.on_click(
     variable_label_name,
     function(event)
         local element = event.element
         local variable = Gui.get_data(element)
 
+        -- climb label → wrapper flow → top panel, which holds the shared view data
         local top_panel = element.parent.parent
         local data = Gui.get_data(top_panel)
         local text_box = data.text_box
@@ -132,6 +148,7 @@ Gui.on_click(
         local variable_type = type(variable)
 
         if variable_type == 'table' then
+            -- drill down: replace the variable list with this table's keys
             Gui.clear(top_panel)
             for k, v in pairs(variable) do
                 local label =
@@ -143,6 +160,7 @@ Gui.on_click(
 
         local selected_label = data.selected_variable_label
 
+        -- restore the previously selected label's colour
         if selected_label and selected_label.valid then
             selected_label.style.font_color = Color.white
         end

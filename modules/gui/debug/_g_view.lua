@@ -1,5 +1,6 @@
 local browse_view = require 'modules.gui.debug.browse_view' --- @dep modules.gui.debug.browse_view
 
+-- The Lua standard library and the core Factorio/scripting globals; everything else is scenario-specific
 local ignore = {
     _G = true,
     assert = true,
@@ -48,7 +49,9 @@ local ignore = {
     rendering = true
 }
 
--- Browsing the Lua global environment
+-- Browsing the Lua global environment.
+-- Thin browse_view variant: one entry per non-core _G global; values are captured at list
+-- build time (not lazy, unlike global_view) and no expression is pre-filled
 return browse_view('_G', function()
     local entries = {}
     for key, value in pairs(_G) do

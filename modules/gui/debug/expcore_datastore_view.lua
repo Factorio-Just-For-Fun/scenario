@@ -6,8 +6,10 @@ local Model = require 'modules.gui.debug.model' --- @dep modules.gui.debug.model
 local dump = Model.dump
 local concat = table.concat
 
+-- A debug page (see modules.gui.debug.main_view): browses the expcore datastores
 local Public = {}
 
+-- Unique names for this tab's elements; events are routed by element name
 local header_name = Gui.uid_name()
 local left_panel_name = Gui.uid_name()
 local right_panel_name = Gui.uid_name()
@@ -16,6 +18,9 @@ local refresh_name = Gui.uid_name()
 
 Public.name = 'Datastore'
 
+-- Tree: main flow → [ left scroll pane of datastore-name labels,
+--   right column → [ datastore-name text-box + refresh button, read-only dump text-box ] ]
+-- (like browse_view, but the input box is a datastore name, not a Lua expression)
 function Public.show(container)
     local main_flow = container.add {type = 'flow', direction = 'horizontal'}
 
@@ -23,8 +28,10 @@ function Public.show(container)
     local left_panel_style = left_panel.style
     left_panel_style.width = 300
 
+    -- One label per connected datastore (Datastore.debug() with no name returns them all), in key order
     for name in pairs(table.keysort(Datastore.debug())) do
         local header = left_panel.add({type = 'flow'}).add {type = 'label', name = header_name, caption = name}
+        -- Attach the datastore name to its label so the click handler can find it
         Gui.set_data(header, name)
     end
 
@@ -60,23 +67,27 @@ function Public.show(container)
         selected_header = nil
     }
 
+    -- Shared view state, reachable from any of the three elements below
     Gui.set_data(input_text_box, data)
     Gui.set_data(left_panel, data)
     Gui.set_data(refresh_button, data)
 end
 
+-- Selecting a datastore: highlight the label, put its name in the input box and dump its debug info
 Gui.on_click(
     header_name,
     function(event)
         local element = event.element
         local tableName = Gui.get_data(element)
 
+        -- climb label → wrapper flow → left panel, which holds the shared view data
         local left_panel = element.parent.parent
         local data = Gui.get_data(left_panel)
         local right_panel = data.right_panel
         local selected_header = data.selected_header
         local input_text_box = data.input_text_box
 
+        -- restore the previously selected label's colour
         if selected_header then
             selected_header.style.font_color = Color.white
         end
@@ -88,6 +99,7 @@ Gui.on_click(
         input_text_box.style.font_color = Color.black
 
         local content = Datastore.debug(tableName)
+        -- Capitalize each debug-info key (settings, children, events, metadata, data, ...)
         local content_string = {}
         for key, value in pairs(content) do
             content_string[#content_string+1] = key:gsub('^%l', string.upper)..' = '..dump(value)
@@ -96,6 +108,7 @@ Gui.on_click(
     end
 )
 
+-- Render the debug info of the datastore named in the input box
 local function update_dump(text_input, data)
     local content = Datastore.debug(text_input.text)
     local content_string = {}
@@ -105,6 +118,7 @@ local function update_dump(text_input, data)
     data.right_panel.text = concat(content_string, '\n')
 end
 
+-- Re-render on every keystroke in the input box (an unknown name asserts)
 Gui.on_text_changed(
     input_text_box_name,
     function(event)
@@ -115,6 +129,7 @@ Gui.on_text_changed(
     end
 )
 
+-- Re-render the current input box content
 Gui.on_click(
     refresh_name,
     function(event)

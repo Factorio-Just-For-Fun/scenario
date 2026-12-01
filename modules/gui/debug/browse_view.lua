@@ -7,21 +7,26 @@ local dump_text = Model.dump_text
 
 --- Create a debug tab that lists a set of values in a left panel and dumps the
 -- selected one (or any typed expression) into the right panel.
+-- Handlers dispatch on unique element names (see utils/gui), so each browse_view
+-- instance gets its own names via Gui.uid_name()
 -- @tparam string tab_name the caption shown in the debug menu
 -- @tparam function list_fn called when the tab is shown; returns an array of
 --   entries `{name = string, value = any|function, expression = string?}` -
 --   `value` may be a function that returns the current value at click time
--- @treturn table a debug page (see modules.gui.debug.main_view)
+-- @treturn table a debug page (see modules.gui.debug.main_view): {name, show}
 local function browse_view(tab_name, list_fn)
     local Public = {}
     Public.name = tab_name
 
+    -- Unique names for this tab's elements; events are routed by element name
     local header_name = Gui.uid_name()
     local left_panel_name = Gui.uid_name()
     local right_panel_name = Gui.uid_name()
     local input_text_box_name = Gui.uid_name()
     local refresh_name = Gui.uid_name()
 
+    -- Tree: main flow → [ left scroll pane of clickable entry labels,
+    --   right column → [ expression text-box + refresh button, read-only dump text-box ] ]
     function Public.show(container)
         local main_flow = container.add {type = 'flow', direction = 'horizontal'}
 
@@ -29,9 +34,11 @@ local function browse_view(tab_name, list_fn)
         local left_panel_style = left_panel.style
         left_panel_style.width = 300
 
+        -- One label per entry (all share header_name; the click handler disambiguates via the attached data)
         for _, entry in ipairs(list_fn()) do
             local header =
                 left_panel.add({type = 'flow'}).add {type = 'label', name = header_name, caption = entry.name}
+            -- Attach the entry to its label so the click handler can find it (see Gui.set_data)
             Gui.set_data(header, entry)
         end
 
@@ -72,18 +79,22 @@ local function browse_view(tab_name, list_fn)
         Gui.set_data(refresh_button, data)
     end
 
+    -- Selecting an entry: highlight the label, pre-fill the expression box (if the entry has one) and dump the value
     Gui.on_click(
         header_name,
         function(event)
             local element = event.element
+            -- the label's attached data is the entry (set in Public.show)
             local entry = Gui.get_data(element)
 
+            -- climb label → wrapper flow → left panel, which holds the shared view data
             local left_panel = element.parent.parent
             local data = Gui.get_data(left_panel)
             local right_panel = data.right_panel
             local selected_header = data.selected_header
             local input_text_box = data.input_text_box
 
+            -- restore the previously selected label's colour
             if selected_header then
                 selected_header.style.font_color = Color.white
             end
@@ -96,12 +107,14 @@ local function browse_view(tab_name, list_fn)
             end
             input_text_box.style.font_color = Color.black
 
+            -- call the value if it is a function, so lazy values are read at click time
             local value = type(entry.value) == 'function' and entry.value() or entry.value
             local content = dump(value) or 'nil'
             right_panel.text = content
         end
     )
 
+    -- Evaluate the expression in the input box; red font marks a failed evaluation
     local function update_dump(text_input, data, player)
         local suc, ouput = dump_text(text_input.text, player)
         if not suc then
@@ -112,6 +125,7 @@ local function browse_view(tab_name, list_fn)
         end
     end
 
+    -- Re-dump on every keystroke in the input box
     Gui.on_text_changed(
         input_text_box_name,
         function(event)
@@ -122,6 +136,7 @@ local function browse_view(tab_name, list_fn)
         end
     )
 
+    -- Re-dump the current input box content (re-reads lazy values)
     Gui.on_click(
         refresh_name,
         function(event)
