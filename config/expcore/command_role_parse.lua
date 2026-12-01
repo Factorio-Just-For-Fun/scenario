@@ -32,6 +32,11 @@ end)
 Commands.add_parse('player-role',function(input, player, reject)
     local input_player = Commands.parse('player',input, player, reject)
     if not input_player then return end -- nil check
+    -- Players with the report-immune flag (System/Administrator/Moderator) are protected
+    -- from player-targeted commands; acting on yourself is always allowed
+    if input_player ~= player and Roles.player_has_flag(input_player, 'report-immune') then
+        return reject{'expcore-roles.reject-immune'}
+    end
     local player_highest = Roles.get_player_highest_role(player)
     local input_player_highest = Roles.get_player_highest_role(input_player)
     if player_highest.index < input_player_highest.index then
