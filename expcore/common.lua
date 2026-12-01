@@ -76,7 +76,7 @@ multi_type_error('foo', {'string', 'table'}, 'Value must be a string or table')
 ]]
 function Common.multi_type_error(value, test_types, error_message, level)
     level = level and level+1 or 2
-    return Common.mult_type_check(value, test_types) or error(error_message, level)
+    return Common.multi_type_check(value, test_types) or error(error_message, level)
 end
 
 --[[-- Raises an error when the value is the incorrect type, uses a consistent error message format
@@ -94,7 +94,7 @@ validate_argument_type(value, 'number', 2, 'repeat_count')
 
 ]]
 function Common.validate_argument_type(value, test_type, param_number, param_name)
-    if not Common.test_type(value, test_type) then
+    if not Common.type_check(value, test_type) then
         local function_name = debug.getinfo(2, 'n').name or '<anon>'
         local error_message
         if param_name then

@@ -160,7 +160,7 @@ storage.datastores = Data
 Event.on_load(function()
     Data = storage.datastores
     for datastoreName, datastore in pairs(Datastores) do
-        datastore.data = Data[datastoreName]
+        rawset(datastore, 'data', Data[datastoreName])
     end
 end)
 
@@ -170,7 +170,7 @@ end)
 --- Metatable used on datastores
 DatastoreManager.metatable = {
     __index = function(self, key) return rawget(self.children, key) or rawget(Datastore, key) end,
-    __newidnex = function(_, _, _) error('Datastore can not be modified', 2) end,
+    __newindex = function(_, key, _) error('Datastore can not be modified (attempted to set '..tostring(key)..')', 2) end,
     __call = function(self, ...) return self:get(...) end
 }
 
@@ -412,12 +412,12 @@ local BarData = ExampleData:combine('Bar')
 function Datastore:combine(subDatastoreName)
     local new_datastore = DatastoreManager.connect(self.name..'.'..subDatastoreName)
     self.children[subDatastoreName] = new_datastore
-    new_datastore.value_name = subDatastoreName
-    new_datastore.serializer = self.serializer
-    new_datastore.auto_save = self.auto_save
-    new_datastore.parent = self
+    rawset(new_datastore, 'value_name', subDatastoreName)
+    rawset(new_datastore, 'serializer', self.serializer)
+    rawset(new_datastore, 'auto_save', self.auto_save)
+    rawset(new_datastore, 'parent', self)
     Data[new_datastore.name] = nil
-    new_datastore.data = nil
+    rawset(new_datastore, 'data', nil)
     return new_datastore
 end
 
@@ -433,7 +433,7 @@ end)
 ]]
 function Datastore:set_serializer(callback)
     assert(type(callback) == 'function', 'Callback must be a function')
-    self.serializer = callback
+    rawset(self, 'serializer', callback)
 end
 
 --[[-- Set a default value to be returned by get if no other default is given, using will mean get will never return nil, set using the default will set to nil to save space
@@ -446,8 +446,8 @@ ExampleData:set_default('Foo')
 
 ]]
 function Datastore:set_default(value, allowSet)
-    self.default = value
-    self.allow_set_to_default = allowSet
+    rawset(self, 'default', value)
+    rawset(self, 'allow_set_to_default', allowSet)
 end
 
 --[[-- Set metadata tags on this datastore which can be accessed by other scripts
