@@ -323,11 +323,17 @@ into chests next to the player, leftovers cleared.
   broadcast on every join). `[color=…][/color]` renders for recipients; no sanitization layer
   anywhere. — **Resolved:** `Common.sanitize_chat_string` strips tag syntax at the three input
   points (report reason, join message, tag).
-- **Async desync risk** — task/timeout work lives in `storage` (`utils/task.lua:14–16`), but
+- [x] **Async desync risk** — task/timeout work lives in `storage` (`utils/task.lua:14–16`), but
   token IDs live in module locals (`utils/token.lua:3`). Tokens only re-resolve to the right
   functions if every module re-registers in the **exact same order**; a failed/conditionally
   skipped module load (control.lua continues past load errors, `control.lua:31–40`) can make a
-  surviving queued task execute the **wrong function** or nil.
+  surviving queued task execute the **wrong function** or nil. — **Resolved (defense in depth):**
+  (1) control.lua now aborts startup if any module fails to load instead of continuing past the
+  error; (2) `Token.register` records the caller site of every registration and exposes
+  `Token.signature()`, and `utils.task` verifies that signature on `on_load` — if the registered
+  sequence changed since the work was queued (code update, module added/removed/conditional), the
+  persisted task queue, timeouts and weight are dropped with a loud error instead of running
+  against a shifted token map.
 - [x] **`utils/global.lua:39` — `if _DEBUG or true then`** — the always-true condition makes the
   *second* definitions of `Global.register`/`register_init` (the ones **without** the
   `error('can only be called during the control stage')` guard) the live ones; the guarded
