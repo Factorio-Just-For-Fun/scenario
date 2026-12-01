@@ -13,9 +13,14 @@ if [ "${SKIP_LINT:-0}" = "1" ]; then
     exit 0
 fi
 
-# Only act when Lua files are staged
-staged_lua=$(git diff --cached --name-only --diff-filter=ACM | grep '\.lua$' || true)
-if [ -z "$staged_lua" ]; then
+# Only act when Lua files are staged (quote-safe: filenames with spaces are preserved)
+lua_files=()
+while IFS= read -r line; do
+    case "$line" in
+        *.lua) lua_files+=("$line") ;;
+    esac
+done < <(git diff --cached --name-only --diff-filter=ACM)
+if [ ${#lua_files[@]} -eq 0 ]; then
     exit 0
 fi
 
@@ -34,8 +39,7 @@ fi
 root=$(git rev-parse --show-toplevel)
 cd "$root" || exit 1
 
-# shellcheck disable=SC2086
-if luacheck $staged_lua; then
+if luacheck "${lua_files[@]}"; then
     echo "pre-commit: luacheck passed"
 else
     echo "pre-commit: luacheck failed; fix the warnings above or bypass with SKIP_LINT=1" >&2
