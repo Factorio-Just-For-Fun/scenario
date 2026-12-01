@@ -304,7 +304,8 @@ into chests next to the player, leftovers cleared.
 - **Arbitrary Lua execution** (admin-gated, but notable):
   - `modules/commands/interface.lua:90–94` — `load(invocation, 'interface', nil, _env)` +
     `pcall(...)` on chat-supplied code, with `_G` fallback access (:52–60). Full RCE in the chat
-    layer (gated by `admin_only` + Administrator role).
+    layer (gated by `admin_only` + Administrator role). — **Kept:** intentional admin escape
+    hatch; the role gate is the control.
   - `modules/gui/debug/model.lua:128–145` — `dump_text` does `loadstring('return '..text)` and
     **temporarily overwrites `game.player`** via `rawset(game, 'player', player)` while
     evaluating. Fragile; can corrupt concurrent handler state. — **Resolved:** now evaluates in a
@@ -562,7 +563,7 @@ were re-examined during the pass and intentionally left as-is.
   if the file changes. — **Resolved:** `exclude_files` added for `overrides/inspect.lua` (lint now runs over 100 files, not 101).
 - **`.githooks/pre-commit`** lints only *staged* Lua files while CI lints the whole repo
   (different scope); `luacheck $staged_lua` unquoted (word-split risk for paths with spaces —
-  none currently); hook executable bit and `core.hooksPath` are correctly set.
+  none currently); hook executable bit and `core.hooksPath` are correctly set. (Informational.)
 
 ---
 
