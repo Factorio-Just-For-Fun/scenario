@@ -25,14 +25,14 @@ Items 1–9 are mechanical and safe; **9 and 11 need a product decision** first.
 - [ ] **9.** `config/expcore/roles.lua:106–131` — fix minutes-vs-ticks threshold mismatch (**decision:** intended semantics of the `sec25`/`sec5` fallbacks)
 - [ ] **10.** `expcore/commands.lua` — convert `params` from string-keyed table to ordered array (parsing at :814 + help text at :617)
 - [ ] **11.** `clear-inventory` — fix or drop the chest-move path (`common.lua:644` `entity.can_insert` is a LuaInventory method; caller passes a LuaInventory; no surface/position passed) (**decision:** keep as move-to-chests or be honest about plain clear; rename `move-inventory` alias)
-- [ ] **12a.** `modules/gui/playerdata.lua:150,167` — name lookup: use dropdown `items[selected_index]` like `surveillance.lua:165`
-- [ ] **12b.** `modules/commands/reports.lua:43` — rcon guard: `player and player.name or '<server>'` (siblings do this)
-- [ ] **12c.** `modules/data/statistics.lua:110–122` — nil-guard `ore`/`trees`/`machines` per config flag
-- [ ] **12d.** `expcore/gui/left_flow.lua` — `hide_left_flow` (:210) / `update_left_flow` (:186) must tolerate skipped elements (nil-check `left_flow[element_define.name]`)
-- [ ] **12e.** `expcore/player_data.lua:89–104` — make the data-restore path reachable or delete it + `data-restore` locale key; reconcile timeout UX
-- [ ] **13a.** add missing locale key `expcore-commands.command-error-param-format` (used at `commands.lua:855`, in **no** locale file)
-- [ ] **13b.** add `scenario-name` + uncategorized `description` locale keys (New Game selector currently shows nothing)
-- [ ] **13c.** `locale/zh-CN` + `locale/zh-TW`: add missing `exp-settings.ToolbarState{,-tooltip,-value-tooltip}`
+- [x] **12a.** `modules/gui/playerdata.lua:150,167` — name lookup: use dropdown `items[selected_index]` like `surveillance.lua:165`
+- [x] **12b.** `modules/commands/reports.lua:43` — rcon guard: `player and player.name or '<server>'` (siblings do this)
+- [x] **12c.** `modules/data/statistics.lua:110–122` — nil-guard `ore`/`trees`/`machines` per config flag
+- [x] **12d.** `expcore/gui/left_flow.lua` — `hide_left_flow` (:210) / `update_left_flow` (:186) must tolerate skipped elements (nil-check `left_flow[element_define.name]`)
+- [x] **12e.** `expcore/player_data.lua:89–104` — make the data-restore path reachable or delete it + `data-restore` locale key; reconcile timeout UX
+- [x] **13a.** add missing locale key `expcore-commands.command-error-param-format` (used at `commands.lua:855`, in **no** locale file)
+- [x] **13b.** add `scenario-name` + uncategorized `description` locale keys (New Game selector currently shows nothing)
+- [x] **13c.** `locale/zh-CN` + `locale/zh-TW`: add missing `exp-settings.ToolbarState{,-tooltip,-value-tooltip}`
 - [ ] **14a.** README fork-identity pass: 39 `explosivegaming` links → `Factorio-Just-For-Fun`; fix `<h1>…</h2>` (line 23); back or remove the `scenario-stable`/`scenario-dev` claim (line 41)
 - [ ] **14b.** delete `info.json` (literal `null`), stray root-owned `package-lock.json`, stale `.gitattributes` Office rules, Node.js `.gitignore` block
 - [ ] **15.** `description.json` — `order: "ExpGaming"` → fork order (e.g. `"fjff"`)
@@ -231,6 +231,10 @@ nil → `datastore:set(key, nil)` **deletes the key** (`Datastore:set`, `datasto
 - the `existing_data.valid == false` "data-restore" branch and the `data-restore` locale message
   are unreachable dead code;
 - a player who times out then gets their data late still saw the "data failed" message.
+
+**Resolved:** made reachable — `on_load` now persists the `{"valid":false}` placeholder
+(returning it instead of nil) so a late real load detects it and announces the restore;
+the player lookup is also guarded against a late ingest after the player left.
 
 #### 17. Latent (no callers in repo): `Event.remove_removable*` crashes pre-wiring
 `utils/event.lua:243–251` (same pattern at :302–309, :353–361, :411–419)
