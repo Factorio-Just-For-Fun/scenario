@@ -8,24 +8,26 @@ log('[START] -----| Explosive Gaming Scenario Loader |-----')
 log('[INFO] Setting up lua environment')
 
 -- Require the global overrides
-require 'overrides.stages' -- Data stages used in factorio, often used to test for runtime
-require 'overrides.print' -- Overrides the _G.print function
-require 'overrides.math' -- Omitting the math library is a very bad idea
-require 'overrides.table' -- Adds alot more functions to the table module
-storage.version = require 'overrides.version' -- The current version for exp gaming scenario
-inspect = require 'overrides.inspect' -- Used to covert any value into human readable string
-_C = require 'expcore.common' -- _C is used to store lots of common functions expected to be used
+require 'overrides.stages' -- defines the _STAGE ids and the initial _LIFECYCLE; runtime checks guard on _LIFECYCLE == 8
+require 'overrides.print' -- re-routes print() through log() so it reaches the server log (built-in print() only writes to stdout)
+require 'overrides.math' -- adds math.round/math.clamp and quantizes math.sin/math.cos for deterministic results across instances
+require 'overrides.table' -- adds a lot of utility functions to the table module (merge_table, remove_element, keysort, ...)
+storage.version = require 'overrides.version' -- stores the scenario/upstream version metadata in the persistent storage table
+inspect = require 'overrides.inspect' -- vendored inspect.lua: human-readable rendering of values/tables (also exposed as table.inspect by overrides.table)
+_C = require 'expcore.common' -- shared helper library (type checks, runtime guards, print helpers) used across modules
+-- debug switch: when true, event/task handler errors are re-raised as hard errors instead of being caught and logged (utils/event_core.lua, utils/task.lua)
 _DEBUG = false
 
 -- Please go to config/_file_loader.lua to edit the files that are loaded
 log('[INFO] Reading loader config')
 local files = require 'config._file_loader'
 
--- Error handler for loading files
+-- Error handler for loading files: distinguishes a missing file from other load
+-- failures, logs both, and records them for the abort report below
 local errors = {}
 local error_count = 0
 local error_format = '[ERROR] %s :: %s'
-local currently_loading = nil
+local currently_loading = nil -- module currently being loaded; read by error_handler
 local function error_handler(err)
     error_count = error_count + 1
     if err:find('module '..currently_loading..' not found;', nil, true) then
@@ -57,7 +59,8 @@ end
 
 log('[INFO] All files loaded with 0 errors')
 
--- Override the default require; require can no longer load new scripts
+-- Override the default require; require can no longer load new scripts.
+-- Installed last on purpose: installing the override itself needs the original require.
 log('[INFO] Require Overwrite! No more requires can be made!')
 require 'overrides.require'
 
