@@ -360,7 +360,7 @@ function Common.move_items_stack(items, surface, position, radius, chest_type)
             for j = 1, count do
                 local entity = entities[((current + j - 1) % count) + 1]
 
-                if entity.can_insert(item) then
+                if entity.get_inventory(defines.inventory.chest).can_insert(item) then
                     last_entity = entity
                     current = current + 1
                     entity.insert(item)

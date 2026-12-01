@@ -7,10 +7,10 @@ local Commands = require 'expcore.commands' --- @dep expcore.commands
 local move_items_stack = _C.move_items_stack --- @dep expcore.common
 require 'config.expcore.command_role_parse'
 
---- Clears a players inventory
+--- Moves a players inventory items into chests next to them, then clears the inventory
 -- @command clear-inventory
 -- @tparam LuaPlayer player the player to clear the inventory of
-Commands.new_command('clear-inventory', {'expcom-clr-inv.description'}, 'Clears a players inventory')
+Commands.new_command('clear-inventory', {'expcom-clr-inv.description'}, 'Moves the players inventory items into chests next to them, then clears the inventory')
 :add_param('player', false, 'player-role')
 :add_alias('clear-inv', 'move-inventory', 'move-inv')
 :register(function(_, player)
@@ -18,6 +18,6 @@ Commands.new_command('clear-inventory', {'expcom-clr-inv.description'}, 'Clears 
   if not inv then
     return Commands.error('clear-inventory: could not get the players inventory')
   end
-  move_items_stack(inv)
+  move_items_stack(inv, player.surface, player.position)
   inv.clear()
 end)
