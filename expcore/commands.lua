@@ -198,7 +198,7 @@ local Commands = {
     --- An array of all custom commands that are registered
     commands = {},
     --- When true any authenticator error will result in authorization failure, more secure
-    authorization_failure_on_error = false,
+    authorization_failure_on_error = true,
     --- An array of all custom authenticators that are registered
     authenticators = {},
     --- Used to store default functions which are common parse function such as player or number in range
