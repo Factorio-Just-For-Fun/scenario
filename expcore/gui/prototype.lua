@@ -290,7 +290,8 @@ function Gui._prototype_element:raise_event(event)
 
     local success, err = xpcall(handler, debug.traceback, player, element, event)
     if not success then
-        error('There as been an error with an event handler for a gui element:\n\t'..err)
+        -- Log and continue so one failing handler does not kill the remaining handlers for this event
+        log('[ERROR] Error with an event handler for a gui element:\n\t'..err)
     end
     return self
 end
