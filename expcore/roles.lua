@@ -697,7 +697,7 @@ local allowed = role:is_allowed('command/kill')
 
 ]]
 function Roles._prototype:is_allowed(action)
-    local is_root = Roles.config.internal.root.name == self.name
+    local is_root = Roles.config.internal.root == self.name
     return self.allowed_actions[action] or self.allow_all_actions or is_root
 end
 
@@ -951,10 +951,18 @@ local function auto_assign(event)
     local player = game.players[event.player_index]
     local roles = Roles.config.players[player.name] or {}
 
+    local blocked = {}
+    -- Create a lookup of the role names flagged to block auto-assign
+    for role_name, role_data in pairs(Roles.config.roles) do
+        if role_data.block_auto_assign then
+            blocked[role_name] = true
+        end
+    end
+
     local lookup = {}
     -- Create a lookup table for existing roles, and check for block auto assign
     for _, role in ipairs(roles) do
-        if role.block_auto_assign then return end
+        if blocked[role] then return end
         lookup[role] = true
     end
 
@@ -964,7 +972,7 @@ local function auto_assign(event)
         if not lookup[role] then
             local success, rtn = pcall(condition, player)
             if not success then
-                log{'expcore-roles.error-log-format-assign', role.name, rtn}
+                log{'expcore-roles.error-log-format-assign', role, rtn}
             elseif rtn == true then
                 ctn = ctn + 1
                 assigns[ctn] = role
