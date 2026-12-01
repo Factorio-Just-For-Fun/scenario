@@ -96,11 +96,19 @@ end)
 
 --- When player data loads tell the player if the load had failed previously
 PlayerData:on_load(function(player_name, player_data, existing_data)
-    if not player_data or player_data.valid == false then return end
+    if not player_data then return end
+    -- Persist the timed-out placeholder so a later load can detect and announce the restore
+    if player_data.valid == false then
+        return player_data
+    end
     if existing_data and existing_data.valid == false then
-        game.players[player_name].print{'expcore-data.data-restore'}
+        local player = game.players[player_name]
+        if player then
+            player.print{'expcore-data.data-restore'}
+        end
     end
     player_data.valid = true
+    return player_data
 end)
 
 --- Remove data that the player doesnt want to have stored
