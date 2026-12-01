@@ -39,8 +39,9 @@ end)
 :enable_auto_concat()
 :register(function(player, action_player, reason)
     local action_player_name_color = format_chat_player_name(action_player)
+    local by_player_name = player and player.name or '<server>'
     local by_player_name_color = format_chat_player_name(player)
-    if Reports.report_player(action_player, player.name, reason) then
+    if Reports.report_player(action_player, by_player_name, reason) then
         print_to_players(false, {'expcom-report.non-admin', action_player_name_color, reason})
         print_to_players(true,  {'expcom-report.admin', action_player_name_color, by_player_name_color, reason})
     else
