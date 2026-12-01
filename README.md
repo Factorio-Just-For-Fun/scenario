@@ -42,6 +42,16 @@ Explosive Gaming (often ExpGaming) is a server hosting community with a strong f
 
 6) You will now be asked to generate your map and the scenario will load all selected modules. If any module does not load as expected please check `factorio-current.log` in your Factorio directory for errors and report them on our [issues page][issues].
 
+## External Data Service
+
+The scenario is designed to run alongside an external data service that is **not included in this repository**. Without it the scenario still works (commands, roles and GUIs), but persistent player data will not sync between servers and maps and the server list features are unavailable.
+
+When the service is present:
+
+* Datastore `request`, `save`, `remove`, `message` and `propagate` actions are appended as lines to `ext/datastore.out`; the service reads them and replies by calling `Datastore.ingest(action, datastoreName, key, valueJson)` on the server through the rcon interface.
+* Player data (settings and statistics) is requested from the external source when a player joins and saved when they leave. If the service does not answer within 5 seconds the player is shown a data load failure message; the data is not lost, it is marked as a failed load and restored on the next successful load.
+* The server list, server status and UPS data is injected into `storage.ext` by the service and used by the server UPS display and server connection features.
+
 ## Contributing
 
 All are welcome to make bug reports, feature requests, and pull requests for our scenario. We do not require you to have any lua or coding knowledge to make bug reports and feature requests. If you have any questions ask us in our [discord].
@@ -51,7 +61,6 @@ For developers wanting to add features please follow these guidelines:
 * All code is documented using ldoc, the end result can be found [here][docs].
 * Changes should be made on your own fork and merged into `dev` through a pull request.
 * Each pull request should be limited to one feature or a few bug fixes.
-* Pull requests are automatically checked for lint and documentation errors.
 * Pull requests are manually reviewed to maintain code and language quality.
 * New features should have the branch names: `feature/feature-name`
 * Bug fixes should have the branch names: `fix/bug-name`
