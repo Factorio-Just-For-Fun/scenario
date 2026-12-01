@@ -296,10 +296,11 @@ into chests next to the player, leftovers cleared.
 
 ## 🟠 Security & robustness
 
-- **Fail-open authentication by default** — `expcore/commands.lua:202`:
+- [x] **Fail-open authentication by default** — `expcore/commands.lua:202`:
   `authorization_failure_on_error = false`. An authenticator that *errors* is only logged
   (`:291`) and the command is **allowed**. With `config/expcore/command_auth_roles.lua` as the
-  primary gate, a bug in a role check silently grants access. Fail-closed should be the default.
+  primary gate, a bug in a role check silently grants access. — **Resolved:** flipped to `true`
+  (fail-closed); an errored authenticator now denies and logs.
 - **Arbitrary Lua execution** (admin-gated, but notable):
   - `modules/commands/interface.lua:90–94` — `load(invocation, 'interface', nil, _env)` +
     `pcall(...)` on chat-supplied code, with `_G` fallback access (:52–60). Full RCE in the chat
@@ -307,42 +308,50 @@ into chests next to the player, leftovers cleared.
   - `modules/gui/debug/model.lua:128–145` — `dump_text` does `loadstring('return '..text)` and
     **temporarily overwrites `game.player`** via `rawset(game, 'player', player)` while
     evaluating. Fragile; can corrupt concurrent handler state.
-- **Destructive commands trust role order only** — `jail.lua:16`, `clear-inventory.lua:14`,
+- [x] **Destructive commands trust role order only** — `jail.lua:16`, `clear-inventory.lua:14`,
   `kill.lua:15` use the `player-role` parse (`command_role_parse.lua:37`: pure role-index
   compare). A game admin not yet given the `Administrator` scenario role resolves to Guest and
   can be jailed/killed/inventory-cleared by a Moderator. `jail` also ignores the
-  `report-immune` flag that `report` checks (`reports.lua:29`).
-- **Chat-tag injection** (cosmetic) — unsanitized player strings reach `game.print`:
+  `report-immune` flag that `report` checks (`reports.lua:29`). — **Resolved (partial):**
+  `report-immune` is now checked in the `player-role` parser (jail/unjail/kill/clear-inventory
+  all reject immune players; self-targeting still allowed). **Kept by decision:** roleless
+  players (incl. Factorio game-admins) remain targetable — protecting them is a separate policy call.
+- [x] **Chat-tag injection** (cosmetic) — unsanitized player strings reach `game.print`:
   `reason` (`reports.lua:44–45`, `jail.lua:25`, re-printed by `get-reports`), `player.tag`
   (`tag.lua:23–31`, up to 20 chars), Supporter join message (`greetings.lua:19–20`, 255 chars,
   broadcast on every join). `[color=…][/color]` renders for recipients; no sanitization layer
-  anywhere.
+  anywhere. — **Resolved:** `Common.sanitize_chat_string` strips tag syntax at the three input
+  points (report reason, join message, tag).
 - **Async desync risk** — task/timeout work lives in `storage` (`utils/task.lua:14–16`), but
   token IDs live in module locals (`utils/token.lua:3`). Tokens only re-resolve to the right
   functions if every module re-registers in the **exact same order**; a failed/conditionally
   skipped module load (control.lua continues past load errors, `control.lua:31–40`) can make a
   surviving queued task execute the **wrong function** or nil.
-- **`utils/global.lua:39` — `if _DEBUG or true then`** — the always-true condition makes the
+- [x] **`utils/global.lua:39` — `if _DEBUG or true then`** — the always-true condition makes the
   *second* definitions of `Global.register`/`register_init` (the ones **without** the
   `error('can only be called during the control stage')` guard) the live ones; the guarded
-  originals are dead. The desync-safety check is effectively disabled.
+  originals are dead. The desync-safety check is effectively disabled. — **Resolved:** the two
+  definition sets were merged so the control-stage guard and the `Global.names` bookkeeping
+  (debug global views) always apply.
 
 ---
 
 ## 🟡 Design, consistency & duplication
 
-- **Two near-identical action APIs with opposite `disallow` semantics** —
+- [x] **Two near-identical action APIs with opposite `disallow` semantics** —
   `Permissions_Groups` (`permission_groups.lua:149–199`) vs `Roles` (`roles.lua:738–780`):
   `disallow` *adds* entries in one and *removes* inheritance in the other. Also
   `is_allowed` (`permission_groups.lua:233–242`) crashes on an unknown action string
   (`self.actions[nil]`) while `set_action` (`:150`) validates — `Roles.player_allowed` on a
-  typo'd action crashes instead of returning false.
+  typo'd action crashes instead of returning false. — **Resolved:** `Permissions_Groups:is_allowed`
+  now returns `false` for an action that doesn't resolve to a number (unknown string).
 - **Datastore doc/behavior gaps:**
   - `combine` snapshots the parent's serializer at creation (`datastore.lua:416`), contradicting
     the header claim "the serializer … is always the same as the parent" (a child created before
     `set_serializer` keeps `serializer = false` and later asserts on non-string keys, `:375`).
-  - Parent event propagation passes the **new** value as `old_value` (`:783–786`: `raw_get`
-    after `raw_set`).
+  - [x] Parent event propagation passes the **new** value as `old_value` (`:783–786`: `raw_get`
+    after `raw_set`). — **Resolved:** the parent's true previous value is unknown at that point,
+    so `nil` is now passed (no current handler reads it — no behaviour change).
   - `ingest` silently ignores unknown actions (`:238–258` — if/elseif with no else) while
     asserting on the field types.
   - Four near-identical log-only `xpcall` handlers, "ocurred" misspelled ×3
@@ -350,42 +359,41 @@ into chests next to the player, leftovers cleared.
   - Child `remove`/`save` external persistence is inconsistent for the
     `save_to_disk && not auto_save` parent mode (`:563–570`); `Datastore:save` (`:671`) is
     missing a `return` after delegating to parent (harmless only because of the guard below).
-- **`Gui.raise_event` re-throws** into Factorio's dispatch (`prototype.lua:296–299`),
+- [x] **`Gui.raise_event` re-throws** into Factorio's dispatch (`prototype.lua:296–299`),
   contradicting the log-and-continue pattern used by `draw_left_flow`; one bad handler kills
   the rest of the event dispatch for the player. ("There as been" typo, repeated at
-  `left_flow.lua:124,134`.)
+  `left_flow.lua:124,134`.) — **Resolved:** now logs the error and continues; the typo is gone.
 - **`overrides/math.lua` replaces `math.sin`/`math.cos` globally** with 7-decimal quantized
   versions — a side effect on *all* game code that calls sin/cos. Six additions
   (`math.sqrt2`, `math.inv_sqrt2`, `math.tau`, `math.degrees`, `math.calculate_slope`,
   `math.calculate_y_intercept`) are **unused anywhere** (verified 0 external uses).
-- **`control.lua:44` uses `pairs()`** over the order-sensitive module loader
+- [x] **`control.lua:44` uses `pairs()`** over the order-sensitive module loader
   (`expcore.player_data -- must be loaded first`, `modules.gui.toolbar -- must be loaded last`)
-  — should be `ipairs`.
-- **`overrides/require.lua:8`** — `return raw_require` is dead (the caller, `control.lua:52`,
-  discards it); lookup by exact path string (`a/b` vs `a.b` mismatch would fail).
-- **Duplication:**
-  - `debug.getinfo` path-extraction idiom appears **6×** (`common.lua:258`,
-    `utils/global.lua:46,59`, `gui/prototype.lua:61`, `gui/top_flow.lua:110`,
-    `gui/left_flow.lua:92`).
-  - `print_to_players` copied verbatim in `reports.lua:13–19` and `addons/deconlog.lua:29–35`.
-  - Three near-identical ammo handlers in `deconlog.lua:86–141` (differ only in item name/log tag).
-  - Three near-duplicate "browse a global" debug views (`global_view.lua` /
-    `redmew_global_view.lua` / `_g_view.lua` — RedMew leftovers).
-  - Player name-list boilerplate duplicated in `surveillance.lua:117–121,136–140` and
-    `playerdata.lua:187–191,206–210`.
-  - `<Server>` fallback spelled three ways (`me.lua:15` capital, `jail.lua:23`/`roles.lua:150`
-    lowercase, `commands.lua:724` capital) despite `Common.get_actor` (`common.lua:330`) existing.
-- **Report docstring contradicts code (intentional behaviour, wrong doc)** —
+  — should be `ipairs`. — **Resolved:** now `ipairs`.
+- [x] **`overrides/require.lua:8`** — `return raw_require` is dead (the caller, `control.lua:52`,
+  discards it); lookup by exact path string (`a/b` vs `a.b` mismatch would fail). — **Resolved:**
+  the dead `return` (and the unused `raw_require` local) are removed.
+- **Duplication** — ✅ **all resolved** (see commit "Deduplicate: …"):
+  - `debug.getinfo` path-extraction idiom was in **6×** → now `Common.caller_file` /
+    `Common.get_defined_at` (5 call sites use it; `error_if_runtime` keeps its own 1-line name lookup).
+  - `print_to_players` copied in `reports.lua` + `addons/deconlog.lua` → `Common.print_to_players`.
+  - Three near-identical ammo handlers in `deconlog.lua:86–141` → one handler driven by a `shot_tags` table.
+  - Three near-duplicate "browse a global" debug views → shared `modules/gui/debug/browse_view.lua`
+    factory; each view is now a thin data-source wrapper (tab names/sources unchanged).
+  - Player name-list boilerplate (`surveillance.lua` ×2, `playerdata.lua` ×2) → `Common.connected_player_names`.
+  - `<Server>` fallback spelled two ways across **12 sites** → `Common.get_actor_name`.
+- [x] **Report docstring contradicted code (intentional behaviour, wrong doc)** —
   `reports.lua:43–45`: `print_to_players(false, {'expcom-report.non-admin', …})` broadcasts to
-  **every non-admin player** on every report. The docstring says "notifies moderators". The
-  locale strings (`non-admin=__1__ was reported for __2__.` / `admin=… by … for …`) indicate
-  the public notification is **by design** — fix the docstring, not the code.
-- **`boolean` parser silently accepts garbage** (`command_general_parse.lua:25–36`: returns
-  `false` for "banana", never rejects; inconsistent with every sibling parser). Latent —
-  unused by any command.
-- **`metadata.permission` is stored but never enforced** (`tag.lua:17,20`,
-  `greetings.lua:12`, `server-ups.lua:17`) — nothing reads it; enforcement happens via
-  `command_auth_roles`. Misleading for anyone adding a new `Settings:combine(...)`.
+  **every non-admin player** on every report. The docstring said "notifies moderators". The
+  locale strings indicate the public notification is **by design**. — **Resolved:** docstring now
+  says the report is broadcast to every non-admin player (code unchanged).
+- [x] **`boolean` parser silently accepted garbage** (`command_general_parse.lua:25–36`: returns
+  `false` for "banana", never rejects; inconsistent with every sibling parser). — **Resolved:** now
+  rejects anything other than yes/no, true/false, 1/0 (new `reject-boolean` key, 3 locales).
+- [x] **`metadata.permission` stored but never enforced** (`tag.lua:17,20`,
+  `greetings.lua:12`, `server-ups.lua:17`) — nothing read it; enforcement happens via
+  `command_auth_roles`. — **Resolved:** the misleading entries are removed (the `stringify`
+  metadata on `server-ups` is kept — it is used by the player-data view).
 
 ---
 
@@ -497,18 +505,18 @@ were re-examined during the pass and intentionally left as-is.
 - *kept* `utils/gui.lua:18` / `task.lua:2–4` / `queue.lua` — RedMew provenance naming
   (`"Redmew_"..uid`): it is part of stored state keys, so renaming would break existing saves.
 
-**Nil-safety / edge cases (small, verified):**
-- `modules/gui/surveillance.lua:161–172` — per-tick handler: stale `selected_index` (player left)
-  → `game.players[name]` nil → `.position` throws every tick until the dropdown changes.
-- `modules/addons/deconlog.lua:93,111,131` — `player.character.selected_gun_index` without a
-  `player.character` nil guard (dead character when the ammo event fires).
-- `modules/commands/search.lua:138` — `data.count/data.online_time` → `inf` for zero playtime,
-  sorts first.
-- `modules/data/player-colours.lua:49–51`, `greetings.lua:17–22`, `alt-view.lua:16–17` —
+**Nil-safety / edge cases (small, verified):** ✅ **all resolved** (see commit "Safe mechanical fixes: …")
+- [x] `modules/gui/surveillance.lua:161–172` — per-tick handler: stale `selected_index` (player left)
+  → `game.players[name]` nil → `.position` throws every tick until the dropdown changes. — now guarded.
+- [x] `modules/addons/deconlog.lua:93,111,131` — `player.character.selected_gun_index` without a
+  `player.character` nil guard (dead character when the ammo event fires). — guards added (now in the single handler).
+- [x] `modules/commands/search.lua:138` — `data.count/data.online_time` → `inf` for zero playtime,
+  sorts first. — zero playtime now maps to `math.huge` (last, not first).
+- [x] `modules/data/player-colours.lua:49–51`, `greetings.lua:17–22`, `alt-view.lua:16–17` —
   on-load handlers dereference `game.players[player_name]` without nil check (async ingestion can
-  land after the player left).
-- `modules/gui/server-ups.lua:78–79` — guard is only `External.valid()`, but
-  `get_server_ups()` asserts `var.server_ups` → assert-spam 1/s if the external payload lacks it.
+  land after the player left). — nil guards added.
+- [x] `modules/gui/server-ups.lua:78–79` — guard is only `External.valid()`, but
+  `get_server_ups()` asserts `var.server_ups` → assert-spam 1/s if the external payload lacks it. — now `pcall`'d.
 
 **TODO / FIXME / HACK (complete list):**
 - `modules/gui/toolbar.lua:348` — "This is a bit hacky, the gui system cant have multiple handlers registered"
@@ -520,34 +528,26 @@ were re-examined during the pass and intentionally left as-is.
 
 ## Metadata, docs & tooling
 
-- **No `scenario-name` / `description` locale keys** (verified against the official
+- [x] **No `scenario-name` / `description` locale keys** (verified against the official
   Scenario-system wiki — both must be *uncategorized* locale keys) → the scenario shows no proper
-  name/description in the New Game selector. The only uncategorized keys in en are
-  `time-symbol-days-short` and `color-tag`.
-- **`info.json` is literally `null`** (5 bytes) — a stale mod-era artifact (last touched in the
-  0.15 era); scenarios use `description.json` + locale keys. Harmless to Factorio, misleading to
-  humans.
-- **`description.json`** — `order: "ExpGaming"` still carries the original org name.
-  (`multiplayer-compatible: true` is correct.)
-- **`locale/zh-CN` + `locale/zh-TW` missing 3 keys** present in en:
-  `exp-settings.ToolbarState`, `ToolbarState-tooltip`, `ToolbarState-value-tooltip`
-  (rendered into the toolbar player-setting metadata via `modules/gui/toolbar.lua:6`).
+  name/description in the New Game selector. — **Resolved:** added in new `locale/*/global.cfg` (en/zh-CN/zh-TW).
+- [x] **`info.json` is literally `null`** (5 bytes) — a stale mod-era artifact (last touched in the
+  0.15 era); scenarios use `description.json` + locale keys. — **Resolved:** deleted.
+- [x] **`description.json`** — `order: "ExpGaming"` still carries the original org name. — **Resolved:** `order: "fjff"`.
+- [x] **`locale/zh-CN` + `locale/zh-TW` missing 3 keys** present in en:
+  `exp-settings.ToolbarState`, `ToolbarState-tooltip`, `ToolbarState-value-tooltip` — **Resolved:** added.
 - **Localization coverage:** 47 of 50 locale folders contain only `language.cfg`; effective
-  translation coverage is en + two Chinese.
-- **README identity drift** — 39 links point at upstream `explosivegaming` (badges, 21 release
-  tags, downloads, issues, docs, Discord), **0** at `Factorio-Just-For-Fun`; `<h1>` closed with
-  `</h2>` (line 23); the "appears as `scenario-stable`/`scenario-dev`" claim (line 41) is backed
-  by nothing in the repo (see scenario-name above).
-- **`.gitattributes`** — stock Windows/Office template; 12 rules (`.cs`, `.doc`, `.pdf`, `.rtf`…)
-  match **zero** files. **`.gitignore`** — a Node.js template (`node_modules`, `npm-debug.log*`…)
-  matching nothing in this pure-Lua repo; does not list `package-lock.json`.
-- **`package-lock.json`** at root — 87-byte empty npm lockfile, **root-owned**, untracked, no
-  `package.json` anywhere. Stray artifact.
-- **CI:** luacheck not version-pinned (`apt lua5.3` + `luarocks install luacheck` = whatever is
-  current); a future release can silently change results or break the build.
-- **`.luacheckrc` has no `exclude_files`** — the vendored third-party `overrides/inspect.lua`
+  translation coverage is en + two Chinese. (Informational.)
+- [x] **README identity drift** — 39 links point at upstream `explosivegaming`, **0** at
+  `Factorio-Just-For-Fun`; `<h1>` closed with `</h2>`; the "appears as `scenario-stable`/`scenario-dev`" claim is backed
+  by nothing. — **Resolved:** README fork-identity rewrite (FJFF links/badges; upstream release links kept where the tags live).
+- [x] **`.gitattributes` / `.gitignore` / `package-lock.json`** — stock/Node.js templates and a
+  stray root-owned empty npm lockfile. — **Resolved:** cleaned up.
+- [x] **CI:** luacheck not version-pinned (`apt lua5.3` + `luarocks install luacheck` = whatever is
+  current); a future release can silently change results or break the build. — **Resolved:** pinned to `luacheck 1.2.0-1`.
+- [x] **`.luacheckrc` has no `exclude_files`** — the vendored third-party `overrides/inspect.lua`
   (kikito inspect.lua 3.1.0) is linted by CI and the hook with no pragma. Clean today; fragile
-  if the file changes.
+  if the file changes. — **Resolved:** `exclude_files` added for `overrides/inspect.lua` (lint now runs over 100 files, not 101).
 - **`.githooks/pre-commit`** lints only *staged* Lua files while CI lints the whole repo
   (different scope); `luacheck $staged_lua` unquoted (word-split risk for paths with spaces —
   none currently); hook executable bit and `core.hooksPath` are correctly set.
@@ -568,4 +568,5 @@ were re-examined during the pass and intentionally left as-is.
   fires exactly one of the two).
 - `config/preset_player_colours.lua` disallow-retry loop terminates for any sane list.
 - `Commands.authorize` skipping authenticators for `player == nil` is the intended rcon bypass.
-- Lint: **0 warnings / 0 errors in 102 files** (luacheck, current `.luacheckrc`).
+- Lint: **0 warnings / 0 errors in 102 files** (luacheck, current `.luacheckrc`). — after this
+  pass: **0 warnings / 0 errors in 100 files** (vendored `overrides/inspect.lua` now excluded).
