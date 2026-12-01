@@ -45,11 +45,20 @@ for index, path in ipairs(files) do
     xpcall(require, error_handler, path)
 end
 
+-- If any module failed to load, the async token sequence (utils/token) is
+-- shifted compared to a healthy run, so tasks and timeouts persisted in
+-- storage would resolve to the wrong functions. Abort the startup instead of
+-- running desynced.
+if error_count > 0 then
+    log('[ERROR] All files loaded with '..error_count..' errors:')
+    for _, error in ipairs(errors) do log(error) end
+    error('Aborting startup: '..error_count..' module(s) failed to load (see errors above); continuing would desync the async task system.')
+end
+
+log('[INFO] All files loaded with 0 errors')
+
 -- Override the default require; require can no longer load new scripts
 log('[INFO] Require Overwrite! No more requires can be made!')
 require 'overrides.require'
 
--- Logs all errors again to make it make it easy to find
-log('[INFO] All files loaded with '..error_count..' errors:')
-for _, error in ipairs(errors) do log(error) end
 log('[END] -----| Explosive Gaming Scenario Loader |-----')

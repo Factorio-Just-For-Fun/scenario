@@ -110,6 +110,24 @@ function Task.queue_task(func_token, params, weight)
     Queue.push(storage.task_queue, {func_token = func_token, params = params, weight = weight})
 end
 
+--- Verify the token map before any queued work runs.
+-- The func_token ids stored in storage only resolve to the correct functions if
+-- this run registered the exact same sequence of functions (in the same order)
+-- as the run that queued the work. If the signature changed, dropping the
+-- queued work is safer than calling the wrong functions with someone else's
+-- parameters.
+local function verify_token_map()
+    local signature = Token.signature()
+    if storage.token_signature ~= nil and storage.token_signature ~= signature then
+        log('[ERROR] Async token map changed since the work was queued; dropping the queued tasks and timeouts instead of calling the wrong functions')
+        storage.task_queue = Queue.new()
+        storage.callbacks = PriorityQueue.new()
+        storage.total_task_weight = 0
+    end
+    storage.token_signature = signature
+end
+
+Event.on_load(verify_token_map)
 Event.add(defines.events.on_tick, on_tick)
 
 return Task
