@@ -782,7 +782,8 @@ function Datastore:raise_event(event_name, key, value, old_value, source)
     -- Raise the event for the parent of this datastore
     if source ~= 'parent' and self.parent then
         local parent_value = self.parent:raw_get(key, true)
-        self.parent:raise_event(event_name, key, parent_value, parent_value, 'child')
+        -- the parent's previous value is unknown at this point, so no old_value is passed
+        self.parent:raise_event(event_name, key, parent_value, nil, 'child')
     end
 
     -- If this is the save event and the table is empty then return nil
