@@ -15,12 +15,6 @@ local sanitize_chat_string = _C.sanitize_chat_string --- @dep expcore.common
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 local PlayerTags = PlayerData.Settings:combine('Tag')
 local PlayerTagColors = PlayerData.Settings:combine('TagColor')
-PlayerTags:set_metadata{
-    permission = 'command/tag'
-}
-PlayerTagColors:set_metadata{
-    permission = 'command/tag-color'
-}
 
 local set_tag = function (player, tag, color)
     if tag == nil or tag == '' then
