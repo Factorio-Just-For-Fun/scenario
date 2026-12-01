@@ -94,6 +94,7 @@ end)
 @tparam[opt] ?string|Concepts.LocalizedString tooltip the tooltip that will be shown on the header
 @tparam[opt=false] boolean add_alignment when true an alignment flow will be added to the header
 @tparam[opt='header'] string name the name of the header that is being added, the alignment is always called "alignment"
+@tparam[opt='header_label'] string label_name the name of the caption label
 @treturn LuaGuiElement either the header or the header alignment if add_alignment is true
 
 @usage-- Adding a custom header with a label
@@ -212,6 +213,7 @@ Gui.element(function(_, parent, name, _)
 end)
 :style(function(style, element, _,width)
     style.vertically_stretchable = false
+    -- the padding and width are applied to the outer frame, the parent of the returned element
     local frame_style = element.parent.style
     frame_style.padding = 2
     frame_style.minimal_width = width

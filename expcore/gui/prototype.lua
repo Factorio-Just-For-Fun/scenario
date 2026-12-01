@@ -48,6 +48,7 @@ function Gui._mt_element.__call(self, parent, ...)
     end
 
     -- Register events by default, but allow skipping them
+    -- a define function opts out by returning self:no_events(element), which passes this sentinel as the second value
     if no_events == self.no_events then
         return element
     else
@@ -115,9 +116,11 @@ function Gui.element(element_define)
     -- Add the definition function
     if type(element_define) == 'table' then
         Gui.debug_info[uid].draw = element_define
+        -- the unique_static_name sentinel is expanded to a uid-based static name
         if element_define.name == Gui.unique_static_name then
             element_define.name = "ExpGui_"..tostring(uid)
         end
+        -- copy the define's fields, but never overwrite the define's own internals
         for k, v in pairs(element_define) do
             if element[k] == nil then
                 element[k] = v
@@ -312,6 +315,7 @@ local function event_handler_factory(event_name)
     end)
 
     Gui.events[event_name] = event_name
+    -- each factory call yields a method that registers a handler for this specific event
     return function(self, handler)
         return self:on_event(event_name, handler)
     end

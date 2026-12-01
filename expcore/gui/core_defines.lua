@@ -80,9 +80,11 @@ Event.add(defines.events.on_player_created, function(event)
 
     -- Draw the left flow
     local left_flow = Gui.get_left_flow(player)
+    -- container for the core buttons, referenced elsewhere as left_flow.gui_core_buttons
     local button_flow = left_flow.add{ type = 'flow', name = 'gui_core_buttons', direction = 'vertical' }
     local show_top = show_top_flow(button_flow)
     local hide_left = hide_left_flow(button_flow)
+    -- both start hidden, the update/draw flows below set them as needed
     show_top.visible = false
     hide_left.visible = false
     Gui.draw_left_flow(player)

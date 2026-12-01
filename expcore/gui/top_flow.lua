@@ -6,14 +6,16 @@
 local Gui = require 'expcore.gui.prototype'
 local mod_gui = require 'mod-gui' --- @dep mod-gui
 
+-- default width and height, in pixels, for top flow toolbar buttons
 local toolbar_button_size = 36
+-- static names of the core top flow show/hide buttons (core_defines.lua)
 local hide_top_flow = Gui.core_defines.hide_top_flow.name
 local show_top_flow = Gui.core_defines.show_top_flow.name
 
 --- Top Flow.
 -- @section topFlow
 
--- Triggered when a user changed the visibility of a left flow element by clicking a button
+-- Triggered when a top flow toolbar button is toggled
 Gui.events.on_toolbar_button_toggled = 'on_toolbar_button_toggled'
 
 --- Contains the uids of the elements that will shown on the top flow and their auth functions
@@ -31,6 +33,7 @@ Gui.top_flow_button_toggled_style = 'menu_button_continue'
 --[[-- Styles a top flow button depending on the state given
 @tparam LuaGuiElement button the button element to style
 @tparam boolean state The state the button is in
+@tparam[opt=36] number size The width and height to set the button to
 
 @usage-- Sets the button to the visible style
 Gui.toolbar_button_style(button, true)
@@ -97,6 +100,7 @@ function Gui.top_flow_has_visible_elements(player)
     return false
 end
 
+-- where the current order provider was defined, used in the count mismatch error
 Gui._top_flow_order_src = "<default>"
 --- Get the order of elements in the top flow, first argument is player but is unused in the default method
 function Gui.get_top_flow_order(_)
@@ -234,6 +238,7 @@ Gui.toggle_toolbar_button(game.player, toolbar_button, true)
 ]]
 function Gui.toggle_toolbar_button(player, element_define, state)
     local toolbar_button = Gui.get_top_element(player, element_define)
+    -- no state given: derive the new state from the current button style
     if state == nil then state = toolbar_button.style.name ~= Gui.top_flow_button_toggled_style end
     Gui.toolbar_button_style(toolbar_button, state, toolbar_button.style.minimal_width)
     element_define:raise_event{

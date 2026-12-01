@@ -114,6 +114,7 @@ local Colours = require 'utils.color_presets' --- @dep utils.color_presets
 local write_json = _C.write_json --- @dep expcore.common
 
 local Roles = {
+    -- methods shared by all role objects via their metatable
     _prototype = {},
     config = {
         order          = {}, -- Contains the order of the roles, lower index is better
@@ -124,6 +125,7 @@ local Roles = {
         auto_assign    = {}, -- Contains references to all roles which have auto assign conditions
         deferred_roles = {}, -- Contains the roles that are to be assigned to players when they are unjailed
     },
+    -- custom script events raised when player roles change
     events = {
         on_role_assigned   = script.generate_event_name(),
         on_role_unassigned = script.generate_event_name(),
@@ -146,6 +148,7 @@ end)
 local function emit_player_roles_updated(player, type, roles, by_player_name, skip_game_print)
     by_player_name = _C.get_actor_name(by_player_name or game.player)
     local by_player = game.players[by_player_name]
+    -- index 0 in the event means the change was made by the server (rcon)
     local by_player_index = by_player and by_player.index or 0
     -- get the event id from the type of emit
     local event = Roles.events.on_role_assigned
@@ -198,7 +201,7 @@ end
 @treturn Roles._prototype the role with that index in the order list or nil
 
 @usage-- Get a role by its index in the order list
-local role = Roles.get_role_by_name(2)
+local role = Roles.get_role_by_order(2)
 
 ]]
 function Roles.get_role_by_order(index)
@@ -217,6 +220,7 @@ local role = Roles.get_role_from_any('Moderator')
 ]]
 function Roles.get_role_from_any(any)
     local t_any = type(any)
+    -- numeric strings like '2' are treated as an order index, not a role name
     if t_any == 'number' or tonumber(any) then
         any = tonumber(any)
         return Roles.get_role_by_order(any)
@@ -237,6 +241,7 @@ local roles = Roles.get_player_roles(game.player)
 ]]
 function Roles.get_player_roles(player)
     player = Game.get_player_from_any(player)
+    -- non players (rcon/server) act with the root role
     if not player then return {Roles.config.roles[Roles.config.internal.root]} end
     local roles = Roles.config.players[player.name] or {}
     local default = Roles.config.roles[Roles.config.internal.default]
@@ -304,6 +309,7 @@ function Roles.assign_player(player, roles, by_player_name, skip_checks, silent)
 
     -- If the player has a role that needs to defer the role changes, save the roles that need to be assigned later into a table
     if valid_player and Roles.player_has_flag(player, "defer_role_changes") then
+        -- count is the net pending change for the role (assign +1, unassign -1), applied when the defer flag is dropped
         local assign_later = Roles.config.deferred_roles[valid_player.name] or {}
         for _, role in ipairs(role_objects) do
             local role_change = assign_later[role.name]
@@ -323,6 +329,7 @@ function Roles.assign_player(player, roles, by_player_name, skip_checks, silent)
         return
     end
 
+    -- offline players are stored by name (skip_check); events are batched and emitted once below
     for _, role in ipairs(role_objects) do
         role:add_player(valid_player or player, valid_player == nil, true)
     end
@@ -387,6 +394,7 @@ function Roles.unassign_player(player, roles, by_player_name, skip_checks, silen
     -- Remove the player from roles
     local role_changes = {}
     for _, role in ipairs(role_objects) do
+        -- while deferred, only roles carrying the defer flag are removed now (so the flag can be dropped); the rest stay queued
         if not defer_changes or role:has_flag("defer_role_changes") then
             role:remove_player(valid_player or player, valid_player == nil, true)
             table.insert(role_changes, role)
@@ -396,6 +404,7 @@ function Roles.unassign_player(player, roles, by_player_name, skip_checks, silen
     -- If there are deferred role changes, apply them now
     if defer_changes and not Roles.player_has_flag(valid_player, "defer_role_changes") then
         local assign_later = Roles.config.deferred_roles[player.name] or {}
+        -- group the applied changes by actor so each gets a single message and log entry
         local assigns, unassigns = {}, {}
         for role_name, details in pairs(assign_later) do
             local role = Roles.get_role_from_any(role_name)
@@ -498,8 +507,8 @@ end
 @tparam string action the name of the action that is being tested for
 @treturn boolean true if the player has at least one role which is allowed this action, false otherwise, nil for errors
 
-@usage-- Test if a player has a role
-local has_flag = Roles.player_has_flag(game.player, 'is_donator')
+@usage-- Test if a player is allowed an action
+local allowed = Roles.player_allowed(game.player, 'command/kill')
 
 ]]
 function Roles.player_allowed(player, action)
@@ -515,7 +524,7 @@ end
 
 --- Definitions.
 -- Functions which are used to define roles
--- @section checks
+-- @section definitions
 
 --[[-- Used to set the role order, higher in the list is better, must be called at least once in config
 -- nb: function also re links parents due to expected position in the config file
@@ -560,6 +569,7 @@ function Roles.define_role_order(order)
         role.index = index
         local parent = Roles.config.roles[role.parent]
         if parent then
+            -- inheritance: allowed_actions lookups fall through to the parent's table
             setmetatable(role.allowed_actions, {__index=parent.allowed_actions})
         end
     end
@@ -577,6 +587,7 @@ end)
 ]]
 function Roles.define_flag_trigger(name, callback)
     _C.error_if_runtime()
+    -- register the trigger as an async function so it can be queued from event handlers
     Roles.config.flags[name] = Async.register(callback)
 end
 
@@ -698,6 +709,7 @@ local allowed = role:is_allowed('command/kill')
 ]]
 function Roles._prototype:is_allowed(action)
     local is_root = Roles.config.internal.root == self.name
+    -- allowed_actions lookups fall through the parent chain via the __index metatable from set_parent
     return self.allowed_actions[action] or self.allow_all_actions or is_root
 end
 
@@ -775,6 +787,7 @@ role:set_permission_group('Admin')
 ]]
 function Roles._prototype:set_permission_group(name, use_factorio_api)
     _C.error_if_runtime()
+    -- {true, name} marks the native factorio permission API path, a plain name uses the custom group module
     if use_factorio_api then
         self.permission_group = {true, name}
     else
@@ -799,6 +812,7 @@ function Roles._prototype:set_parent(role)
     self.parent = role
     role = Roles.get_role_from_any(role)
     if not role then return self end
+    -- allow/disallow entries fall through to the parent's table when missing here
     setmetatable(self.allowed_actions, {__index=role.allowed_actions})
     return self
 end
@@ -935,6 +949,7 @@ local function role_update(event)
     -- Updates the players permission group
     local highest = Roles.get_player_highest_role(player)
     if highest.permission_group then
+        -- the {true, name} form means use the native factorio permission group API
         if highest.permission_group[1] then
             local group = game.permissions.get_group(highest.permission_group[2])
             if group then
@@ -962,6 +977,7 @@ local function auto_assign(event)
     local lookup = {}
     -- Create a lookup table for existing roles, and check for block auto assign
     for _, role in ipairs(roles) do
+        -- holding a blocking role stops all auto assignment for the player
         if blocked[role] then return end
         lookup[role] = true
     end

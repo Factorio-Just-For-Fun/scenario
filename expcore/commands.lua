@@ -24,7 +24,7 @@ end)
     end
 
     for _ = 1, repeat_count do
-        Command.print(msg)
+        Commands.print(msg)
     end
 end)
 
@@ -87,7 +87,7 @@ end)
 
     for _ = 1, repeat_count do
         -- this print function will return ANY value to the user in a desync safe manor, this includes if the command was used through rcon
-        Command.print(msg)
+        Commands.print(msg)
     end
     -- See below for what can be used here
 end)
@@ -185,6 +185,7 @@ end)
 
 ]]
 
+-- player_return sends a value to the acting player (or the rcon console), write_json appends a json line to a file
 local player_return, write_json = _C.player_return, _C.write_json --- @dep expcore.common
 local trace = debug.traceback
 
@@ -249,6 +250,7 @@ local authorized, status = Commands.authorize(game.player, 'repeat-name')
 function Commands.authorize(player, command_name)
     local command_data = Commands.commands[command_name]
     if not command_data then return false end
+    -- no player means the command came from rcon, which bypasses the authenticators
     if not player then return true end
 
     -- This is the reject function given to authenticators
@@ -261,12 +263,13 @@ function Commands.authorize(player, command_name)
     -- This is the internal error function used when an authenticator errors
     local function authenticator_error(err)
         log('[ERROR] Authorization failed: '..trace(err))
+        -- when the flag is false the error is ignored and a nil return counts as authorized
         if Commands.authorization_failure_on_error then
             return reject('Internal Error')
         end
     end
 
-    -- Loops over each authenticator, if any return false then then command will not be ran
+    -- Run each authenticator; the command is rejected if any returns false, returns reject, or calls reject()
     for _, authenticator in pairs(Commands.authenticators) do
         -- player: LuaPlayer, command: string, flags: table, reject: function(error_message: string)
         local _, rtn = xpcall(authenticator, authenticator_error, player, command_name, command_data.flags, reject)
@@ -330,8 +333,10 @@ end)
 
 ]]
 function Commands.parse(name, input, player, reject, ...)
+    -- unknown parsers fail silently, callers check for a nil return
     if not Commands.parsers[name] then return end
     local success, rtn = pcall(Commands.parsers[name], input, player, reject, ...)
+    -- re-raise the parser's error to the caller
     if not success then error(rtn, 2) return end
     if not rtn or rtn == Commands.defines.error then return end
     return rtn
@@ -344,6 +349,7 @@ end
 --[[-- Creates a new command object to added details to, this does not register the command to the game api
 @tparam string name The name of the command to be created
 @tparam string help The help message for the command
+@tparam[opt] string descr The searchable description for the command, stored as searchable_description
 @treturn table This will be used with other functions to define the new command
 
 @usage-- Define a new command
@@ -493,7 +499,7 @@ command:register(function(player, repeat_count, smiley, raw)
     if smiley then msg = ':'..msg end
 
     for _ = 1, repeat_count do
-        Command.print(msg)
+        Commands.print(msg)
     end
 end)
 
@@ -519,6 +525,7 @@ function Commands._prototype:register(callback)
 
     -- Callback that the game will call
     local function command_callback(event)
+        -- force the canonical name in case the command was called through an alias
         event.name = self.name
         xpcall(Commands.run_command, command_error, event)
     end
@@ -569,7 +576,7 @@ Commands.print('Your command is in progress')
 --[[-- Sends an error message to the player and when returned will stop execution of the command
 nb: this is for non fatal errors meaning there is no log of this event, use during register callback
 @tparam[opt=''] string error_message An optional error message that can be sent to the user
-@tparam[opt=utility/wire_pickup] string play_sound The sound to play for the error
+@tparam[opt=utility/wire_pickup] string|false play_sound The sound to play for the error, false silences it
 @treturn Commands.defines.error Return this to command handler to terminate execution
 
 @usage-- Send an error message to the player, and stops further code running
@@ -651,8 +658,11 @@ function Commands.run_command(command_event)
     local raw_input = command_event.parameter or ''
     local quote_params = {}
     local input_string = raw_input:gsub('"[^"]+"', function(word)
+        -- escape the spaces so the phrase survives the %S+ split below
         local no_spaces = word:gsub('%s', '%%s')
+        -- keep the unquoted content, keyed by its escaped placeholder
         quote_params[no_spaces] = word:sub(2, -2)
+        -- pad with spaces so the placeholder is split out as a single token
         return ' '..no_spaces..' '
     end)
 
@@ -730,6 +740,7 @@ function Commands.run_command(command_event)
 
         if param_data.optional == true and raw_params[index] == nil then
             -- If the param is optional and nil then it is set to default
+            -- default takes precedence over anything the parser returned for the missing input
             param_parsed = param_data.default
             if type(param_parsed) == 'function' then
                 success, param_parsed = pcall(param_parsed, player)
@@ -755,6 +766,7 @@ function Commands.run_command(command_event)
 
     -- Run the command
     -- player: LuaPlayer, ... command params, raw: string
+    -- the raw input is always passed as the final param
     params[command_data.max_param_count+1] = raw_input
     local success, rtn = pcall(command_data.callback, player, table.unpack(params))
     if Commands.internal_error(success, command_data.name, rtn) then
@@ -762,6 +774,7 @@ function Commands.run_command(command_event)
     end
 
     -- Give output to the player
+    -- the functions themselves also match, in case a callback returned them without calling
     if rtn == Commands.defines.error or rtn == Commands.error then
         return command_log(player, command_data, 'Custom Error', raw_params, raw_input)
     elseif rtn ~= Commands.defines.success and rtn ~= Commands.success then

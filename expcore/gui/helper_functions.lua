@@ -10,7 +10,7 @@ local Gui = require 'expcore.gui.prototype'
 
 --[[-- Get the player that owns a gui element
 @tparam LuaGuiElement element the element to get the owner of
-@treturn LuaPlayer the player that owns this element
+@treturn LuaPlayer the player that owns this element, or nil if the element is invalid
 
 @usage-- Geting the owner of an element
 local player = Gui.get_player_from_element(element)
@@ -24,7 +24,7 @@ end
 --[[-- Will toggle the enabled state of an element or set it to the one given
 @tparam LuaGuiElement element the element to toggle/set the enabled state of
 @tparam[opt] boolean state with given will set the state, else state will be toggled
-@treturn boolean the new enabled state that the element has
+@treturn boolean the new enabled state that the element has, or nil if the element is invalid
 
 @usage-- Toggling the the enabled state
 local new_enabled_state = Gui.toggle_enabled_state(element)
@@ -40,7 +40,7 @@ end
 --[[-- Will toggle the visible state of an element or set it to the one given
 @tparam LuaGuiElement element the element to toggle/set the visible state of
 @tparam[opt] boolean state with given will set the state, else state will be toggled
-@treturn boolean the new visible state that the element has
+@treturn boolean the new visible state that the element has, or nil if the element is invalid
 
 @usage-- Toggling the the visible state
 local new_visible_state = Gui.toggle_visible_state(element)

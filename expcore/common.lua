@@ -31,6 +31,7 @@ end
 --- Will raise an error if called during runtime
 -- @usage error_if_runtime()
 function Common.error_if_runtime()
+    -- 8 is the runtime stage (see overrides/stages.lua)
     if _LIFECYCLE == 8 then
         local function_name = debug.getinfo(2, 'n').name or '<anon>'
         error(function_name..' can not be called during runtime', 3)
@@ -41,6 +42,7 @@ end
 -- @tparam integer|function source the stack level to inspect (2 = the direct caller) or a function object
 -- @treturn string the scenario-relative file path
 function Common.caller_file(source)
+    -- source looks like '@__level__/expcore/common.lua'; keep the scenario-relative path and strip the .lua suffix
     return debug.getinfo(source, 'S').source:match('^.+__level__/(.+)$'):sub(1, -5)
 end
 
@@ -240,6 +242,7 @@ player_return('Hello, World!', nil, player)
 
 ]]
 function Common.player_return(value, colour, player)
+    -- accept a colour table or a preset name, anything else falls back to white
     colour = Common.type_check(colour, 'table') and colour or Colours[colour] ~= Colours.white and Colours[colour] or Colours.white
     player = player or game.player
     -- converts the value to a string
@@ -248,9 +251,11 @@ function Common.player_return(value, colour, player)
         if type(value) == 'userdata' then
             -- value is userdata
             returnAsString = 'Cant Display Userdata'
+        -- locale table heuristic: first entry is a dotted key with no spaces, eg 'expcore-commands.command-ran'
         elseif Common.type_check(value[1], 'string') and string.find(value[1], '.+[.].+') and not string.find(value[1], '%s') then
             -- value is a locale string
             returnAsString = value
+        -- a metatable with no __tostring still prints as 'table: 0x...', so check the output too
         elseif getmetatable(value) ~= nil and not tostring(value):find('table: 0x') then
             -- value has a tostring meta method
             returnAsString = tostring(value)
@@ -307,6 +312,7 @@ function Common.format_time(ticks, options)
     }
     -- Basic numbers that are used in calculations
     local max_days, max_hours, max_minutes, max_seconds = ticks/5184000, ticks/216000, ticks/3600, ticks/60
+    -- each denomination is the remainder after removing the whole higher ones
     local days, hours = max_days, max_hours-math.floor(max_days)*24
     local minutes, seconds = max_minutes-math.floor(max_hours)*60, max_seconds-math.floor(max_minutes)*60
     -- Handles overflow of disabled denominations
@@ -363,6 +369,7 @@ function Common.format_time(ticks, options)
     end
     -- The final return is construed
     local rtn
+    -- only enabled denominations are kept, joined into a plain string or a locale table
     local append = function(dom, value)
         if dom and options.string then
             rtn = rtn and rtn..div..value or value
@@ -386,7 +393,7 @@ end
 @tparam[opt=nauvis] LuaSurface surface the surface that the items will be moved to
 @tparam[opt={0, 0}] table position the position that the items will be moved to {x=100, y=100}
 @tparam[opt=32] number radius the radius in which the items are allowed to be placed
-@tparam[opt=iron-chest] string chest_type the chest type that the items should be moved into
+@tparam[opt=steel-chest] string chest_type the chest type that the items should be moved into
 @treturn LuaEntity the last chest that had items inserted into it
 
 @usage-- Copy all the items in a players inventory and place them in chests at {0, 0}
@@ -401,6 +408,7 @@ function Common.move_items_stack(items, surface, position, radius, chest_type)
         return
     end
 
+	-- items may be a plain array of stacks or a LuaInventory (userdata)
 	if type(items) ~= 'table' and type(items) ~= 'userdata' then
         return
     end
@@ -408,6 +416,7 @@ function Common.move_items_stack(items, surface, position, radius, chest_type)
 	-- Finds all entities of the given type
 	local p = position or {x=0, y=0}
 	local r = radius or 32
+	-- existing iron chests are reused as well, not just the target chest type
 	local entities = surface.find_entities_filtered{area={{p.x - r, p.y - r}, {p.x + r, p.y + r}}, name={chest_type, 'iron-chest'}} or {}
 	local count = #entities
 	local current = 0
@@ -421,6 +430,7 @@ function Common.move_items_stack(items, surface, position, radius, chest_type)
 
             -- Attempt to insert the items
             for j = 1, count do
+                -- try each chest in turn starting from the last one used, so items spread across them
                 local entity = entities[((current + j - 1) % count) + 1]
 
                 if entity.get_inventory(defines.inventory.chest).can_insert(item) then

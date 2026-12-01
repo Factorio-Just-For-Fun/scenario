@@ -14,6 +14,7 @@ end
 
 ]]
 
+-- cached references to storage.ext and its var field, set by External.valid()
 local ext, var
 local concat = table.concat
 
@@ -112,6 +113,7 @@ function External.get_server_status(server_id, raw)
     assert(var, 'No external data was found, use External.valid() to ensure external data exists.')
     local servers = assert(var.status, 'No server status was found, please ensure that the external service is running')
     local current = assert(ext.current, 'No current id was found, please ensure that the external service is running')
+    -- the current server reports 'Current' unless raw is set
     return not raw and server_id == current and 'Current' or servers[server_id]
 end
 
@@ -138,6 +140,7 @@ External.request_connection(player, 'eu-01', true)
 
 ]]
 function External.request_connection(player, server_id, self_requested)
+    -- unknown ids fall back to a generic 'Unknown Server' entry
     local server = { address = server_id, name = 'Unknown Server', description = 'This server is not ran by us, please check the address of the server.' }
     if ext and ext.servers and ext.servers[server_id] then server = ext.servers[server_id] end
     local message = 'Please press the connect button below to join.'

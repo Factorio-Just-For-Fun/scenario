@@ -6,6 +6,7 @@
 local Gui = require 'expcore.gui.prototype'
 local mod_gui = require 'mod-gui'
 
+-- static name of the core 'hide left flow' button (core_defines.lua)
 local hide_left_flow = Gui.core_defines.hide_left_flow.name
 
 --- Left Flow.
@@ -79,6 +80,7 @@ function Gui.left_toolbar_button(sprite, tooltip, element_define, authenticator)
     return button
 end
 
+-- where the current order provider was defined, used in the count mismatch error
 Gui._left_flow_order_src = "<default>"
 --- Get the order of elements in the left flow, first argument is player but is unused in the default method
 function Gui.get_left_flow_order(_)
@@ -145,6 +147,7 @@ function Gui.draw_left_flow(player)
         ::continue::
     end
 
+    -- only show the core hide button when at least one element is visible
     hide_button.visible = show_hide_button
 end
 
