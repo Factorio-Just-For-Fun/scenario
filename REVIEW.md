@@ -33,9 +33,9 @@ Items 1–9 are mechanical and safe; **9 and 11 need a product decision** first.
 - [x] **13a.** add missing locale key `expcore-commands.command-error-param-format` (used at `commands.lua:855`, in **no** locale file)
 - [x] **13b.** add `scenario-name` + uncategorized `description` locale keys (New Game selector currently shows nothing)
 - [x] **13c.** `locale/zh-CN` + `locale/zh-TW`: add missing `exp-settings.ToolbarState{,-tooltip,-value-tooltip}`
-- [ ] **14a.** README fork-identity pass: 39 `explosivegaming` links → `Factorio-Just-For-Fun`; fix `<h1>…</h2>` (line 23); back or remove the `scenario-stable`/`scenario-dev` claim (line 41)
-- [ ] **14b.** delete `info.json` (literal `null`), stray root-owned `package-lock.json`, stale `.gitattributes` Office rules, Node.js `.gitignore` block
-- [ ] **15.** `description.json` — `order: "ExpGaming"` → fork order (e.g. `"fjff"`)
+- [x] **14a.** README fork-identity pass: 39 `explosivegaming` links → `Factorio-Just-For-Fun`; fix `<h1>…</h2>` (line 23); back or remove the `scenario-stable`/`scenario-dev` claim (line 41)
+- [x] **14b.** delete `info.json` (literal `null`), stray root-owned `package-lock.json`, stale `.gitattributes` Office rules, Node.js `.gitignore` block
+- [x] **15.** `description.json` — `order: "ExpGaming"` → fork order (e.g. `"fjff"`)
 
 ---
 
@@ -441,40 +441,46 @@ the functions deleted in this pass). Kept deliberately: the sin/cos overrides in
 
 ## 🟡 Stale / misleading comments (highlights)
 
-- `control.lua:4,22` + `config/expcore/command_auth_admin.lua:2` — reference
+✅ **All actionable items fixed** (see commits "Fix stale and misleading comments…" and
+"clear-inventory: honest error message; rename open_dubug → open_debug"). Items marked *kept*
+were re-examined during the pass and intentionally left as-is.
+
+- [x] `control.lua:4,22` + `config/expcore/command_auth_admin.lua:2` — reference
   `./config/file_loader.lua`; the real file is `config/_file_loader.lua`.
-- `config/statistics.lua:11` — `TreesDestroyed` documented as `@setting OreMined` (copy-paste).
-- `config/deconlog.lua:8–9` — both `fired_rocket` and `fired_explosive_rocket` documented
+- [x] `config/statistics.lua:11` — `TreesDestroyed` documented as `@setting OreMined` (copy-paste).
+- [x] `config/deconlog.lua:8–9` — both `fired_rocket` and `fired_explosive_rocket` documented
   `@setting fired_nuke`.
-- `modules/data/statistics.lua:166` — "Add RocketsLaunched" above the `ResearchCompleted` block.
-- `modules/gui/player-list.lua:15` — "Stores all data for the warp gui" (this is the player list;
+- [x] `modules/data/statistics.lua:166` — "Add RocketsLaunched" above the `ResearchCompleted` block.
+- [x] `modules/gui/player-list.lua:15` — "Stores all data for the warp gui" (this is the player list;
   warp is a deleted module). `:180` — "every 30 sections" (it's `on_nth_tick(1800)` = 30 s).
-- `config/expcore/command_color_parse.lua:1` — header copied from the auth file ("only work when
+- [x] `config/expcore/command_color_parse.lua:1` — header copied from the auth file ("only work when
   a valid color…"); the file only registers a parser.
-- `config/expcore/command_general_parse.lua:1–20`, `command_role_parse.lua:1–8` — `@config`
-  headers fully commented out, inconsistent with siblings.
-- `modules/addons/report-jail.lua:22` — "player less than 30 min" describes neither the actual
+- *kept* `config/expcore/command_general_parse.lua:1–20`, `command_role_parse.lua:1–8` — these are
+  ldoc doc blocks that list the parses they register; consistent with the codebase's `--[[-- ]]`
+  module headers, no change needed.
+- [x] `modules/addons/report-jail.lua:22` — "player less than 30 min" describes neither the actual
   condition nor the other branch.
-- `modules/commands/debug.lua:13` + `debug/main_view.lua:20` — `open_dubug` is a frozen typo in
-  the public API.
-- `modules/commands/clear-inventory.lua:19` — "no inventory" reported as
-  `reject-player-alive` ("Player is dead.").
-- `modules/commands/enemy.lua:27` — `autoplace_controls['enemy-base'].size = 'none'` — verify
-  `'none'` is valid in 2.x, otherwise `remove-biters` crashes on this line.
-- `expcore/datastore.lua:824–854` — `@tparam`/usage for on_save/on_unload/on_message/on_update all
+- [x] `modules/commands/debug.lua:13` + `debug/main_view.lua:20` — `open_dubug` was a frozen typo in
+  the public API — renamed `open_debug` (both references in-repo).
+- [x] `modules/commands/clear-inventory.lua:19` — "no inventory" reported as
+  `reject-player-alive` ("Player is dead.") — now a plain-string error describing the state.
+- *kept* `modules/commands/enemy.lua:27` — `autoplace_controls['enemy-base'].size = 'none'` —
+  **verified valid**: `'none'` is a documented size value (the Factorio wiki's own "prevent biters"
+  console example uses exactly this).
+- [x] `expcore/datastore.lua:824–854` — `@tparam`/usage for on_save/on_unload/on_message/on_update all
   copy the `on_load` doc (wrong callback in the `on_unload` usage example, :837).
-- `expcore/gui/left_flow.lua:42` — error text says "Elements for the **top** flow…" (copied from
-  top_flow); `:257–260` usage examples call `Gui.toggle_top_flow`.
-- `expcore/commands.lua:26–29,88–91` — doc examples contain code that would not run verbatim
-  (`for 1 = 1, repeat_count do`, `1..msg`); `:716` generic "Internal Error" for a misconfiguration
-  with a precise built-in message.
-- `expcore/common.lua:543,604` — `@tparam[opt=navies] LuaSurface` ("navies" → "nauvis").
-- `utils/gui.lua:2` — `@dep expcore.gui` on a `utils.event` require (wrong annotation);
-  `:23,28` — unexplained `0x100000000` player-index magic constant.
-- `utils/gui.lua:84–85` — "Can only have one handler per element name" — nothing enforces this;
-  two `Gui.on_click('name', …)` calls both fire.
-- `utils/gui.lua:18` / `task.lua:2–4` / `queue.lua` — RedMew provenance naming
-  (`"Redmew_"..uid`) leaked into the public API.
+- [x] `expcore/gui/left_flow.lua:42` — error text says "Elements for the **top** flow…" (copied from
+  top_flow); `:257–260` usage examples called `Gui.toggle_top_flow` — now `Gui.toggle_left_element`.
+- [x] `expcore/commands.lua:26–29,88–91` — doc examples contained code that would not run verbatim
+  (`for 1 = 1, repeat_count do`, `1..msg`). *kept* `:716` — "Internal Error" is the log-category
+  label; the player-facing message there is already precise.
+- [x] `expcore/common.lua:543,604` — `@tparam[opt=navies] LuaSurface` ("navies" → "nauvis").
+- [x] `utils/gui.lua:2` — `@dep expcore.gui` on a `utils.event` require (wrong annotation);
+  `:23,28` — unexplained `0x100000000` player-index magic constant (now explained).
+- [x] `utils/gui.lua:84–85` — "Can only have one handler per element name" — nothing enforces this;
+  two `Gui.on_click('name', …)` calls both fire (comment corrected).
+- *kept* `utils/gui.lua:18` / `task.lua:2–4` / `queue.lua` — RedMew provenance naming
+  (`"Redmew_"..uid`): it is part of stored state keys, so renaming would break existing saves.
 
 **Nil-safety / edge cases (small, verified):**
 - `modules/gui/surveillance.lua:161–172` — per-tick handler: stale `selected_index` (player left)
