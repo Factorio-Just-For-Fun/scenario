@@ -15,7 +15,7 @@ end)
 local function teleport(player, position)
     local surface = player.surface
     local pos = surface.find_non_colliding_position('character', position, 32, 1)
-    if not position then return false end
+    if not pos then return false end
     if player.driving then player.driving = false end -- kicks a player out a vehicle if in one
     player.teleport(pos, surface)
     return true
