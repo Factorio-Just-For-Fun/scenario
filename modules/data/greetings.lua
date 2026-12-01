@@ -8,9 +8,8 @@ require 'config.expcore.command_general_parse'
 --- Stores the join message that the player have
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 local CustomMessages = PlayerData.Settings:combine('JoinMessage')
-CustomMessages:set_metadata{
-    permission = 'command/join-message'
-}
+
+local sanitize_chat_string = _C.sanitize_chat_string --- @dep expcore.common
 
 --- When a players data loads show their message
 CustomMessages:on_load(function(player_name, player_message)
@@ -34,7 +33,7 @@ Commands.new_command('join-message', {'expcom-join-message.description-msg'}, 'S
 :enable_auto_concat()
 :register(function(player, message)
     if not player then return end
-    CustomMessages:set(player, message)
+    CustomMessages:set(player, sanitize_chat_string(message))
     return {'join-message.message-set'}
 end)
 

@@ -11,6 +11,7 @@ require 'config.expcore.command_general_parse'
 
 local print_to_players = _C.print_to_players --- @dep expcore.common
 local get_actor_name = _C.get_actor_name --- @dep expcore.common
+local sanitize_chat_string = _C.sanitize_chat_string --- @dep expcore.common
 
 --- Reports a player; the report is broadcast to every non-admin player (by design)
 -- @command report
@@ -32,6 +33,7 @@ end)
 :add_alias('report-player')
 :enable_auto_concat()
 :register(function(player, action_player, reason)
+    reason = sanitize_chat_string(reason)
     local action_player_name_color = format_chat_player_name(action_player)
     local by_player_name = get_actor_name(player)
     local by_player_name_color = format_chat_player_name(player)

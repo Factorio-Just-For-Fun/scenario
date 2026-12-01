@@ -9,6 +9,8 @@ require 'config.expcore.command_general_parse'
 require 'config.expcore.command_role_parse'
 require 'config.expcore.command_color_parse'
 
+local sanitize_chat_string = _C.sanitize_chat_string --- @dep expcore.common
+
 --- Stores the tag for a player
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 local PlayerTags = PlayerData.Settings:combine('Tag')
@@ -53,7 +55,7 @@ Commands.new_command('tag', {'expcom-tag.description'}, 'Sets your player tag.')
 :add_param('tag', false, 'string-max-length', 20)
 :enable_auto_concat()
 :register(function(player, tag)
-    PlayerTags:set(player, tag)
+    PlayerTags:set(player, sanitize_chat_string(tag))
 end)
 
 --- Sets your player tag color.

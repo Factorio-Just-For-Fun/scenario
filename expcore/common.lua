@@ -178,6 +178,17 @@ function Common.format_chat_colour_localized(message, color)
     return {'color-tag', color, message}
 end
 
+--- Strip Factorio chat tags ([b], [color=...], [/color], [url=...] ...) from a player-supplied
+-- string so it cannot be used to inject styled chat for other players
+-- @tparam string text the player-supplied string
+-- @treturn string the string with all chat tags removed
+function Common.sanitize_chat_string(text)
+    if type(text) ~= 'string' then
+        return text
+    end
+    return (text:gsub('%[/?[%a_]+([=][^%]]*)?%]', ''))
+end
+
 --- Returns the display name of the actor who performed an action, or '<Server>' when the
 -- action has no player (rcon / server-triggered)
 -- @tparam[opt] LuaPlayer|string player the acting player or their name
