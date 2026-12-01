@@ -103,8 +103,9 @@ Roles.new_role('Supporter')
     'command/return'
 }
 
--- hours10 = 10 hours in ticks; sec25 = 25 seconds in ticks (25*60)
-local hours10, sec25 = 10*216000, 25*60
+-- hours10 = 10 hours in ticks (player.online_time is per-session ticks);
+-- hours25_min = 25 hours expressed in minutes, the unit stats.Playtime/AfkTime use (cumulative)
+local hours10, hours25_min = 10*216000, 25*60
 Roles.new_role('Veteran')
 :set_permission_group('Trusted')
 :set_custom_color{r=140,g=120,b=200}
@@ -126,13 +127,14 @@ Roles.new_role('Veteran')
     else
         local stats = Statistics:get(player, {})
         local playTime, afkTime, mapCount = stats.Playtime or 0, stats.AfkTime or 0, stats.MapsPlayed or 0
-        return playTime - afkTime >= sec25 and mapCount >= 3
+        return playTime - afkTime >= hours25_min and mapCount >= 3
     end
 end)
 
 --- Standard User Roles
--- hours3 = 3 hours in ticks; sec5 = 5 seconds in ticks (5*60)
-local hours3, sec5 = 3*216000, 5*60
+-- hours3 = 3 hours in ticks (player.online_time is per-session ticks);
+-- hours5_min = 5 hours expressed in minutes, the unit stats.Playtime/AfkTime use (cumulative)
+local hours3, hours5_min = 3*216000, 5*60
 Roles.new_role('Regular')
 :set_permission_group('Standard')
 :set_custom_color{r=79,g=155,b=163}
@@ -149,7 +151,7 @@ Roles.new_role('Regular')
     else
         local stats = Statistics:get(player, {})
         local playTime, afkTime = stats.Playtime or 0, stats.AfkTime or 0
-        return playTime - afkTime >= sec5
+        return playTime - afkTime >= hours5_min
     end
 end)
 
