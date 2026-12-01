@@ -16,7 +16,7 @@ Commands.new_command('clear-inventory', {'expcom-clr-inv.description'}, 'Clears 
 :register(function(_, player)
   local inv = player.get_main_inventory()
   if not inv then
-    return Commands.error{'expcore-commands.reject-player-alive'}
+    return Commands.error('clear-inventory: could not get the players inventory')
   end
   move_items_stack(inv)
   inv.clear()

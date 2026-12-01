@@ -10,5 +10,5 @@ local Commands = require 'expcore.commands' --- @dep expcore.commands
 -- @command debug
 Commands.new_command('debug', {'expcom-debug.description'}, 'Opens the debug pannel for viewing tables.')
 :register(function(player)
-    DebugView.open_dubug(player)
+    DebugView.open_debug(player)
 end)
