@@ -1,4 +1,4 @@
---- This will make commands only work when a valid color from the presets has been selected
+--- Registers the 'color' parse function, which resolves a colour name against the preset table
 -- @config Commands-Color-Parse
 
 local Commands = require 'expcore.commands' --- @dep expcore.commands

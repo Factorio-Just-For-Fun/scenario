@@ -10,7 +10,7 @@ local Datastore = require 'expcore.datastore' --- @dep expcore.datastore
 local Event = require 'utils.event' --- @dep utils.event
 local format_time = _C.format_time --- @dep expcore.common
 
---- Stores all data for the warp gui
+--- Stores per-player data for the player list (online time, afk time, tag and role per row)
 local PlayerListData = Datastore.connect('PlayerListData')
 PlayerListData:set_serializer(Datastore.name_serializer)
 
@@ -158,7 +158,7 @@ local function get_player_list_order()
     return player_list_order
 end
 
---- Update the play times every 30 sections
+--- Update the play times every 30 seconds (1800 ticks)
 Event.on_nth_tick(1800, function()
     local player_times = get_player_times()
     for _, player in pairs(game.connected_players) do

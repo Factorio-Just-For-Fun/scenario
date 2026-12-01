@@ -821,7 +821,7 @@ end)
 Datastore.on_load = event_factory('on_load')
 
 --[[-- Register a callback that triggers before data is saved, returned value is saved externally
-@tparam function callback The handler that will be registered to the on_load event
+@tparam function callback The handler that will be registered to the on_save event
 @usage-- Adding a handler to on_save, returned value will be saved externally, can be used to serialize the value beyond a normal json
 local ExampleData = Datastore.connect('ExampleData')
 ExampleData:on_save(function(key, value)
@@ -831,17 +831,17 @@ end)
 Datastore.on_save = event_factory('on_save')
 
 --[[-- Register a callback that triggers before data is unloaded, returned value is ignored
-@tparam function callback The handler that will be registered to the on_load event
+@tparam function callback The handler that will be registered to the on_unload event
 @usage-- Adding a handler to on_unload, returned value is ignored, can be used to clean up guis or local values related to this data
 local ExampleData = Datastore.connect('ExampleData')
-ExampleData:on_load(function(key, value)
+ExampleData:on_unload(function(key, value)
     game.print('Test data unloaded for: '..key)
 end)
 ]]
 Datastore.on_unload = event_factory('on_unload')
 
 --[[-- Register a callback that triggers when a message is received, returned value is ignored
-@tparam function callback The handler that will be registered to the on_load event
+@tparam function callback The handler that will be registered to the on_message event
 @usage-- Adding a handler to on_message, returned value is ignored, can be used to receive messages from other connected servers without saving data
 local ExampleData = Datastore.connect('ExampleData')
 ExampleData:on_message(function(key, value)
@@ -851,7 +851,7 @@ end)
 Datastore.on_message = event_factory('on_message')
 
 --[[-- Register a callback that triggers any time a value is changed, returned value is ignored
-@tparam function callback The handler that will be registered to the on_load event
+@tparam function callback The handler that will be registered to the on_update event
 @usage-- Adding a handler to on_update, returned value is ignored, can be used to update guis or send messages when data is changed
 local ExampleData = Datastore.connect('ExampleData')
 ExampleData:on_update(function(key, value)

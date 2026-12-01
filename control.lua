@@ -1,7 +1,7 @@
 
 --- Please go to ./config if you want to change settings, each file is commented with what it does
 -- if it is not in ./config then you should not attempt to change it unless you know what you are doing
--- all files which are loaded (including the config files) are present in ./config/file_loader.lua
+-- all files which are loaded (including the config files) are present in ./config/_file_loader.lua
 -- this file is the landing point for all scenarios please DO NOT edit directly, further comments are to aid development
 
 log('[START] -----| Explosive Gaming Scenario Loader |-----')
@@ -17,7 +17,7 @@ inspect = require 'overrides.inspect' -- Used to covert any value into human rea
 _C = require 'expcore.common' -- _C is used to store lots of common functions expected to be used
 _DEBUG = false
 
--- Please go to config/file_loader.lua to edit the files that are loaded
+-- Please go to config/_file_loader.lua to edit the files that are loaded
 log('[INFO] Reading loader config')
 local files = require 'config._file_loader'
 

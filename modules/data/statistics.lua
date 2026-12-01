@@ -167,7 +167,7 @@ if config.RocketsLaunched then
     end)
 end
 
---- Add RocketsLaunched if it is enabled
+--- Add ResearchCompleted if it is enabled
 if config.ResearchCompleted then
     local stat = Statistics:combine('ResearchCompleted')
     Event.add(defines.events.on_research_finished, function(event)

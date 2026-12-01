@@ -1,5 +1,5 @@
 local Global = require 'utils.global' --- @dep utils.global
-local Event = require 'utils.event' --- @dep expcore.gui
+local Event = require 'utils.event' --- @dep utils.event
 local mod_gui = require 'mod-gui' --- @dep mod-gui
 
 local Gui = {}
@@ -19,6 +19,7 @@ function Gui.uid_name()
 end
 
 -- Associates data with the LuaGuiElement. If data is nil then removes the data
+-- key = player_index * 2^32 + element.index: element.index fits in the lower 32 bits, so keys cannot collide
 function Gui.set_data(element, value)
     data[element.player_index * 0x100000000 + element.index] = value
 end
@@ -82,7 +83,7 @@ local function handler_factory(event_name)
 end
 
 -- Register a handler for the on_gui_checked_state_changed event for LuaGuiElements with element_name.
--- Can only have one handler per element name.
+-- Registering multiple handlers for the same element name is allowed; they all fire.
 -- Guarantees that the element and the player are valid when calling the handler.
 -- Adds a player field to the event table.
 Gui.on_checked_state_changed = handler_factory('on_gui_checked_state_changed')

@@ -39,7 +39,7 @@ example_flow_with_button:add_to_left_flow(true)
 ]]
 function Gui._prototype_element:add_to_left_flow(open_on_join)
     _C.error_if_runtime()
-    if not self.name then error("Elements for the top flow must have a static name") end
+    if not self.name then error("Elements for the left flow must have a static name") end
     self.open_on_join = open_on_join or false
     table.insert(Gui.left_elements, self)
     return self
@@ -257,10 +257,10 @@ end
 @treturn boolean the new visible state of the element
 
 @usage-- Toggle your example button
-Gui.toggle_top_flow(game.player, example_flow_with_button)
+Gui.toggle_left_element(game.player, example_flow_with_button)
 
 @usage-- Show your example button
-Gui.toggle_top_flow(game.player, example_flow_with_button, true)
+Gui.toggle_left_element(game.player, example_flow_with_button, true)
 
 ]]
 function Gui.toggle_left_element(player, element_define, state)

@@ -320,7 +320,7 @@ end
 --[[-- Moves items to the position and stores them in the closest entity of the type given
 -- Differs from move_items by accepting a table of LuaItemStack and transferring them into the inventory - not copying
 @tparam table items items which are to be added to the chests, an array of LuaItemStack
-@tparam[opt=navies] LuaSurface surface the surface that the items will be moved to
+@tparam[opt=nauvis] LuaSurface surface the surface that the items will be moved to
 @tparam[opt={0, 0}] table position the position that the items will be moved to {x=100, y=100}
 @tparam[opt=32] number radius the radius in which the items are allowed to be placed
 @tparam[opt=iron-chest] string chest_type the chest type that the items should be moved into

@@ -23,8 +23,8 @@ end)
         msg = ':'..msg
     end
 
-    for 1 = 1, repeat_count do
-        Command.print(1..msg)
+    for _ = 1, repeat_count do
+        Command.print(msg)
     end
 end)
 
@@ -85,9 +85,9 @@ end)
         msg = ':'..msg
     end
 
-    for 1 = 1, repeat_count do
+    for _ = 1, repeat_count do
         -- this print function will return ANY value to the user in a desync safe manor, this includes if the command was used through rcon
-        Command.print(1..msg)
+        Command.print(msg)
     end
     -- See below for what can be used here
 end)

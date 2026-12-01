@@ -1,5 +1,5 @@
 --- This is a very simple config file which adds a admin only auth function;
--- not much to change here its more so it can be enabled and disabled from ./config/file_loader.lua;
+-- not much to change here its more so it can be enabled and disabled from ./config/_file_loader.lua;
 -- either way you can change the requirements to be "admin" if you wanted to
 -- @config Commands-Auth-Admin
 
