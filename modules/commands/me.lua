@@ -12,6 +12,6 @@ Commands.new_command('me', {'expcom-me.description'}, 'Sends an action message i
 :add_param('action', false)
 :enable_auto_concat()
 :register(function(player, action)
-    local player_name = player and player.name or '<Server>'
+    local player_name = _C.get_actor_name(player) --- @dep expcore.common
     game.print(string.format('* %s %s *', player_name, action), player.chat_color)
 end)

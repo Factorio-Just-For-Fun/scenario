@@ -88,10 +88,7 @@ end
 --- Inject a custom left flow order provider, this should accept a player and return a list of elements definitions to draw
 function Gui.inject_left_flow_order(provider)
     Gui.get_left_flow_order = provider
-    local debug_info = debug.getinfo(2, "Sn")
-    local file_name = debug_info.source:match('^.+__level__/(.+)$'):sub(1, -5)
-    local func_name = debug_info.name or ("<anonymous:"..debug_info.linedefined..">")
-    Gui._left_flow_order_src = file_name..":"..func_name
+    Gui._left_flow_order_src = _C.get_defined_at(2)
 end
 
 --[[-- Draw all the left elements onto the left flow, internal use only with on join

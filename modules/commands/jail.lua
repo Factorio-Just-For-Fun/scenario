@@ -6,6 +6,7 @@
 local Commands = require 'expcore.commands' --- @dep expcore.commands
 local Jail = require 'modules.control.jail' --- @dep modules.control.jail
 local format_chat_player_name = _C.format_chat_player_name --- @dep expcore.common
+local get_actor_name = _C.get_actor_name --- @dep expcore.common
 require 'config.expcore.command_role_parse'
 
 --- Puts a player into jail and removes all other roles.
@@ -20,7 +21,7 @@ Commands.new_command('jail', {'expcom-jail.description-jail'}, 'Puts a player in
     reason = reason or 'Non Given.'
     local action_player_name_color = format_chat_player_name(action_player)
     local by_player_name_color = format_chat_player_name(player)
-    local player_name = player and player.name or '<server>'
+    local player_name = get_actor_name(player)
     if Jail.jail_player(action_player, player_name, reason) then
         game.print{'expcom-jail.give', action_player_name_color, by_player_name_color, reason}
     else
@@ -38,7 +39,7 @@ Commands.new_command('unjail', {'expcom-jail.description-unjail'}, 'Removes a pl
 :register(function(player, action_player)
     local action_player_name_color = format_chat_player_name(action_player)
     local by_player_name_color = format_chat_player_name(player)
-    local player_name = player and player.name or '<server>'
+    local player_name = get_actor_name(player)
     if Jail.unjail_player(action_player, player_name) then
         game.print{'expcom-jail.remove', action_player_name_color, by_player_name_color}
     else

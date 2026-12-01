@@ -7,6 +7,7 @@ local Event = require 'utils.event' --- @dep utils.event
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 require 'modules.data.statistics'
 local format_time = _C.format_time --- @dep expcore.common
+local connected_player_names = _C.connected_player_names --- @dep expcore.common
 local format_number = require('util').format_number --- @dep util
 
 local pd_container
@@ -184,11 +185,7 @@ end)
 pd_container =
 Gui.element(function(definition, parent)
     local container = Gui.container(parent, definition.name, label_width['total'])
-    local player_list = {}
-
-    for _, player in pairs(game.connected_players) do
-        table.insert(player_list, player.name)
-    end
+    local player_list = connected_player_names()
 
     pd_username_set(container, 'pd_st_1', player_list)
     pd_data_set(container, 'pd_st_2')
@@ -203,11 +200,7 @@ Gui.left_toolbar_button('item/power-armor-mk2', 'Player Data GUI', pd_container,
 end)
 
 local function gui_player_list_update()
-    local player_list = {}
-
-    for _, player in pairs(game.connected_players) do
-        table.insert(player_list, player.name)
-    end
+    local player_list = connected_player_names()
 
     for _, player in pairs(game.connected_players) do
         local frame = Gui.get_left_element(player, pd_container)

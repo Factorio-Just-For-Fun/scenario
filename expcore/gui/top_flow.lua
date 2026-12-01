@@ -106,10 +106,7 @@ end
 --- Inject a custom top flow order provider, this should accept a player and return a list of elements definitions to draw
 function Gui.inject_top_flow_order(provider)
     Gui.get_top_flow_order = provider
-    local debug_info = debug.getinfo(2, "Sn")
-    local file_name = debug_info.source:match('^.+__level__/(.+)$'):sub(1, -5)
-    local func_name = debug_info.name or ("<anonymous:"..debug_info.linedefined..">")
-    Gui._top_flow_order_src = file_name..":"..func_name
+    Gui._top_flow_order_src = _C.get_defined_at(2)
 end
 
 --[[-- Updates the visible state of all the elements on the players top flow, uses authenticator

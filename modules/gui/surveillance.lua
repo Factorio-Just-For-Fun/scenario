@@ -4,6 +4,7 @@
 local Gui = require 'expcore.gui' --- @dep expcore.gui
 local Roles = require 'expcore.roles' --- @dep expcore.roles
 local Event = require 'utils.event' --- @dep utils.event
+local connected_player_names = _C.connected_player_names --- @dep expcore.common
 
 local cctv_player =
 Gui.element(function(definition, parent, player_list)
@@ -114,11 +115,7 @@ Gui.element(function(definition, parent)
     local container = Gui.container(parent, definition.name, 480)
     local scroll = container.add{name='scroll', type='scroll-pane', direction='vertical'}
     scroll.style.maximal_height = 704
-    local player_list = {}
-
-    for _, player in pairs(game.connected_players) do
-        table.insert(player_list, player.name)
-    end
+    local player_list = connected_player_names()
 
     camera_set(scroll, 'cctv_st_1', player_list)
     camera_set(scroll, 'cctv_st_2', player_list)
@@ -133,11 +130,7 @@ Gui.left_toolbar_button('entity/radar', {'surveillance.main-tooltip'}, cctv_cont
 end)
 
 local function gui_update()
-    local player_list = {}
-
-    for _, player in pairs(game.connected_players) do
-        table.insert(player_list, player.name)
-    end
+    local player_list = connected_player_names()
 
     for _, player in pairs(game.connected_players) do
         local frame = Gui.get_left_element(player, cctv_container)

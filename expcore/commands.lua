@@ -610,7 +610,7 @@ end
 
 --- Logs command usage to file
 local function command_log(player, command, comment, params, raw, details)
-    local player_name = player and player.name or '<Server>'
+    local player_name = _C.get_actor_name(player)
     write_json('log/commands.log', {
         player_name  = player_name,
         command_name = command.name,

@@ -144,7 +144,7 @@ end)
 -- this is the raw internal trigger as the other function is called at other times
 -- there is a second half called role_update which triggers after the event call, it also is called when a player joins
 local function emit_player_roles_updated(player, type, roles, by_player_name, skip_game_print)
-    by_player_name = by_player_name or game.player and game.player.name or '<server>'
+    by_player_name = _C.get_actor_name(by_player_name or game.player)
     local by_player = game.players[by_player_name]
     local by_player_index = by_player and by_player.index or 0
     -- get the event id from the type of emit
@@ -310,12 +310,12 @@ function Roles.assign_player(player, roles, by_player_name, skip_checks, silent)
             if role_change then
                 role_change.count = role_change.count + 1
                 if role_change.count == 1 then
-                    role_change.by_player_name = by_player_name or "<server>"
+                    role_change.by_player_name = _C.get_actor_name(by_player_name)
                     role_change.silent = silent
                 end
             else
                 assign_later[role.name] = {
-                    count = 1, by_player_name = by_player_name or "<server>", silent = silent
+                    count = 1, by_player_name = _C.get_actor_name(by_player_name), silent = silent
                 }
             end
         end
@@ -372,12 +372,12 @@ function Roles.unassign_player(player, roles, by_player_name, skip_checks, silen
             if role_change then
                 role_change.count = role_change.count - 1
                 if role_change.count == -1 then
-                    role_change.by_player_name = by_player_name or "<server>"
+                    role_change.by_player_name = _C.get_actor_name(by_player_name)
                     role_change.silent = silent
                 end
             else
                 assign_later[role.name] = {
-                    count = -1, by_player_name = by_player_name or "<server>", silent = silent
+                    count = -1, by_player_name = _C.get_actor_name(by_player_name), silent = silent
                 }
             end
         end

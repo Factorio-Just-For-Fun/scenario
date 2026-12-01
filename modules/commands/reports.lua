@@ -9,14 +9,8 @@ local Reports = require 'modules.control.reports' --- @dep modules.control.repor
 local format_chat_player_name = _C.format_chat_player_name--- @dep expcore.common
 require 'config.expcore.command_general_parse'
 
---- Print a message to all players who match the value of admin
-local function print_to_players(admin, message)
-    for _, player in ipairs(game.connected_players) do
-        if player.admin == admin then
-            player.print(message)
-        end
-    end
-end
+local print_to_players = _C.print_to_players --- @dep expcore.common
+local get_actor_name = _C.get_actor_name --- @dep expcore.common
 
 --- Reports a player; the report is broadcast to every non-admin player (by design)
 -- @command report
@@ -39,7 +33,7 @@ end)
 :enable_auto_concat()
 :register(function(player, action_player, reason)
     local action_player_name_color = format_chat_player_name(action_player)
-    local by_player_name = player and player.name or '<server>'
+    local by_player_name = get_actor_name(player)
     local by_player_name_color = format_chat_player_name(player)
     if Reports.report_player(action_player, by_player_name, reason) then
         print_to_players(false, {'expcom-report.non-admin', action_player_name_color, reason})

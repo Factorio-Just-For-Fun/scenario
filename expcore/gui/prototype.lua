@@ -56,12 +56,7 @@ function Gui._mt_element.__call(self, parent, ...)
 end
 
 --- Get where a function was defined as a string
-local function get_defined_at(level)
-    local debug_info = debug.getinfo(level, "Sn")
-    local file_name = debug_info.source:match('^.+__level__/(.+)$'):sub(1, -5)
-    local func_name = debug_info.name or ("<anonymous:"..debug_info.linedefined..">")
-    return file_name..":"..func_name
-end
+local get_defined_at = _C.get_defined_at --- @dep expcore.common
 
 --- Element Define.
 -- @section elementDefine

@@ -37,6 +37,43 @@ function Common.error_if_runtime()
     end
 end
 
+--- Get the relative file path of the source at the given stack level
+-- @tparam integer|function source the stack level to inspect (2 = the direct caller) or a function object
+-- @treturn string the scenario-relative file path
+function Common.caller_file(source)
+    return debug.getinfo(source, 'S').source:match('^.+__level__/(.+)$'):sub(1, -5)
+end
+
+--- Get where the source at the given stack level was defined, as 'file:function'
+-- @tparam integer|function source the stack level to inspect (2 = the direct caller) or a function object
+-- @treturn string the file path and function name
+function Common.get_defined_at(source)
+    local debug_info = debug.getinfo(source, 'Sn')
+    local func_name = debug_info.name or ('<anonymous:'..tostring(debug_info.linedefined)..'>')
+    return Common.caller_file(source)..':'..func_name
+end
+
+--- Print a message to all connected players whose admin state matches
+-- @tparam boolean admin true to print to admins only, false to print to non-admins only
+-- @tparam table|LuaChatMessage message the message to print (locale table or message)
+function Common.print_to_players(admin, message)
+    for _, player in ipairs(game.connected_players) do
+        if player.admin == admin then
+            player.print(message)
+        end
+    end
+end
+
+--- Get the names of all connected players, in no particular order
+-- @treturn table array of player names
+function Common.connected_player_names()
+    local names = {}
+    for _, player in pairs(game.connected_players) do
+        names[#names+1] = player.name
+    end
+    return names
+end
+
 --- Value Returns.
 -- @section valueReturns
 
@@ -141,6 +178,21 @@ function Common.format_chat_colour_localized(message, color)
     return {'color-tag', color, message}
 end
 
+--- Returns the display name of the actor who performed an action, or '<Server>' when the
+-- action has no player (rcon / server-triggered)
+-- @tparam[opt] LuaPlayer|string player the acting player or their name
+-- @treturn string the display name of the actor
+function Common.get_actor_name(player)
+    local actor = Game.get_player_from_any(player)
+    if actor then
+        return actor.name
+    end
+    if type(player) == 'string' then
+        return player
+    end
+    return '<Server>'
+end
+
 --[[-- Returns the players name in the players color
 @tparam LuaPlayer player the player to use the name and color of
 @tparam[opt=false] boolean raw_string when true a string is returned rather than a localized string
@@ -152,7 +204,7 @@ local message = format_chat_player_name(game.player, true)
 ]]
 function Common.format_chat_player_name(player, raw_string)
     player = Game.get_player_from_any(player)
-    local player_name = player and player.name or '<Server>'
+    local player_name = Common.get_actor_name(player)
     local player_chat_colour = player and player.chat_color or Colours.white
     if raw_string then
         return Common.format_chat_colour(player_name, player_chat_colour)

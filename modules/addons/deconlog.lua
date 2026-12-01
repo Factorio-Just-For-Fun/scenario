@@ -25,14 +25,7 @@ local function pos_to_gps_string(pos, surface)
 	return '[gps=' .. string.format('%.1f', pos.x) .. ',' .. string.format('%.1f', pos.y) .. ',' .. surface.name .. ']'
 end
 
---- Print a message to all players who match the value of admin
-local function print_to_players(admin, message)
-    for _, player in ipairs(game.connected_players) do
-        if player.admin == admin then
-            player.print(message)
-        end
-    end
-end
+local print_to_players = _C.print_to_players --- @dep expcore.common
 
 Event.on_init(function()
 	helpers.write_file(filepath, "\n", false, 0) -- write data
@@ -83,7 +76,13 @@ if config.mined_entity then
 	end)
 end
 
-if config.fired_rocket then
+-- Log the shot of the enabled rocket-like items (rocket / explosive rocket / nuke)
+local shot_tags = {}
+if config.fired_rocket then shot_tags["rocket"] = "shot-rocket" end
+if config.fired_explosive_rocket then shot_tags["explosive-rocket"] = "shot-explosive-rocket" end
+if config.fired_nuke then shot_tags["atomic-bomb"] = "shot-nuke" end
+
+if next(shot_tags) ~= nil then
 	Event.add(defines.events.on_player_ammo_inventory_changed, function (e)
 		local player = game.get_player(e.player_index)
 		if not player or not player.character then
@@ -97,54 +96,9 @@ if config.fired_rocket then
 		if not item or not item.valid or not item.valid_for_read then
 			return
 		end
-		if item.name == "rocket" then
-			add_log(get_secs() .. "," .. player.name .. ",shot-rocket," .. pos_to_string(player.position) .. "," .. pos_to_string(player.shooting_state.position))
-		end
-	end)
-end
-
-if config.fired_explosive_rocket then
-	Event.add(defines.events.on_player_ammo_inventory_changed, function (e)
-		local player = game.get_player(e.player_index)
-
-		if not player or not player.character then
-			return
-		end
-		if Roles.player_has_flag(player, "deconlog-bypass") then
-			return
-		end
-		local ammo_inv = player.get_inventory(defines.inventory.character_ammo)
-		local item = ammo_inv[player.character.selected_gun_index]
-
-		if not item or not item.valid or not item.valid_for_read then
-			return
-		end
-		if item.name == "explosive-rocket" then
-			add_log(get_secs() .. "," .. player.name .. ",shot-explosive-rocket," .. pos_to_string(player.position) .. "," .. pos_to_string(player.shooting_state.position))
-		end
-	end)
-end
-
-if config.fired_nuke then
-	Event.add(defines.events.on_player_ammo_inventory_changed, function (e)
-		local player = game.get_player(e.player_index)
-
-		if not player or not player.character then
-			return
-		end
-		if Roles.player_has_flag(player, "deconlog-bypass") then
-			return
-		end
-
-		local ammo_inv = player.get_inventory(defines.inventory.character_ammo)
-		local item = ammo_inv[player.character.selected_gun_index]
-
-		if not item or not item.valid or not item.valid_for_read then
-			return
-		end
-
-		if item.name == "atomic-bomb" then
-			add_log(get_secs() .. "," .. player.name .. ",shot-nuke," .. pos_to_string(player.position) .. "," .. pos_to_string(player.shooting_state.position))
+		local tag = shot_tags[item.name]
+		if tag then
+			add_log(get_secs() .. "," .. player.name .. "," .. tag .. "," .. pos_to_string(player.position) .. "," .. pos_to_string(player.shooting_state.position))
 		end
 	end)
 end

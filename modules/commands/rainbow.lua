@@ -5,6 +5,7 @@
 
 local Commands = require 'expcore.commands' --- @dep expcore.commands
 local format_chat_colour = _C.format_chat_colour --- @dep expcore.common
+local get_actor_name = _C.get_actor_name --- @dep expcore.common
 
 local function step_component(c1, c2)
     if c1 < 0 then
@@ -47,7 +48,7 @@ Commands.new_command('rainbow', {'expcom-rainbow.description'}, 'Sends an rainbo
 :add_param('message', false)
 :enable_auto_concat()
 :register(function(player, message)
-    local player_name = player and player.name or '<Server>'
+    local player_name = get_actor_name(player)
     local player_color = player and player.color or nil
     local color_step = 3/message:len()
     if color_step > 1 then color_step = 1 end
