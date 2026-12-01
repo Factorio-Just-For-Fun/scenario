@@ -1,0 +1,510 @@
+# Code Quality Review — FJFF Scenario
+
+**Date:** 2026-12-01
+**Scope:** 102 Lua files, ~14,500 lines, plus locale / metadata / tooling
+**Method:** full read of framework core, config, and modules; every bug below was verified
+by reading the code and grepping for usage (claims marked *verified*); Factorio behaviour
+checked against the official wiki / Lua API docs.
+
+Severity legend: 🔴 genuine bug · 🟠 security / robustness · 🟡 design / dead code / metadata
+
+---
+
+## Fix checklist (priority order)
+
+Items 1–9 are mechanical and safe; **9 and 11 need a product decision** first.
+
+- [ ] **1.** `expcore/permission_groups.lua:329` — `table.insert(player, player)` → `table.insert(players, player)`; fix inverted doc line 310
+- [ ] **2.** `expcore/commands.lua:764` — quoted-arg pattern `'"[^"]-"` → `'"[^"]+"'`
+- [ ] **3.** `modules/commands/roles.lua:18,38` — `set_flag('admin-only')` → `set_flag('admin_only')`
+- [ ] **4.** `modules/commands/home.lua:17` — guard `pos` (result), not `position` (input)
+- [ ] **5.** `modules/gui/debug/model.lua:43` — `or` → `and` (type condition is always true)
+- [ ] **6.** `config/expcore/roles.lua:179` — `disallow(default.allowed)` → `disallow(default.allowed_actions)`
+- [ ] **7.** `expcore/roles.lua:778` — `internal.root.name` → `internal.root` (root is stored as a string)
+- [ ] **8.** `expcore/roles.lua:1104` — `block_auto_assign` check: compare role *names* against a lookup of role objects flagged `block_auto_assign`
+- [ ] **9.** `config/expcore/roles.lua:106–131` — fix minutes-vs-ticks threshold mismatch (**decision:** intended semantics of the `sec25`/`sec5` fallbacks)
+- [ ] **10.** `expcore/commands.lua` — convert `params` from string-keyed table to ordered array (parsing at :814 + help text at :617)
+- [ ] **11.** `clear-inventory` — fix or drop the chest-move path (`common.lua:644` `entity.can_insert` is a LuaInventory method; caller passes a LuaInventory; no surface/position passed) (**decision:** keep as move-to-chests or be honest about plain clear; rename `move-inventory` alias)
+- [ ] **12a.** `modules/gui/playerdata.lua:150,167` — name lookup: use dropdown `items[selected_index]` like `surveillance.lua:165`
+- [ ] **12b.** `modules/commands/reports.lua:43` — rcon guard: `player and player.name or '<server>'` (siblings do this)
+- [ ] **12c.** `modules/data/statistics.lua:110–122` — nil-guard `ore`/`trees`/`machines` per config flag
+- [ ] **12d.** `expcore/gui/left_flow.lua` — `hide_left_flow` (:210) / `update_left_flow` (:186) must tolerate skipped elements (nil-check `left_flow[element_define.name]`)
+- [ ] **12e.** `expcore/player_data.lua:89–104` — make the data-restore path reachable or delete it + `data-restore` locale key; reconcile timeout UX
+- [ ] **13a.** add missing locale key `expcore-commands.command-error-param-format` (used at `commands.lua:855`, in **no** locale file)
+- [ ] **13b.** add `scenario-name` + uncategorized `description` locale keys (New Game selector currently shows nothing)
+- [ ] **13c.** `locale/zh-CN` + `locale/zh-TW`: add missing `exp-settings.ToolbarState{,-tooltip,-value-tooltip}`
+- [ ] **14a.** README fork-identity pass: 39 `explosivegaming` links → `Factorio-Just-For-Fun`; fix `<h1>…</h2>` (line 23); back or remove the `scenario-stable`/`scenario-dev` claim (line 41)
+- [ ] **14b.** delete `info.json` (literal `null`), stray root-owned `package-lock.json`, stale `.gitattributes` Office rules, Node.js `.gitignore` block
+- [ ] **15.** `description.json` — `order: "ExpGaming"` → fork order (e.g. `"fjff"`)
+
+---
+
+## 🔴 Genuine bugs (broken behavior, verified)
+
+### Command framework — `expcore/`
+
+#### 1. `table.insert(player, player)` — crash on any `get_players(true/false)` or `group:print()`
+`expcore/permission_groups.lua:329`
+```lua
+for _, player in pairs(group.players) do
+    if player.connected == online then
+        table.insert(player, player)   -- should be table.insert(players, player)
+    end
+end
+```
+`player` is a LuaPlayer userdata → `table.insert` raises "bad argument #1 (table expected, got userdata)".
+`group:print()` (`:346`) calls `get_players(true)` → any group print crashes. Doc comment at `:310`
+is also inverted: *"if false returns online players only"* (should be offline).
+
+#### 2. Quoted-argument extraction regex is broken
+`expcore/commands.lua:764`
+```lua
+local input_string = raw_input:gsub('"[^"]-"', function(word)
+```
+Lua pattern `[^"]` matches **exactly one** character, so the pattern is
+`"` + one non-quote char + a **literal hyphen**. A normal quoted phrase with spaces
+(e.g. `"my reason here"`, the whole point of the feature — used by `jail`/`report` auto-concat)
+never matches; a phrase whose early chars include a hyphen (e.g. `"a-b c"`) partially matches
+and gets corrupted (`word:sub(2, -2)` at :766 strips the trailing `-`). Intent: `'"[^"]+"'`.
+
+#### 3. Command param order is hash-iteration order, not declaration order
+`expcore/commands.lua:514` vs `:814`
+```lua
+self.params[name] = { optional = optional, ... }          -- add_param: string keys
+...
+for param_name, param_data in pairs(command_data.params) do   -- run_command: pairs() over string keys
+    ...
+    params[index] = param_parsed                            -- positional!
+    index = index + 1
+```
+Multi-param commands (`jail` player/reason, `report`, `teleport`, `clear-reports`, `assign-role`)
+only work if the accidental hash order matches declaration order. Renaming/adding a param can
+silently swap which input feeds which parser. Help-text generation in `register()` (`:617`)
+has the same non-determinism. Fix: ordered array.
+
+#### 4. Locale key used in code does not exist
+`expcore/commands.lua:855`
+```lua
+Commands.error{'expcore-commands.command-error-param-format', param_name, 'please make sure it is the correct type'}
+```
+`command-error-param-format` is absent from **all 50 locale dirs** (verified by grep).
+Any parser that returns nil without rejecting shows the raw key to the player.
+
+#### 5. `block_auto_assign` is dead — reads a property off a role *name string*
+`expcore/roles.lua:1104–1106`
+```lua
+for _, role in ipairs(roles) do
+    if role.block_auto_assign then return end   -- `role` here is a role NAME (string)
+    lookup[role] = true
+```
+`roles` is `Roles.config.players[player.name]` — an array of role-name strings
+(`add_player`, `:973`: `player_roles[#player_roles+1] = self.name`). String property lookup
+is always nil, so the block never triggers. `config/expcore/roles.lua:177` sets
+`:set_block_auto_assign(true)` on Jail → jailed players are still auto-assignable.
+
+#### 6. `is_allowed` root check indexes `.name` on a string
+`expcore/roles.lua:778`
+```lua
+local is_root = Roles.config.internal.root.name == self.name
+```
+`set_root` (`:683`) stores `Roles.config.internal.root = name` (a string) → `.name` is always
+nil and the root bypass never fires. Masked in practice because `set_root` also calls
+`role:set_allow_all(true)`.
+
+#### 7. Jail config passes a nonexistent property → no-op disallow
+`config/expcore/roles.lua:179`
+```lua
+:disallow(default.allowed)
+```
+`default` is the Guest role object (`:157`); roles expose `allowed_actions`, not `allowed`
+(see `is_allowed`, `expcore/roles.lua:779`) → `disallow(nil)` iterates zero entries.
+"Jail disallows all Guest actions" is silently not applied.
+
+#### 8. Unit mismatch: stats are in *minutes*, compared against "seconds in ticks"
+`config/expcore/roles.lua:106–131`
+```lua
+-- hours10 = 10 hours in ticks; sec25 = 25 seconds in ticks (25*60)
+local hours10, sec25 = 10*216000, 25*60
+...
+local playTime, afkTime, mapCount = stats.Playtime or 0, stats.AfkTime or 0, stats.MapsPlayed or 0
+return playTime - afkTime >= sec25 and mapCount >= 3
+```
+`Playtime`/`AfkTime` are incremented by 1 **per game minute** (`modules/data/statistics.lua:84–90`,
+`on_nth_tick(3600)`; `format_minutes(value)` formats with `value*3600`). Comparing minutes against
+1500/300 means the fallback auto-assign thresholds are effectively **25 h / 5 h of net play**,
+not "25 s / 5 s". The `online_time >= hours10` branch above it is correctly in ticks —
+only the stats fallback is broken.
+
+#### 9. `home` nil-checks the wrong variable → crash on rare path
+`modules/commands/home.lua:17–20`
+```lua
+local pos = surface.find_non_colliding_position('character', position, 32, 1)
+if not position then return false end   -- checks the INPUT, not the result
+player.teleport(pos, surface)           -- pos can be nil → runtime error
+```
+`teleport.lua:14` does it correctly on the result.
+
+#### 10. Player-Data GUI indexes a name-keyed map with a number → selected player is always nil
+`modules/gui/playerdata.lua:150` and `:167`
+```lua
+local player_name = game.connected_players[element.selected_index]
+```
+`game.connected_players` is keyed by **name**; the dropdown `items` are names
+(`playerdata.lua:189–191`). `pd_update(table, nil)` runs for every selection — the GUI cannot
+display the selected player's stats. `surveillance.lua:165–167` does it correctly
+(`items[selected_index]` → `game.players[name]`).
+
+#### 11. Always-true type condition defeats the whole function
+`modules/gui/debug/model.lua:43`
+```lua
+if type(item) ~= 'table' or type(item) ~= 'userdata' then
+    return item
+end
+```
+A value can never be both types → always true; `inspect_process` (the Lua-object
+pretty-printer behind every debug view via `Model.dump`) is dead. Should be `and`.
+
+#### 12. `admin_only` flag set with a hyphen — authenticator never sees it
+`modules/commands/roles.lua:18` and `:38`
+```lua
+:set_flag('admin-only')
+```
+The authenticator checks `tags.admin_only` (`config/expcore/command_auth_admin.lua:10`).
+`'admin-only'` ≠ `'admin_only'` → `assign-role`/`unassign-role` get **no** admin-flag check;
+they are only protected because the role allow-lists happen to cover them. Every other command
+uses `set_flag('admin_only')`.
+
+#### 13. `report` crashes when invoked via rcon
+`modules/commands/reports.lua:43`
+```lua
+if Reports.report_player(action_player, player.name, reason) then
+```
+`player` is nil when the command is invoked via rcon (explicitly supported by the framework,
+`expcore/commands.lua:740–744`) → `player.name` raises. Siblings guard with
+`player and player.name or '<server>'` (`jail.lua:23`, `me.lua:15`).
+
+#### 14. Statistics handler crashes if any one of three stat flags is off
+`modules/data/statistics.lua:110–122`
+```lua
+local function on_event(event)
+    ...
+    if entity.type == 'resource' then ore:increment(player)
+    elseif entity.type == 'tree' then trees:increment(player)
+    elseif entity.force == player.force then machines:increment(player) end
+end
+```
+`ore`/`trees`/`machines` are only created when their config flag is set; the combined
+`if config.MachinesRemoved or config.TreesDestroyed or config.OreMined` (`:105`) registers the
+handler if *any* is on. Turning off one leaves a nil local → crash on first matching entity.
+Currently masked because all three flags are `true`.
+
+#### 15. A skipped left-flow element poisons `hide_left_flow` / `update_left_flow`
+`expcore/gui/left_flow.lua:119–126` vs `:210` and `:186`
+```lua
+-- draw_left_flow tolerates failures:
+local draw_success, left_element = xpcall(function() return element_define(left_flow) end, debug.traceback)
+if not draw_success then ... goto continue end
+...
+-- but hide_left_flow does not:
+left_flow[element_define.name].visible = false      -- :210 → nil index error if draw was skipped
+...
+if left_element.visible then ...                    -- :186 (update_left_flow) → same
+```
+The module's own error handling is designed to skip a broken element, yet `Gui.hide_left_flow`
+(wired to the core hide button, `expcore/gui/core_defines.lua:67`) and
+`toggle_left_element` → `update_left_flow` crash on it.
+
+#### 16. Player-data timeout path: "restore" branch unreachable; failure UX inconsistent
+`expcore/player_data.lua:89–104` + `expcore/datastore.lua:251–256`
+```lua
+-- check_data_loaded (after 5 s):
+Datastore.ingest('request', 'PlayerData', player.name, '{"valid":false}')
+...
+-- on_load handler:
+if not player_data or player_data.valid == false then return end   -- returns nil
+...
+if existing_data and existing_data.valid == false then ... 'expcore-data.data-restore'
+```
+In `ingest`, the `on_load` handler return **is** the value: for `{"valid":false}` it returns
+nil → `datastore:set(key, nil)` **deletes the key** (`Datastore:set`, `datastore.lua:497–501`:
+`value == self.default` → `raw_set(key)`). Consequences:
+- the `existing_data.valid == false` "data-restore" branch and the `data-restore` locale message
+  are unreachable dead code;
+- a player who times out then gets their data late still saw the "data failed" message.
+
+#### 17. Latent (no callers in repo): `Event.remove_removable*` crashes pre-wiring
+`utils/event.lua:243–251` (same pattern at :302–309, :353–361, :411–419)
+```lua
+local handler = Token.get(token)
+local handlers = event_handlers[event_name]
+remove(tokens, token)
+remove(handlers, handler)
+if #handlers == 0 then ...   -- #handlers on nil → crash
+```
+`add_removable` is allowed in the control stage (only `stage_load` forbidden), but during the
+control stage `event_handlers[event_name]` is still nil (wiring happens in `add_handlers`,
+:422–452). Asymmetric with `add_removable`. **No callers exist in the repo** (verified) —
+dead API that is also broken; delete it or fix it and its TODO (`event_view.lua:163`).
+
+### `clear-inventory` — a command that does half its job (18 + 19)
+
+#### 18. `move_items_stack` calls a method that doesn't exist on the entity
+`expcore/common.lua:644`
+```lua
+if entity.can_insert(item) then
+```
+`entity` is a chest **LuaEntity**; `can_insert` is a **LuaInventory** method.
+`copy_items_stack` (`:576`) does it correctly:
+`chest.get_inventory(defines.inventory.chest).can_insert(item)`.
+
+#### 19. The only caller passes a LuaInventory → silent no-op
+`modules/commands/clear-inventory.lua:17,21`
+```lua
+local inv = player.get_main_inventory()
+...
+move_items_stack(inv)
+```
+`inv` is userdata → `common.lua:622` (`if type(items) ~= 'table' then return end`) silently
+returns. The "move items to chests" half (and the `move-inventory`/`move-inv` aliases) never
+happens; the inventory is simply wiped. Even if both bugs were fixed, no surface/position is
+passed, so items would land at `{0,0}` on `game.surfaces[1]`, not near the player.
+
+---
+
+## 🟠 Security & robustness
+
+- **Fail-open authentication by default** — `expcore/commands.lua:202`:
+  `authorization_failure_on_error = false`. An authenticator that *errors* is only logged
+  (`:291`) and the command is **allowed**. With `config/expcore/command_auth_roles.lua` as the
+  primary gate, a bug in a role check silently grants access. Fail-closed should be the default.
+- **Arbitrary Lua execution** (admin-gated, but notable):
+  - `modules/commands/interface.lua:90–94` — `load(invocation, 'interface', nil, _env)` +
+    `pcall(...)` on chat-supplied code, with `_G` fallback access (:52–60). Full RCE in the chat
+    layer (gated by `admin_only` + Administrator role).
+  - `modules/gui/debug/model.lua:128–145` — `dump_text` does `loadstring('return '..text)` and
+    **temporarily overwrites `game.player`** via `rawset(game, 'player', player)` while
+    evaluating. Fragile; can corrupt concurrent handler state.
+- **Destructive commands trust role order only** — `jail.lua:16`, `clear-inventory.lua:14`,
+  `kill.lua:15` use the `player-role` parse (`command_role_parse.lua:37`: pure role-index
+  compare). A game admin not yet given the `Administrator` scenario role resolves to Guest and
+  can be jailed/killed/inventory-cleared by a Moderator. `jail` also ignores the
+  `report-immune` flag that `report` checks (`reports.lua:29`).
+- **Chat-tag injection** (cosmetic) — unsanitized player strings reach `game.print`:
+  `reason` (`reports.lua:44–45`, `jail.lua:25`, re-printed by `get-reports`), `player.tag`
+  (`tag.lua:23–31`, up to 20 chars), Supporter join message (`greetings.lua:19–20`, 255 chars,
+  broadcast on every join). `[color=…][/color]` renders for recipients; no sanitization layer
+  anywhere.
+- **Async desync risk** — task/timeout work lives in `storage` (`utils/task.lua:14–16`), but
+  token IDs live in module locals (`utils/token.lua:3`). Tokens only re-resolve to the right
+  functions if every module re-registers in the **exact same order**; a failed/conditionally
+  skipped module load (control.lua continues past load errors, `control.lua:31–40`) can make a
+  surviving queued task execute the **wrong function** or nil.
+- **`utils/global.lua:39` — `if _DEBUG or true then`** — the always-true condition makes the
+  *second* definitions of `Global.register`/`register_init` (the ones **without** the
+  `error('can only be called during the control stage')` guard) the live ones; the guarded
+  originals are dead. The desync-safety check is effectively disabled.
+
+---
+
+## 🟡 Design, consistency & duplication
+
+- **Two near-identical action APIs with opposite `disallow` semantics** —
+  `Permissions_Groups` (`permission_groups.lua:149–199`) vs `Roles` (`roles.lua:738–780`):
+  `disallow` *adds* entries in one and *removes* inheritance in the other. Also
+  `is_allowed` (`permission_groups.lua:233–242`) crashes on an unknown action string
+  (`self.actions[nil]`) while `set_action` (`:150`) validates — `Roles.player_allowed` on a
+  typo'd action crashes instead of returning false.
+- **Datastore doc/behavior gaps:**
+  - `combine` snapshots the parent's serializer at creation (`datastore.lua:416`), contradicting
+    the header claim "the serializer … is always the same as the parent" (a child created before
+    `set_serializer` keeps `serializer = false` and later asserts on non-string keys, `:375`).
+  - Parent event propagation passes the **new** value as `old_value` (`:783–786`: `raw_get`
+    after `raw_set`).
+  - `ingest` silently ignores unknown actions (`:238–258` — if/elseif with no else) while
+    asserting on the field types.
+  - Four near-identical log-only `xpcall` handlers, "ocurred" misspelled ×3
+    (`:364,525,572,750`); handler failures swallowed and execution continues.
+  - Child `remove`/`save` external persistence is inconsistent for the
+    `save_to_disk && not auto_save` parent mode (`:563–570`); `Datastore:save` (`:671`) is
+    missing a `return` after delegating to parent (harmless only because of the guard below).
+- **`Gui.raise_event` re-throws** into Factorio's dispatch (`prototype.lua:296–299`),
+  contradicting the log-and-continue pattern used by `draw_left_flow`; one bad handler kills
+  the rest of the event dispatch for the player. ("There as been" typo, repeated at
+  `left_flow.lua:124,134`.)
+- **`overrides/math.lua` replaces `math.sin`/`math.cos` globally** with 7-decimal quantized
+  versions — a side effect on *all* game code that calls sin/cos. Six additions
+  (`math.sqrt2`, `math.inv_sqrt2`, `math.tau`, `math.degrees`, `math.calculate_slope`,
+  `math.calculate_y_intercept`) are **unused anywhere** (verified 0 external uses).
+- **`control.lua:44` uses `pairs()`** over the order-sensitive module loader
+  (`expcore.player_data -- must be loaded first`, `modules.gui.toolbar -- must be loaded last`)
+  — should be `ipairs`.
+- **`overrides/require.lua:8`** — `return raw_require` is dead (the caller, `control.lua:52`,
+  discards it); lookup by exact path string (`a/b` vs `a.b` mismatch would fail).
+- **Duplication:**
+  - `debug.getinfo` path-extraction idiom appears **6×** (`common.lua:258`,
+    `utils/global.lua:46,59`, `gui/prototype.lua:61`, `gui/top_flow.lua:110`,
+    `gui/left_flow.lua:92`).
+  - `print_to_players` copied verbatim in `reports.lua:13–19` and `addons/deconlog.lua:29–35`.
+  - Three near-identical ammo handlers in `deconlog.lua:86–141` (differ only in item name/log tag).
+  - Three near-duplicate "browse a global" debug views (`global_view.lua` /
+    `redmew_global_view.lua` / `_g_view.lua` — RedMew leftovers).
+  - Player name-list boilerplate duplicated in `surveillance.lua:117–121,136–140` and
+    `playerdata.lua:187–191,206–210`.
+  - `<Server>` fallback spelled three ways (`me.lua:15` capital, `jail.lua:23`/`roles.lua:150`
+    lowercase, `commands.lua:724` capital) despite `Common.get_actor` (`common.lua:330`) existing.
+- **Report docstring contradicts code (intentional behaviour, wrong doc)** —
+  `reports.lua:43–45`: `print_to_players(false, {'expcom-report.non-admin', …})` broadcasts to
+  **every non-admin player** on every report. The docstring says "notifies moderators". The
+  locale strings (`non-admin=__1__ was reported for __2__.` / `admin=… by … for …`) indicate
+  the public notification is **by design** — fix the docstring, not the code.
+- **`boolean` parser silently accepts garbage** (`command_general_parse.lua:25–36`: returns
+  `false` for "banana", never rejects; inconsistent with every sibling parser). Latent —
+  unused by any command.
+- **`metadata.permission` is stored but never enforced** (`tag.lua:17,20`,
+  `greetings.lua:12`, `server-ups.lua:17`) — nothing reads it; enforcement happens via
+  `command_auth_roles`. Misleading for anyone adding a new `Settings:combine(...)`.
+
+---
+
+## 🟡 Dead code (all verified zero-callers by repo-wide grep)
+
+- **`expcore/common.lua`:** `type_error` (:42), `multi_type_error` (:77), `validate_argument_type`
+  (:96), `validate_argument_multi_type` (:124), `error_if_runetime_closure` (:149, "runetime"
+  typo), `cast_bool` (:189), `ternary` (:195), `comma_value` (:201), `set_and_return` (:216),
+  `get_file_path` (:256), `enum` (:273), `get_actor` (:330), `copy_items_stack` (:553),
+  `print_grid_value` (:764), `clear_flying_text` (:816) — plus a ~90-line commented-out legacy
+  implementation at :654–745.
+- **`expcore/commands.lua`:** `remove_authenticator` (:246, leaves holes in the array),
+  `remove_parse` (:346), `Commands.get` (:394), `Commands.search` (:424); `:875`
+  `rtn == Commands.error` compares a return value to a **function** (never true).
+- **`expcore/roles.lua`:** `print_to_roles` (:213), `print_to_roles_higher` (:228),
+  `print_to_roles_lower` (:248), `Roles.debug` (:194); `short_hand` (:700) stored but never read.
+- **`utils/game.lua`:** `player_print` (:46).
+- **`utils/event.lua`:** the entire `add_removable`/`remove_removable` family (see bug 17).
+- **`utils/color_presets.lua:31`:** `chart_reuse` — misspelling of *chartreuse*, unused.
+- **Commented blocks:** `permission_groups.lua:110–147` (38 lines, "until a role system is
+  added" — it exists now), `player-list.lua:160–175` (the sole reason for the `Colors` require
+  + `luacheck:ignore 211`), `debug/main_view.lua:35–41` (caption "Debuggertron 3002" vs "3000").
+- **Locale-only sections with zero code references** (biggest cluster in `locale/en/`):
+  - `commands.cfg`: `[expcom-artillery]`, `[expcom-bonus]`, `[expcom-cheat]`, `[expcom-chelp]`,
+    `[expcom-connect]`, `[expcom-ff]`, `[expcom-lawnmower]`, `[expcom-personal-logistics]`,
+    `[expcom-pol]`, `[expcom-protection]`, `[expcom-quickbar]`, `[expcom-ratio]`, `[expcom-res]`,
+    `[expcom-spawn]`
+  - `addons.cfg`: `[warnings]` (whole ban/warning system), `[chat-bot]` (incl. a `verify` token
+    flow no code implements), `[nukeprotect]`, `[logging]`
+  - `data.cfg`: `[quickbar]`, `[exp-required]`, `[exp-settings]` Bonus / QuickbarFilters /
+    HasEnabledDecon
+  - `gui.cfg`: `[rocket-info]`, `[science-info]`, `[task-list]`, `[autofill]`, `[warp-list]`,
+    `[tree-decon]`, `[bonus]`, `[vlayer]`, `[module]`, `[landfill]`, `[production]`
+
+---
+
+## 🟡 Stale / misleading comments (highlights)
+
+- `control.lua:4,22` + `config/expcore/command_auth_admin.lua:2` — reference
+  `./config/file_loader.lua`; the real file is `config/_file_loader.lua`.
+- `config/statistics.lua:11` — `TreesDestroyed` documented as `@setting OreMined` (copy-paste).
+- `config/deconlog.lua:8–9` — both `fired_rocket` and `fired_explosive_rocket` documented
+  `@setting fired_nuke`.
+- `modules/data/statistics.lua:166` — "Add RocketsLaunched" above the `ResearchCompleted` block.
+- `modules/gui/player-list.lua:15` — "Stores all data for the warp gui" (this is the player list;
+  warp is a deleted module). `:180` — "every 30 sections" (it's `on_nth_tick(1800)` = 30 s).
+- `config/expcore/command_color_parse.lua:1` — header copied from the auth file ("only work when
+  a valid color…"); the file only registers a parser.
+- `config/expcore/command_general_parse.lua:1–20`, `command_role_parse.lua:1–8` — `@config`
+  headers fully commented out, inconsistent with siblings.
+- `modules/addons/report-jail.lua:22` — "player less than 30 min" describes neither the actual
+  condition nor the other branch.
+- `modules/commands/debug.lua:13` + `debug/main_view.lua:20` — `open_dubug` is a frozen typo in
+  the public API.
+- `modules/commands/clear-inventory.lua:19` — "no inventory" reported as
+  `reject-player-alive` ("Player is dead.").
+- `modules/commands/enemy.lua:27` — `autoplace_controls['enemy-base'].size = 'none'` — verify
+  `'none'` is valid in 2.x, otherwise `remove-biters` crashes on this line.
+- `expcore/datastore.lua:824–854` — `@tparam`/usage for on_save/on_unload/on_message/on_update all
+  copy the `on_load` doc (wrong callback in the `on_unload` usage example, :837).
+- `expcore/gui/left_flow.lua:42` — error text says "Elements for the **top** flow…" (copied from
+  top_flow); `:257–260` usage examples call `Gui.toggle_top_flow`.
+- `expcore/commands.lua:26–29,88–91` — doc examples contain code that would not run verbatim
+  (`for 1 = 1, repeat_count do`, `1..msg`); `:716` generic "Internal Error" for a misconfiguration
+  with a precise built-in message.
+- `expcore/common.lua:543,604` — `@tparam[opt=navies] LuaSurface` ("navies" → "nauvis").
+- `utils/gui.lua:2` — `@dep expcore.gui` on a `utils.event` require (wrong annotation);
+  `:23,28` — unexplained `0x100000000` player-index magic constant.
+- `utils/gui.lua:84–85` — "Can only have one handler per element name" — nothing enforces this;
+  two `Gui.on_click('name', …)` calls both fire.
+- `utils/gui.lua:18` / `task.lua:2–4` / `queue.lua` — RedMew provenance naming
+  (`"Redmew_"..uid`) leaked into the public API.
+
+**Nil-safety / edge cases (small, verified):**
+- `modules/gui/surveillance.lua:161–172` — per-tick handler: stale `selected_index` (player left)
+  → `game.players[name]` nil → `.position` throws every tick until the dropdown changes.
+- `modules/addons/deconlog.lua:93,111,131` — `player.character.selected_gun_index` without a
+  `player.character` nil guard (dead character when the ammo event fires).
+- `modules/commands/search.lua:138` — `data.count/data.online_time` → `inf` for zero playtime,
+  sorts first.
+- `modules/data/player-colours.lua:49–51`, `greetings.lua:17–22`, `alt-view.lua:16–17` —
+  on-load handlers dereference `game.players[player_name]` without nil check (async ingestion can
+  land after the player left).
+- `modules/gui/server-ups.lua:78–79` — guard is only `External.valid()`, but
+  `get_server_ups()` asserts `var.server_ups` → assert-spam 1/s if the external payload lacks it.
+
+**TODO / FIXME / HACK (complete list):**
+- `modules/gui/toolbar.lua:348` — "This is a bit hacky, the gui system cant have multiple handlers registered"
+- `modules/gui/toolbar.lua:353` — "Kind of hacky but works"
+- `modules/gui/debug/event_view.lua:163` — "TODO: turn to removable hooks.. maybe"
+- (no `FIXME`/`XXX` anywhere)
+
+---
+
+## Metadata, docs & tooling
+
+- **No `scenario-name` / `description` locale keys** (verified against the official
+  Scenario-system wiki — both must be *uncategorized* locale keys) → the scenario shows no proper
+  name/description in the New Game selector. The only uncategorized keys in en are
+  `time-symbol-days-short` and `color-tag`.
+- **`info.json` is literally `null`** (5 bytes) — a stale mod-era artifact (last touched in the
+  0.15 era); scenarios use `description.json` + locale keys. Harmless to Factorio, misleading to
+  humans.
+- **`description.json`** — `order: "ExpGaming"` still carries the original org name.
+  (`multiplayer-compatible: true` is correct.)
+- **`locale/zh-CN` + `locale/zh-TW` missing 3 keys** present in en:
+  `exp-settings.ToolbarState`, `ToolbarState-tooltip`, `ToolbarState-value-tooltip`
+  (rendered into the toolbar player-setting metadata via `modules/gui/toolbar.lua:6`).
+- **Localization coverage:** 47 of 50 locale folders contain only `language.cfg`; effective
+  translation coverage is en + two Chinese.
+- **README identity drift** — 39 links point at upstream `explosivegaming` (badges, 21 release
+  tags, downloads, issues, docs, Discord), **0** at `Factorio-Just-For-Fun`; `<h1>` closed with
+  `</h2>` (line 23); the "appears as `scenario-stable`/`scenario-dev`" claim (line 41) is backed
+  by nothing in the repo (see scenario-name above).
+- **`.gitattributes`** — stock Windows/Office template; 12 rules (`.cs`, `.doc`, `.pdf`, `.rtf`…)
+  match **zero** files. **`.gitignore`** — a Node.js template (`node_modules`, `npm-debug.log*`…)
+  matching nothing in this pure-Lua repo; does not list `package-lock.json`.
+- **`package-lock.json`** at root — 87-byte empty npm lockfile, **root-owned**, untracked, no
+  `package.json` anywhere. Stray artifact.
+- **CI:** luacheck not version-pinned (`apt lua5.3` + `luarocks install luacheck` = whatever is
+  current); a future release can silently change results or break the build.
+- **`.luacheckrc` has no `exclude_files`** — the vendored third-party `overrides/inspect.lua`
+  (kikito inspect.lua 3.1.0) is linted by CI and the hook with no pragma. Clean today; fragile
+  if the file changes.
+- **`.githooks/pre-commit`** lints only *staged* Lua files while CI lints the whole repo
+  (different scope); `luacheck $staged_lua` unquoted (word-split risk for paths with spaces —
+  none currently); hook executable bit and `core.hooksPath` are correctly set.
+
+---
+
+## Verified OK (checked, no action needed)
+
+- Every registered command is covered by a real permission source; no role allow-list entry
+  references a non-existent command.
+- All 39 command description locale keys resolve in `en` — no missing command strings.
+- The jail role-strip/restore flow (`modules/control/jail.lua:93–95` ↔
+  `expcore/roles.lua:381–399,472–497`) is internally consistent with its docstrings.
+- `config/statistics.lua` `display_order` exactly covers the union of configured stats.
+- 0–255 color values passed to `player.print`/`game.print` are valid (Factorio accepts 0–255
+  when any channel > 1); `format_time`/`format_chat_colour` compute correctly.
+- `event_core` clearing `on_init`/`on_load` lists after first run is safe (each player instance
+  fires exactly one of the two).
+- `config/preset_player_colours.lua` disallow-retry loop terminates for any sane list.
+- `Commands.authorize` skipping authenticators for `player == nil` is the intended rcon bypass.
+- Lint: **0 warnings / 0 errors in 102 files** (luacheck, current `.luacheckrc`).
