@@ -147,7 +147,7 @@ end)
 :style{
     horizontally_stretchable = true
 }:on_selection_changed(function(_, element, _)
-    local player_name = game.connected_players[element.selected_index]
+    local player_name = element.items[element.selected_index]
     local table = element.parent.parent.parent.parent['pd_st_2'].disp.table
     pd_update(table, player_name)
 end)
@@ -164,7 +164,7 @@ Gui.element{
     local player_index = element.parent[pd_username_player.name].selected_index
 
     if player_index > 0 then
-        local player_name = game.connected_players[player_index]
+        local player_name = element.parent[pd_username_player.name].items[player_index]
         local table = element.parent.parent.parent.parent['pd_st_2'].disp.table
         pd_update(table, player_name)
     end
