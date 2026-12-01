@@ -11,20 +11,26 @@ local Token = require 'utils.token' --- @dep utils.token
 
 local Task = {}
 
-storage.callbacks = storage.callbacks or PriorityQueue.new()
-storage.next_async_callback_time = -1
-storage.task_queue = storage.task_queue or Queue.new()
-storage.total_task_weight = 0
-storage.task_queue_speed = 1
+-- Persistent async state, all kept in Factorio's storage table so it survives a reload:
+storage.callbacks = storage.callbacks or PriorityQueue.new() -- min-heap of pending timeouts, earliest due time at the root
+storage.next_async_callback_time = -1                         -- initialised once; not read elsewhere in this repo
+storage.task_queue = storage.task_queue or Queue.new()         -- FIFO queue of split-up tasks to run
+storage.total_task_weight = 0                                  -- sum of weights currently queued; drives the task-per-tick budget
+storage.task_queue_speed = 1                                   -- multiplier applied to the task-per-tick budget
 
+-- Heap ordering for timeouts: the callback with the earliest due time ranks first (min-heap root).
 local function comp(a, b)
     return a.time < b.time
 end
 
+-- storage.tpt: cached "tasks per tick" budget, recomputed every 300 ticks (5s at 60 ticks/s)
 storage.tpt = storage.task_queue_speed
+-- Recompute the budget when the backlog is large: a bigger total_task_weight earns a bigger budget so
+-- heavy split-up work drains faster without blocking a single tick.
 local function get_task_per_tick()
     if game.tick % 300 == 0 then
         local size = storage.total_task_weight
+        -- budget grows with log10 of the backlog (size + 1 keeps log valid at 0), floored to >= 1
         storage.tpt = math.floor(math.log(size + 1, 10)) * storage.task_queue_speed
         if storage.tpt < 1 then
             storage.tpt = 1
@@ -33,6 +39,7 @@ local function get_task_per_tick()
     return storage.tpt
 end
 
+-- on_tick driver: run a budget's worth of queued tasks, then fire every timeout whose due tick has passed.
 local function on_tick()
     local queue = storage.task_queue
     for _ = 1, get_task_per_tick() do
@@ -41,6 +48,7 @@ local function on_tick()
             -- result is error if not success else result is a boolean for if the task should stay in the queue.
             local success, result = pcall(Token.get(task.func_token), task.params)
             if not success then
+                -- task threw: log it (or re-raise in _DEBUG), then drop it and account for its weight
                 if _DEBUG then
                     error(result)
                 else
@@ -49,6 +57,7 @@ local function on_tick()
                 Queue.pop(queue)
                 storage.total_task_weight = storage.total_task_weight - task.weight
             elseif not result then
+                -- task signalled it is done (returned false/nil): remove it and account for its weight
                 Queue.pop(queue)
                 storage.total_task_weight = storage.total_task_weight - task.weight
             end
@@ -58,6 +67,7 @@ local function on_tick()
     local callbacks = storage.callbacks
     local callback = PriorityQueue.peek(callbacks)
     while callback ~= nil and game.tick >= callback.time do
+        -- timeouts are one-shot: fire each that is due, then pop it off the heap
         local success, result = pcall(Token.get(callback.func_token), callback.params)
         if not success then
             if _DEBUG then

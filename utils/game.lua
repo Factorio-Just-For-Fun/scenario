@@ -1,5 +1,6 @@
 
 local Color = require 'utils.color_presets' --- @dep utils.color_presets
+-- Player helpers: resolving a player from any identifier, and spawning per-player local floating text.
 local Game = {}
 
 --[[ Note to readers
@@ -27,6 +28,7 @@ always true: game.players[name].name == name; game.players[index].index == index
 -- obj <number|string|LuaPlayer>
 function Game.get_player_from_any(obj)
     local o_type, p = type(obj)
+    -- accept a player proxy (table), a live LuaPlayer (userdata), or a name/index to resolve
     if o_type == 'table' then
         p = obj
     elseif o_type == 'userdata' and obj.valid then
@@ -35,6 +37,7 @@ function Game.get_player_from_any(obj)
         p = game.get_player(obj)
     end
 
+    -- final gate: must be a live player, so a stale reference never slips through
     if p and p.valid and p.is_player() then
         return p
     end
@@ -53,6 +56,7 @@ end
 ]]
 function Game.print_floating_text(surface, position, text, color)
     color = color or Color.white
+    -- local flying text is per-player, so only show it to players on the same surface as the spawn point
     for _, player in pairs(game.connected_players) do
         if player.surface_index == surface.index then
             player.create_local_flying_text({text=text, color=color, position=position})
@@ -78,6 +82,7 @@ function Game.print_player_floating_text_position(player, text, color, x_offset,
     end
 
     local position = player.position
+    -- nudge the text away from the player's feet by (x_offset, y_offset)
     return Game.print_floating_text(player.surface, {x = position.x + x_offset, y = position.y + y_offset}, text, color)
 end
 
@@ -91,6 +96,7 @@ end
     @return the created entity
 ]]
 function Game.print_player_floating_text(player, text, color)
+    -- default to a fixed offset just above the player (-1.5 in y)
     Game.print_player_floating_text_position(player, text, color, 0, -1.5)
 end
 

@@ -1,7 +1,9 @@
 local Token = {}
 
+-- In-memory map of token id -> variable, rebuilt fresh on every run (see Token.register)
 local tokens = {}
 
+-- Next token id to hand out; in-memory, restarts at 0 each run
 local counter = 0
 
 -- The registration site in load order, used to build a signature that detects
@@ -29,6 +31,9 @@ function Token.register(var)
     return counter
 end
 
+--- Resolve a token id back to the variable it was registered with.
+-- @param  token_id<number>
+-- @return the variable registered under this token, or nil if the id is unknown
 function Token.get(token_id)
     return tokens[token_id]
 end
@@ -48,8 +53,15 @@ function Token.signature()
     return table.concat(sites, '\x1f')
 end
 
+-- Persistent store for Token.register_global, reset at control time so slot ids stay deterministic.
+-- This is a separate namespace from the in-memory `tokens` map used by Token.register.
 storage.tokens = {}
 
+--- Register a variable in the persistent global table and return a stable slot id.
+-- Unlike Token.register the id lives in storage, so it survives save/load and can itself be
+-- stored in another global; re-fetch the value any time with Token.get_global.
+-- @param  var<any>
+-- @return number the stable token (slot) for the variable
 function Token.register_global(var)
     local c = #storage.tokens + 1
 
@@ -58,6 +70,9 @@ function Token.register_global(var)
     return c
 end
 
+--- Fetch a variable previously registered with Token.register_global.
+-- @param  token_id<number>
+-- @return the variable stored at this slot, or nil if the id is unknown
 function Token.get_global(token_id)
     return storage.tokens[token_id]
 end

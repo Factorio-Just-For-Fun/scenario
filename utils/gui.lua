@@ -3,9 +3,12 @@ local Event = require 'utils.event' --- @dep utils.event
 local mod_gui = require 'mod-gui' --- @dep mod-gui
 
 local Gui = {}
+-- Per-element data store; persisted in storage (see Global.register) so it survives save/load
 local data = {}
+-- In-memory counter for generated element names; resets to 0 each run, so names are only unique within a run
 local uid = 0
 
+-- Re-bind `data` to the table that came back from storage after a load
 Global.register(
     data,
     function(tbl)
@@ -13,6 +16,7 @@ Global.register(
     end
 )
 
+-- Return a locally-unique element name ("Redmew_<n>"); the counter is in-memory, not persisted.
 function Gui.uid_name()
     uid = uid + 1
     return "Redmew_"..uid
@@ -46,6 +50,7 @@ function Gui.remove_data_recursively(element)
     end
 end
 
+-- Remove the associated data for this element's children (not the element itself), recursively.
 function Gui.remove_children_data(element)
     local children = element.children
 
@@ -61,16 +66,22 @@ function Gui.remove_children_data(element)
     end
 end
 
+-- Drop this element's associated data (recursively) then destroy the GUI element.
 function Gui.destroy(element)
     Gui.remove_data_recursively(element)
     element.destroy()
 end
 
+-- Drop the children's associated data (recursively) then clear the element's children, keeping the element.
 function Gui.clear(element)
     Gui.remove_children_data(element)
     element.clear()
 end
 
+-- Build a handler-registration function for one GUI event, filtered by element name.
+-- Each returned function takes (element_name, handler) and subscribes handler to the event, but
+-- only fires it when event.element is valid and its name matches element_name; it also sets
+-- event.player so the handler can use the acting player directly.
 local function handler_factory(event_name)
     return function(element_name, handler)
         Event.add(defines.events[event_name], function(event)
@@ -124,10 +135,10 @@ Gui.on_text_changed = handler_factory('on_gui_text_changed')
 -- Adds a player field to the event table.
 Gui.on_value_changed = handler_factory('on_gui_value_changed')
 
---- Returns the flow where top elements can be added and will be effected by google visibility
--- For the toggle to work it must be registed with Gui.allow_player_to_toggle_top_element_visibility(element_name)
--- @tparam LuaPlayer player pointer to the player who has the gui
--- @treturn LuaGuiElement the top element flow
+--- Returns the player's top element flow: the LuaGuiElement that top/toolbar elements are added to.
+-- Backed by mod_gui.get_button_flow; each player has their own top flow.
+-- @tparam LuaPlayer player the player whose top flow to get
+-- @treturn LuaGuiElement the top element flow for that player
 Gui.get_top_element_flow = mod_gui.get_button_flow
 
 return Gui
