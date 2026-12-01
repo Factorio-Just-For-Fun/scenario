@@ -89,37 +89,37 @@ end
 Gui.on_checked_state_changed = handler_factory('on_gui_checked_state_changed')
 
 -- Register a handler for the on_gui_click event for LuaGuiElements with element_name.
--- Can only have one handler per element name.
+-- Registering multiple handlers for the same element name is allowed; they all fire.
 -- Guarantees that the element and the player are valid when calling the handler.
 -- Adds a player field to the event table.
 Gui.on_click = handler_factory('on_gui_click')
 
 -- Register a handler for the on_gui_closed event for a custom LuaGuiElements with element_name.
--- Can only have one handler per element name.
+-- Registering multiple handlers for the same element name is allowed; they all fire.
 -- Guarantees that the element and the player are valid when calling the handler.
 -- Adds a player field to the event table.
 Gui.on_custom_close = handler_factory('on_gui_closed')
 
 -- Register a handler for the on_gui_elem_changed event for LuaGuiElements with element_name.
--- Can only have one handler per element name.
+-- Registering multiple handlers for the same element name is allowed; they all fire.
 -- Guarantees that the element and the player are valid when calling the handler.
 -- Adds a player field to the event table.
 Gui.on_elem_changed = handler_factory('on_gui_elem_changed')
 
 -- Register a handler for the on_gui_selection_state_changed event for LuaGuiElements with element_name.
--- Can only have one handler per element name.
+-- Registering multiple handlers for the same element name is allowed; they all fire.
 -- Guarantees that the element and the player are valid when calling the handler.
 -- Adds a player field to the event table.
 Gui.on_selection_state_changed = handler_factory('on_gui_selection_state_changed')
 
 -- Register a handler for the on_gui_text_changed event for LuaGuiElements with element_name.
--- Can only have one handler per element name.
+-- Registering multiple handlers for the same element name is allowed; they all fire.
 -- Guarantees that the element and the player are valid when calling the handler.
 -- Adds a player field to the event table.
 Gui.on_text_changed = handler_factory('on_gui_text_changed')
 
 -- Register a handler for the on_gui_value_changed event for LuaGuiElements with element_name.
--- Can only have one handler per element name.
+-- Registering multiple handlers for the same element name is allowed; they all fire.
 -- Guarantees that the element and the player are valid when calling the handler.
 -- Adds a player field to the event table.
 Gui.on_value_changed = handler_factory('on_gui_value_changed')
