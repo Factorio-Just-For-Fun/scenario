@@ -86,6 +86,9 @@ end
 if config.fired_rocket then
 	Event.add(defines.events.on_player_ammo_inventory_changed, function (e)
 		local player = game.get_player(e.player_index)
+		if not player or not player.character then
+			return
+		end
 		if Roles.player_has_flag(player, "deconlog-bypass") then
 			return
 		end
@@ -104,6 +107,9 @@ if config.fired_explosive_rocket then
 	Event.add(defines.events.on_player_ammo_inventory_changed, function (e)
 		local player = game.get_player(e.player_index)
 
+		if not player or not player.character then
+			return
+		end
 		if Roles.player_has_flag(player, "deconlog-bypass") then
 			return
 		end
@@ -123,6 +129,9 @@ if config.fired_nuke then
 	Event.add(defines.events.on_player_ammo_inventory_changed, function (e)
 		local player = game.get_player(e.player_index)
 
+		if not player or not player.character then
+			return
+		end
 		if Roles.player_has_flag(player, "deconlog-bypass") then
 			return
 		end

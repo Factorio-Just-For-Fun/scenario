@@ -15,6 +15,9 @@ CustomMessages:set_metadata{
 --- When a players data loads show their message
 CustomMessages:on_load(function(player_name, player_message)
     local player = game.players[player_name]
+    if not player then
+        return
+    end
     local custom_message = player_message or config[player_name]
     if custom_message then
         game.print(custom_message, player.color)

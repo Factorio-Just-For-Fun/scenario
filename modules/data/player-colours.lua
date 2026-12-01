@@ -47,6 +47,9 @@ PlayerColours:on_load(function(player_name, player_colour)
     end
 
     local player = game.players[player_name]
+    if not player then
+        return
+    end
     player.color = player_colour[1]
     player.chat_color = player_colour[2]
 end)

@@ -161,10 +161,11 @@ Event.add(defines.events.on_tick, function(_)
             if (switch_index == 1) or (switch_index == 3) then
                 local selected_index = current_camera_set.buttons.table[cctv_player.name].selected_index
 
-                if selected_index ~= 0 then
-                    selected_index = current_camera_set.buttons.table[cctv_player.name].items[selected_index]
-                    current_camera_set['cctv_display'].position = game.players[selected_index].position
-                    current_camera_set['cctv_display'].surface_index = game.players[selected_index].surface_index
+                local selected_name = current_camera_set.buttons.table[cctv_player.name].items[selected_index]
+                local selected_player = selected_name and game.players[selected_name]
+                if selected_player then
+                    current_camera_set['cctv_display'].position = selected_player.position
+                    current_camera_set['cctv_display'].surface_index = selected_player.surface_index
 
                 else
                     current_camera_set['cctv_display'].position = {x=0, y=0}

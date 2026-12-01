@@ -75,8 +75,10 @@ end)
 -- Update the caption for all online players
 -- percentage of game speed
 Event.on_nth_tick(60, function()
-    if External.valid() then
-        local caption = External.get_server_ups() .. ' (' .. string.format('%.1f', External.get_server_ups() * 5 / 3) .. '%)'
+    -- pcall: get_server_ups asserts if the external payload lacks 'server_ups'
+    local ok, ups = pcall(External.get_server_ups)
+    if ok then
+        local caption = ups .. ' (' .. string.format('%.1f', ups * 5 / 3) .. '%)'
         for _, player in pairs(game.connected_players) do
             player.gui.screen[server_ups.name].caption = caption
         end

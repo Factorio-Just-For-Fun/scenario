@@ -234,6 +234,9 @@ function Permissions_Groups._prototype:is_allowed(action)
     if type(action) == 'string' then
         action = defines.input_action[action]
     end
+    if type(action) ~= 'number' then
+        return false
+    end
     local state = self.actions[action]
     if state == nil then
         state = self.allow_all_actions

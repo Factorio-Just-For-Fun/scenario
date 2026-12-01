@@ -55,3 +55,9 @@ globals = {
 -- The codebase intentionally uses long lines (documentation blocks, tables and
 -- format strings), so the line length check is disabled.
 max_line_length = false
+
+-- Vendored third-party library (kikito inspect.lua) — not linted, only re-exported
+-- via overrides/table.lua.
+exclude_files = {
+    'overrides/inspect.lua',
+}

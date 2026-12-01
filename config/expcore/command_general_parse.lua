@@ -22,7 +22,7 @@ see ./expcore/commands.lua for more details
 local Commands = require 'expcore.commands' --- @dep expcore.commands
 
 -- luacheck:ignore 212/player
-Commands.add_parse('boolean',function(input, player)
+Commands.add_parse('boolean',function(input, player, reject)
     if not input then return end -- nil check
     input = input:lower()
     if input == 'yes'
@@ -30,8 +30,13 @@ Commands.add_parse('boolean',function(input, player)
     or input == 'true'
     or input == '1' then
         return true
-    else
+    elseif input == 'no'
+    or input == 'n'
+    or input == 'false'
+    or input == '0' then
         return false
+    else
+        return reject{'expcore-commands.reject-boolean', input}
     end
 end)
 

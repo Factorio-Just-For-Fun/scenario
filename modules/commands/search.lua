@@ -135,6 +135,9 @@ end)
 
 --- Return the the amount of an item a player has divided by their playtime
 local function combined_sort(data)
+    if data.online_time == 0 then
+        return math.huge
+    end
     return data.count/data.online_time
 end
 

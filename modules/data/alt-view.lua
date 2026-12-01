@@ -14,6 +14,9 @@ UsesAlt:set_metadata{
 --- When your data loads apply alt view if you have it enabled
 UsesAlt:on_load(function(player_name, uses_alt)
     local player = game.players[player_name]
+    if not player then
+        return
+    end
     player.game_view_settings.show_entity_info = uses_alt or false
 end)
 

@@ -39,7 +39,7 @@ end
 
 -- Loads all files from the config and logs that they are loaded
 local total_file_count = string.format('%3d', #files)
-for index, path in pairs(files) do
+for index, path in ipairs(files) do
     currently_loading = path
     log(string.format('[INFO] Loading file %3d/%s (%s)', index, total_file_count, path))
     xpcall(require, error_handler, path)

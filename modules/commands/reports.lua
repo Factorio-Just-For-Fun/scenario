@@ -18,11 +18,11 @@ local function print_to_players(admin, message)
     end
 end
 
---- Reports a player and notifies moderators
+--- Reports a player; the report is broadcast to every non-admin player (by design)
 -- @command report
 -- @tparam LuaPlayer player the player to report, some players are immune
 -- @tparam string reason the reason the player is being reported
-Commands.new_command('report', {'expcom-report.description-report'}, 'Reports a player and notifies moderators')
+Commands.new_command('report', {'expcom-report.description-report'}, 'Reports a player; the report is broadcast to every non-admin player')
 :add_param('player', false, function(input, player, reject)
     input = Commands.parse('player', input, player, reject)
     if not input then return end
