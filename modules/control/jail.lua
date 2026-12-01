@@ -26,7 +26,7 @@ local has_role = Roles.player_has_role
 local get_roles = Roles.get_player_roles
 
 local Jail = {
-    old_roles = {},
+    old_roles = {}, -- note: currently unused (role restore goes through Roles' defer_role_changes, not this)
     events = {
         --- When a player is assigned to jail
         -- @event on_player_jailed
@@ -80,9 +80,11 @@ function Jail.jail_player(player, by_player_name, reason)
 
     reason = reason or 'Non given.'
 
+    -- already jailed? nothing to do
     if has_role(player, 'Jail') then return end
-    local roles = get_roles(player)
+    local roles = get_roles(player) -- remember the player's current roles to restore on unjail
 
+    -- Freeze the player's in-progress actions so a jailed player stops walking/mining/shooting/picking/repairing
     player.walking_state = { walking = false, direction = player.walking_state.direction }
     player.riding_state = { acceleration = defines.riding.acceleration.nothing, direction = player.riding_state.direction }
     player.mining_state = { mining = false }
@@ -90,6 +92,8 @@ function Jail.jail_player(player, by_player_name, reason)
     player.picking_state = false
     player.repair_state = { repairing = false, position = player.repair_state.position }
 
+    -- Drop their real roles, add Jail, then re-add their roles. Because the Jail role carries the
+    -- defer_role_changes flag, that final re-add is deferred and only applied when they are unjailed.
     unassign_roles(player, roles, by_player_name, nil, true)
     assign_roles(player, 'Jail', by_player_name, nil, true)
     assign_roles(player, roles, by_player_name, nil, true)
@@ -108,8 +112,11 @@ function Jail.unjail_player(player, by_player_name)
     if not player then return end
     if not by_player_name then return end
 
+    -- only unjail a player who is actually jailed
     if not has_role(player, 'Jail') then return end
 
+    -- Removing the Jail role turns off defer_role_changes, which flushes the roles that were
+    -- deferred when they were jailed, restoring their real roles
     unassign_roles(player, 'Jail', by_player_name, nil, true)
 
     event_emit(Jail.events.on_player_unjailed, player, by_player_name)

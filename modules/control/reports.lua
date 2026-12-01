@@ -30,6 +30,7 @@ local Global = require 'utils.global' --- @dep utils.global
 local valid_player = Game.get_player_from_any
 
 local Reports = {
+    -- all user reports, keyed by reported-player name -> { reporter name -> reason }
     user_reports={}, -- stores all user reports, global table
     events = {
         --- When a player is reported
@@ -49,6 +50,7 @@ local Reports = {
     }
 }
 
+-- keep both Reports.user_reports and the local alias in sync with the persisted global table
 local user_reports = Reports.user_reports
 Global.register(user_reports, function(tbl)
     Reports.user_reports = tbl
@@ -108,13 +110,14 @@ function Reports.count_reports(player, custom_count)
 
     local reports = user_reports[player.name] or {}
     if custom_count then
+        -- sum custom_count(player, by_player_name, reason) over each report instead of counting
         local ctn = 0
         for by_player_name, reason in pairs(reports) do
             ctn = ctn + custom_count(player, by_player_name, reason)
         end
         return ctn
     else
-        return table_size(reports)
+        return table_size(reports) -- number of distinct reporters
     end
 end
 
@@ -212,6 +215,8 @@ function Reports.remove_all(player, removed_by_name)
     if not reports then
         return false
     end
+    -- Note: `reports` is a hash (reporter -> reason), so `#reports` is 0 here and the
+    -- batch_count passed to each event is wrong; the real report count is what belongs there.
     local ctn, total = 0, #reports
     for reported_by_name, _ in pairs(reports) do
         ctn = ctn + 1

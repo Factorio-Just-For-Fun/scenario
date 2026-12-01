@@ -7,13 +7,15 @@ local Jail = require 'modules.control.jail' ---@dep modules.control.jail
 local Protection = require 'modules.control.protection' --- @dep modules.control.protection
 local format_chat_player_name = _C.format_chat_player_name --- @dep expcore.common
 
---- Stores how many times the repeat violation was triggered
+--- Per-player count of on_repeat_violation events, keyed by player index. A player is
+--- jailed once this reaches 3. Registered in the global table so it survives map loads.
 local repeat_count = {}
 Global.register(repeat_count, function(tbl)
     repeat_count = tbl
 end)
 
---- When a protection is triggered increment their counter and jail if needed
+--- on_repeat_violation (raised by modules/control/protection when a player repeatedly
+--- removes protected entities): bump this player's counter and jail them on the 3rd one
 Event.add(Protection.events.on_repeat_violation, function(event)
     local player = game.get_player(event.player_index)
 
@@ -24,7 +26,7 @@ Event.add(Protection.events.on_repeat_violation, function(event)
         repeat_count[player.index] = 1
     end
 
-    -- Jail if needed
+    -- Jail if needed (jail on the third repeat violation)
     if repeat_count[player.index] < 3 then
         return
     end
@@ -34,7 +36,7 @@ Event.add(Protection.events.on_repeat_violation, function(event)
     game.print{'protection-jail.jail', player_name_color}
 end)
 
---- Clear the counter when they leave the game (stops a build up of data)
+--- on_player_left_game: drop this player's repeat-violation counter so it doesn't carry over to a later session
 Event.add(defines.events.on_player_left_game, function(event)
     repeat_count[event.player_index] = nil
 end)

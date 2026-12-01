@@ -8,6 +8,7 @@ local Global = require 'utils.global' --- @dep utils.global
 local Event = require 'utils.event' --- @dep utils.event
 local config = require 'config.protection' --- @dep config.protection
 local EntityProtection = {
+    -- note: unused copies; the live checks read the config tables directly (converted to lookups below)
     protected_entity_names = table.deep_copy(config.always_protected_names),
     protected_entity_types = table.deep_copy(config.always_protected_types),
     events = {
@@ -24,7 +25,8 @@ local EntityProtection = {
     }
 }
 
--- Convert config tables into lookup tables
+-- Convert the config arrays of names/types into {name=true} lookup sets for O(1) membership
+-- checks (mutates the config table in place; ipairs keeps incrementing so every entry is covered).
 for _, config_key in ipairs{'always_protected_names', 'always_protected_types', 'always_trigger_repeat_names', 'always_trigger_repeat_types'} do
     local tbl = config[config_key]
     for key, value in ipairs(tbl) do
@@ -42,8 +44,14 @@ end
 ----- Global Variables -----
 --- Variables stored in the global table
 
+-- Protected entities, keyed by surface.index -> position key -> entity.
+-- NOTE: nothing in the repo currently calls add_entity, so this list stays empty and only the
+-- always_protected config drives protection.
 local protected_entities = {} -- All entities which are protected
+-- Protected areas, keyed by surface.index -> area key -> area.
+-- NOTE: nothing in the repo currently calls add_area, so this list stays empty.
 local protected_areas = {} -- All areas which are protected
+-- Per-player repeat-violation tracking, keyed by player name -> { last = tick, count = n }
 local repeats = {} -- Stores repeat removals by players
 
 Global.register({
@@ -134,7 +142,7 @@ function EntityProtection.get_areas(surface)
     return protected_areas[surface.index] or {}
 end
 
---- Check if an entity is protected
+--- Check if a position falls inside any protected area on the surface
 function EntityProtection.is_position_protected(surface, position)
     local areas = protected_areas[surface.index]
     if not areas then return false end
@@ -151,14 +159,15 @@ end
 ----- Events -----
 --- All events registered by this module
 
---- Raise events for protected entities
+--- on_pre_player_mined_item (fires before a player mines an entity): flag the mining of a
+--- protected entity, and escalate to a repeat violation once the threshold is crossed.
 Event.add(defines.events.on_pre_player_mined_item, function(event)
     local entity = event.entity
     local player = game.get_player(event.player_index)
     -- Check if the player should be ignored
-    if config.ignore_admins and player.admin then return end
-    if entity.last_user == nil or entity.last_user.index == player.index then return end
-    if config.ignore_permission and Roles.player_allowed(player, config.ignore_permission) then return end
+    if config.ignore_admins and player.admin then return end -- admins are exempt when ignore_admins is set
+    if entity.last_user == nil or entity.last_user.index == player.index then return end -- you may mine your own build
+    if config.ignore_permission and Roles.player_allowed(player, config.ignore_permission) then return end -- holds the bypass-entity-protection permission
 
     -- Check if the entity is protected
     if EntityProtection.is_entity_protected(entity)
@@ -170,8 +179,8 @@ Event.add(defines.events.on_pre_player_mined_item, function(event)
             player_repeats = { last = game.tick, count = 0 }
             repeats[player.name] = player_repeats
         end
-        player_repeats.last = game.tick
-        player_repeats.count = player_repeats.count + 1
+        player_repeats.last = game.tick -- when this player last hit a protected entity
+        player_repeats.count = player_repeats.count + 1 -- protected entities hit in the current streak
         -- Send events
         event.name = EntityProtection.events.on_player_mined_protected
         script.raise_event(EntityProtection.events.on_player_mined_protected, event)
@@ -183,7 +192,8 @@ Event.add(defines.events.on_pre_player_mined_item, function(event)
     end
 end)
 
---- Remove old repeats
+--- on_nth_tick: every refresh_rate, drop the repeat counter of players whose last protected
+--- removal is older than repeat_lifetime (so the count doesn't accumulate across idle gaps)
 Event.on_nth_tick(config.refresh_rate, function()
     local old = game.tick - config.repeat_lifetime
     for player_name, player_repeats in pairs(repeats) do
@@ -193,11 +203,12 @@ Event.on_nth_tick(config.refresh_rate, function()
     end
 end)
 
---- When an entity is removed remove it from the protection list
+--- When a protected entity is destroyed/removed, drop it from the protection list
 local function event_remove_entity(event)
     EntityProtection.remove_entity(event.entity)
 end
 
+-- wired to every event that can destroy an entity
 Event.add(defines.events.on_pre_player_mined_item, event_remove_entity)
 Event.add(defines.events.on_robot_pre_mined, event_remove_entity)
 Event.add(defines.events.on_entity_died, event_remove_entity)

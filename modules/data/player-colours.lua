@@ -5,9 +5,11 @@ local Event = require 'utils.event' --- @dep utils.event
 local Colours = require 'utils.color_presets' --- @dep utils.color_presets
 local config = require 'config.preset_player_colours' --- @dep config.preset_player_colours
 
---- Stores the colour that the player wants
+--- Stores the colour that the player wants, as {[main r,g,b], [chat r,g,b]}
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
+-- Colour lives under PlayerData.Settings; value is a pair of {r,g,b} arrays (main + lightened chat colour)
 local PlayerColours = PlayerData.Settings:combine('Colour')
+-- metadata.stringify: the playerdata GUI formatter, shows the main colour as "Red/Green/Blue" ints
 PlayerColours:set_metadata{
     stringify = function(value)
         if not value then return 'None set' end
@@ -16,7 +18,7 @@ PlayerColours:set_metadata{
     end
 }
 
---- Used to compact player colours to take less space
+-- Convert a 0..1 colour (as player.color is read back) to a compact {r,g,b} 0..255 array for storage
 local floor = math.floor
 local function compact(colour)
     return {
@@ -26,19 +28,20 @@ local function compact(colour)
     }
 end
 
---- Returns a colour that is a bit lighter than the one given
+-- Blend a colour halfway toward white (255) to get a lighter version, used as the chat colour
 local function lighten(c)
     return {r = 255 - (255 - c.r) * 0.5, g = 255 - (255 - c.g) * 0.5, b = 255 - (255 - c.b) * 0.5, a = 255}
 end
 
---- When your data loads apply the players colour, or a random on if none is saved
+--- When a player's data loads, apply their saved colour; if none is saved pick their preset
+--- colour, else a random one (re-rolling until it is not in the disallow list).
 PlayerColours:on_load(function(player_name, player_colour)
     if not player_colour then
         local preset = config.players[player_name]
         if preset then
-            player_colour = {preset, lighten(preset)}
+            player_colour = {preset, lighten(preset)} -- [main colour, lightened chat colour]
         else
-            local colour_name = 'white'
+            local colour_name = 'white' -- sentinel: 'white' is disallowed, so this always re-rolls at least once
             while config.disallow[colour_name] do
                 colour_name = table.get_random_dictionary_entry(Colours, true)
             end
@@ -54,7 +57,8 @@ PlayerColours:on_load(function(player_name, player_colour)
     player.chat_color = player_colour[2]
 end)
 
---- Save the players color when they use the color command
+--- on_console_command: a player ran /color with a value, so persist their chosen
+--- main + chat colours (compacted to 0..255 ints) to their data
 Event.add(defines.events.on_console_command, function(event)
     if event.command ~= 'color' then return end
     if event.parameters == '' then return end

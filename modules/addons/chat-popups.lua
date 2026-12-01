@@ -6,8 +6,11 @@ local Game = require 'utils.game' --- @dep utils.game
 local Event = require 'utils.event' --- @dep utils.event
 local config = require 'config.popup_messages' --- @dep config.popup_messages
 
-local send_text = Game.print_player_floating_text -- (player_index, text, color)
+local send_text = Game.print_player_floating_text -- (player, text, color); callers below pass a player index
 
+--- on_console_chat: a player sent a chat message (event.player_index / event.message).
+--- Echo the message above the sender, then ping any connected player whose name
+--- appears in the message (the ping is shown in the sender's colour, naming the sender).
 Event.add(defines.events.on_console_chat, function(event)
     if not event.player_index or event.player_index < 1 then return end
     local player = game.players[event.player_index]
@@ -26,10 +29,12 @@ Event.add(defines.events.on_console_chat, function(event)
     -- Makes lower and removes white space from the message
     local search_string = event.message:lower():gsub("%s+", "")
 
-    -- Loops over online players to see if they name is included
+    -- Loops over online players to see if their name is included.
+    -- Note this is a plain substring match, so a short name also matches any longer name that contains it.
     for _, mentioned_player in pairs(game.connected_players) do
         if mentioned_player.index ~= player.index then
             if search_string:find(mentioned_player.name:lower(), 1, true) then
+                -- Ping the mentioned player, coloured to the sender (player) so they know who named them
                 send_text(mentioned_player.index, {'chat-popup.ping', player.name}, player.chat_color)
             end
         end
