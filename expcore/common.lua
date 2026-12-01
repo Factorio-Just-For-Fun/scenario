@@ -338,7 +338,7 @@ function Common.move_items_stack(items, surface, position, radius, chest_type)
         return
     end
 
-	if type(items) ~= 'table' then
+	if type(items) ~= 'table' and type(items) ~= 'userdata' then
         return
     end
 
@@ -353,7 +353,7 @@ function Common.move_items_stack(items, surface, position, radius, chest_type)
     -- ipairs does not work on LuaInventory
     for i = 1, #items do
         local item = items[i]
-        if item.valid_for_read then
+        if item and item.valid_for_read then
             local inserted = false
 
             -- Attempt to insert the items
