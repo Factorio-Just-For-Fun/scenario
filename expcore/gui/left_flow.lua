@@ -183,7 +183,7 @@ function Gui.update_left_flow(player)
     local hide_button = left_flow.gui_core_buttons[hide_left_flow]
     for _, element_define in ipairs(Gui.left_elements) do
         local left_element = left_flow[element_define.name]
-        if left_element.visible then
+        if left_element and left_element.visible then
             hide_button.visible = true
             return true
         end
@@ -207,7 +207,10 @@ function Gui.hide_left_flow(player)
     -- Set the visible state of all elements in the flow
     hide_button.visible = false
     for _, element_define in ipairs(Gui.left_elements) do
-        left_flow[element_define.name].visible = false
+        local left_element = left_flow[element_define.name]
+        if left_element then
+            left_element.visible = false
+        end
 
         -- Check if the the element has a toobar button attached
         if element_define.toolbar_button then
