@@ -1,8 +1,8 @@
---- Config file for the repair command
+--- Config file for the repair command (modules/commands/repair.lua)
 -- @config Repair
 
 return {
-    disallow = { --- @setting disallow items in this list will never be repaired
+    disallow = { --- @setting disallow entity names (ghost_name) in this list will never be revived by repair
         ['loader']=true,
         ['fast-loader']=true,
         ['express-loader']=true,

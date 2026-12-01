@@ -33,16 +33,20 @@ local Token = require 'utils.token' --- @dep utils.token
 
 local Async = {}
 
+--- Single shared runner registered once in load order; queued work resolves its target
+--- function by token id, so closures never need to be stored in the global table
 local internal_run =
 Token.register(function(params)
     local func = Token.get(params.token)
     return func(table.unpack(params.params))
 end)
 
---[[-- Register a new async function, must called when the file is loaded
+--[[-- Register a new async function, must be called while the file is being loaded (control stage);
+token ids are assigned in load order, so the registration sequence must stay stable between runs
+(functions queued in a previous run are matched by their token id)
 @function register
 @tparam function callback the function that can be called as an async function
-@treturn string the uid of the async function which can be passed to Async.run and Async.wait
+@treturn number the uid of the async function which can be passed to Async.run and Async.wait
 
 @usage-- Registering a function to set the admin state of a player
 local set_admin =
@@ -63,8 +67,9 @@ end)
 ]]
 Async.register = Token.register
 
---[[-- Runs an async function, you may supply any number of arguments as required by that function
-@tparam string token the token of the async function you want to run
+--[[-- Queues an async function to run on a later tick (not in the current call stack),
+you may supply any number of arguments as required by that function
+@tparam number token the token of the async function you want to run
 @tparam[opt] any ... the other params that you want to pass to your function
 
 @usage-- Make a player admin regardless of if you are admin
@@ -78,9 +83,9 @@ function Async.run(token, ...)
     })
 end
 
---[[-- Runs an async function after the given number of ticks, you may supply any number of arguments as required by that function
+--[[-- Runs an async function after the given number of ticks (3600 = 1 minute), you may supply any number of arguments as required by that function
 @tparam number ticks the number of ticks that you want the function to run after
-@tparam string token the token of the async function you want to run
+@tparam number token the token of the async function you want to run
 @tparam[opt] any ... the other params that you want to pass to your function
 
 @usage-- Print a message to a player after 5 seconds

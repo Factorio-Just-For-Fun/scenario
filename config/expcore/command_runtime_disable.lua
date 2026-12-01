@@ -5,6 +5,7 @@
 local Commands = require 'expcore.commands' --- @dep expcore.commands
 local Global = require 'utils.global' --- @dep utils.global
 
+--- Set of disabled command names (name -> true), kept in the global table so it survives save/load
 local disabled_commands = {}
 Global.register(disabled_commands, function(tbl)
     disabled_commands = tbl
@@ -23,6 +24,7 @@ function Commands.enable(command_name)
 end
 
 -- luacheck:ignore 212/player 212/tags
+--- Authenticator that rejects any command currently in the disabled set, for every player
 Commands.add_authenticator(function(player, command, tags, reject)
     if disabled_commands[command] then
         return reject{'command-auth.command-disabled'}

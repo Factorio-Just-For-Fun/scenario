@@ -2,7 +2,7 @@
 -- @config Preset-Player-Colours
 
 return {
-	players={ --- @setting players list of all players and the colour in rgb256 that they will recive upon joining
+	players={ --- @setting players list of all players and the colour in rgb256 that they will recive upon joining; keys are exact player names
 		-- ExpGaming originals
 		PHIDIAS0303={r=255,g=255,b=255},
 		BADgamerNL={r=255,g=20,b=147},
@@ -30,6 +30,8 @@ return {
 		Spzi = {r = 111, g = 111, b = 252},
 		mskitty = {r = 255, g = 105, b = 180}
 	},
+	-- when picking a random colour (players without a preset entry) these preset names
+	-- from utils/color_presets.lua are skipped; only used for random assignment
 	disallow = { --- @setting disallow colours which will not given to players; the value does not matter it is only the key which is checked
 		black = {r = 0, g = 0, b = 0},
 		white = {r = 255, g = 255, b = 255},

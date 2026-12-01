@@ -13,9 +13,11 @@ local auto_complete = _C.auto_complete --- @dep expcore.common
 require 'config.expcore.command_general_parse'
 
 -- luacheck:ignore 212/player
+--- Completes the input against the role names and returns the role object
 Commands.add_parse('role',function(input, player, reject)
     if not input then return end
     local roles = Roles.config.order
+    -- reversed so lower-ranked roles win the first-match auto complete
     local rev_roles = {}
     for i=#roles, 1,-1 do
         table.insert(rev_roles, roles[i])
@@ -29,6 +31,7 @@ Commands.add_parse('role',function(input, player, reject)
     end
 end)
 
+--- Resolves a player that the acting player is ranked above (lower index = higher role)
 Commands.add_parse('player-role',function(input, player, reject)
     local input_player = Commands.parse('player',input, player, reject)
     if not input_player then return end -- nil check
@@ -46,12 +49,14 @@ Commands.add_parse('player-role',function(input, player, reject)
     end
 end)
 
+--- player-role plus: the target must be connected
 Commands.add_parse('player-role-online',function(input, player, reject)
     local input_player = Commands.parse('player-role',input, player, reject)
     if not input_player then return end -- nil check
     return Commands.parse('player-online',input_player.name, player, reject)
 end)
 
+--- player-role plus: the target must be connected with a living character
 Commands.add_parse('player-role-alive',function(input, player, reject)
     local input_player = Commands.parse('player-role',input, player, reject)
     if not input_player then return end -- nil check

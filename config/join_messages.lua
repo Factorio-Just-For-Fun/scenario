@@ -1,3 +1,5 @@
+--- Custom join messages, keyed by exact player name; shown by modules/data/greetings.lua
+-- when a player's data loads, unless the player has set their own message with /join-message
 return {
     -- ExpGaming Originals
     Cooldude2606 = 'Lua lets you set metatables on numbers, did you know that? Cooldude2606 knows this.',

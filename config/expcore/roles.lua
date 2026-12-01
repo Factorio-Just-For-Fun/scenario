@@ -5,13 +5,15 @@ local Roles = require 'expcore.roles' --- @dep expcore.roles
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 local Statistics = PlayerData.Statistics
 
---- Role flags that will run when a player changes roles
+--- Flag triggers run (via expcore.async) whenever a player's roles change and on join;
+-- `state` is true when the player now has at least one role carrying the flag
 Roles.define_flag_trigger('is_admin',function(player,state)
     player.admin = state
 end)
 Roles.define_flag_trigger('is_spectator',function(player,state)
     player.spectator = state
 end)
+-- no role currently sets the 'is_jail' flag (Jail uses defer_role_changes instead)
 Roles.define_flag_trigger('is_jail',function(player,state)
     if player.character then
         player.character.active = not state
@@ -19,6 +21,8 @@ Roles.define_flag_trigger('is_jail',function(player,state)
 end)
 
 --- Admin Roles
+-- 'Default' is Factorio's built-in group: the second argument (true) selects the native
+-- game.permissions API instead of a custom group from config/expcore/permission_groups.lua
 Roles.new_role('System')
 :set_permission_group('Default', true)
 :set_flag('is_admin')
@@ -143,6 +147,7 @@ Roles.new_role('Regular')
     'command/kill',
     'command/rainbow',
     'command/me',
+    -- grants immunity from the entity-protection filter (config/protection.lua ignore_permission)
     'bypass-entity-protection'
 }
 :set_auto_assign_condition(function(player)
@@ -173,6 +178,10 @@ local default = Roles.new_role('Guest')
 }
 
 --- Jail role
+-- set_block_auto_assign keeps the per-minute auto-assign pass from granting roles while jailed;
+-- defer_role_changes queues any role (un)assignments until the player is unjailed;
+-- the role itself allows nothing, so the disallow below is a no-op
+-- (disallow() ipairses a string-keyed table) but harmless
 Roles.new_role('Jail')
 :set_permission_group('Restricted')
 :set_custom_color{r=50,g=50,b=50}
@@ -181,9 +190,12 @@ Roles.new_role('Jail')
 :disallow(default.allowed_actions)
 
 --- System defaults which are required to be set
+-- root role: acts with full permissions for server actions; every player also always has the default role
 Roles.set_root('System')
 Roles.set_default('Guest')
 
+--- Lower index = higher privilege (used to compare two players' highest roles);
+-- defining the order also re-links the set_parent() inheritance chain
 Roles.define_role_order{
     'System', -- Best to keep root at top
     'Administrator',

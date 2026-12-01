@@ -1,4 +1,6 @@
 --- A list of all tracked statistics and the events which trigger them
+-- each top-level key is an enable toggle (true/false) checked by modules/data/statistics.lua,
+-- which only registers its event handlers for enabled statistics
 -- @config Statistics
 
 local e = defines.events -- order as per lua api as it was easier just to go down the list

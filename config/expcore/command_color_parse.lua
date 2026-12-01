@@ -4,6 +4,8 @@
 local Commands = require 'expcore.commands' --- @dep expcore.commands
 local Colours = require 'utils.color_presets' --- @dep utils.color_presets
 
+--- Validates the input against the preset colour names; on success it returns the
+-- input NAME (not the colour table) which the command handler can look up itself
 Commands.add_parse('color',function(input, _, reject)
   if not input then return end
   local color = Colours[input]

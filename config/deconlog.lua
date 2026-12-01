@@ -1,4 +1,5 @@
---- This config controls whether actions such as deconning by players without sufficient permissions is logged or not
+--- This config controls whether actions such as deconning by players without sufficient permissions is logged or not;
+-- logs go to log/decon.log and are skipped for players with the deconlog-bypass role flag (see config/expcore/roles.lua)
 -- @config Deconlog
 
 return {

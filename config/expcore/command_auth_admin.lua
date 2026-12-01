@@ -6,6 +6,8 @@
 local Commands = require 'expcore.commands' --- @dep expcore.commands
 
 -- luacheck:ignore 212/command
+--- Authenticator: only applies to commands that set the admin_only flag (command:set_flag),
+-- all other commands pass straight through
 Commands.add_authenticator(function(player, command, tags, reject)
     if tags.admin_only then
         if player.admin then

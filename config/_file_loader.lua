@@ -2,11 +2,14 @@
 -- to stop a file from loading add "--" in front of it, remove the "--" to have the file be loaded;
 -- config files should be loaded after all modules are loaded;
 -- core files should be required by modules and not be present in this list;
+-- the list is loaded by control.lua via xpcall(require, ...): a failing file is logged and
+-- startup is aborted, because changing the file list also shifts the async token ids
+-- (utils/token) persisted in storage, which would desync queued tasks and timeouts;
 -- @config File-Loader
 return {
     --'example.file_not_loaded',
     'modules.factorio-control', -- base factorio free play scenario
-    'expcore.player_data', -- must be loaded first to register event handlers
+    'expcore.player_data', -- loaded before the command/data modules that read from it
 
     --- Game Commands
     'modules.commands.debug',

@@ -51,8 +51,9 @@ require 'config.expcore.command_general_parse' --- @dep config.expcore.command_g
 local PlayerData = Datastore.connect('PlayerData', true) -- saveToDisk
 PlayerData:set_serializer(Datastore.name_serializer) -- use player name
 
---- Store and enum for the data saving preference
+--- Store and enum for the data saving preference (which data groups get written to disk)
 local DataSavingPreference = PlayerData:combine('DataSavingPreference')
+-- Doubly mapped: index -> name and name -> index; lower index saves more (see on_save)
 local PreferenceEnum = { 'All', 'Statistics', 'Settings', 'Required' }
 for k,v in ipairs(PreferenceEnum) do PreferenceEnum[v] = k end
 DataSavingPreference:set_default('All')
@@ -82,10 +83,13 @@ end)
 Commands.new_command('save-data', 'Writes all your player data to a file on your computer')
 :register(function(player)
     player.print{'expcore-data.get-data'}
+    -- false = overwrite; player.index routes the file to that player's local directory
     helpers.write_file('expgaming_player_data.json', helpers.table_to_json(PlayerData:get(player, {})), false, player.index)
 end)
 
---- Async function called after 5 seconds with no player data loaded
+--- Async function called after 5 seconds (300 ticks) with no player data loaded;
+-- tells the player the load failed and ingests a {"valid":false} placeholder as if it
+-- were the external data, so a later successful load can detect it and announce the restore
 local check_data_loaded = Async.register(function(player)
     local player_data = PlayerData:get(player)
     if not player_data or not player_data.valid then
@@ -94,10 +98,11 @@ local check_data_loaded = Async.register(function(player)
     end
 end)
 
---- When player data loads tell the player if the load had failed previously
+--- When player data loads (via Datastore.ingest) mark it valid and tell the player if
+-- the previous attempt had timed out; existing_data is the locally stored old value
 PlayerData:on_load(function(player_name, player_data, existing_data)
     if not player_data then return end
-    -- Persist the timed-out placeholder so a later load can detect and announce the restore
+    -- Keep the timed-out placeholder as-is (do not mark it valid) so the failure state stays detectable
     if player_data.valid == false then
         return player_data
     end
@@ -111,7 +116,9 @@ PlayerData:on_load(function(player_name, player_data, existing_data)
     return player_data
 end)
 
---- Remove data that the player doesnt want to have stored
+--- Remove data that the player doesnt want to have stored, based on the saving preference:
+-- All saves everything, Statistics saves statistics + settings + required, Settings saves
+-- settings + required, Required saves only the required group; the valid flag is never saved
 PlayerData:on_save(function(player_name, player_data)
     local dataPreference = DataSavingPreference:get(player_name)
     dataPreference = PreferenceEnum[dataPreference]
@@ -135,8 +142,12 @@ end)
 --- Load player data when they join
 Event.add(defines.events.on_player_joined_game, function(event)
     local player = game.players[event.player_index]
+    -- If the data has not loaded within 5 seconds, check_data_loaded reports the failure
     Async.wait(300, check_data_loaded, player)
+    -- Drop any locally stored data from a previous session so it is not mistaken for loaded data
     PlayerData:raw_set(player.name)
+    -- Write a 'request' line to ext/datastore.out; the external datastore pipe answers it
+    -- by calling Datastore.ingest('request', 'PlayerData', name, json), which triggers on_load
     PlayerData:request(player)
 end)
 
@@ -144,6 +155,8 @@ end)
 Event.add(defines.events.on_player_left_game, function(event)
     local player = game.players[event.player_index]
     local player_data = PlayerData:get(player)
+    -- Only persist to the external source if the data actually loaded (valid == true);
+    -- otherwise just clear the local copy (e.g. the timed-out placeholder) without saving
     if player_data and player_data.valid == true then
         PlayerData:unload(player)
     else PlayerData:raw_set(player.name) end

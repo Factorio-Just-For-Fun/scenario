@@ -22,6 +22,7 @@ see ./expcore/commands.lua for more details
 local Commands = require 'expcore.commands' --- @dep expcore.commands
 
 -- luacheck:ignore 212/player
+--- Accepts yes/y/true/1 as true and no/n/false/0 as false, anything else rejects
 Commands.add_parse('boolean',function(input, player, reject)
     if not input then return end -- nil check
     input = input:lower()
@@ -40,12 +41,14 @@ Commands.add_parse('boolean',function(input, player, reject)
     end
 end)
 
+--- Completes the input against the allowed options list (extra parse arg: options)
 Commands.add_parse('string-options',function(input, player, reject, options)
     if not input then return end -- nil check
     local option = _C.auto_complete(options, input)
     return option or reject{'expcore-commands.reject-string-options', table.concat(options, ', ')}
 end)
 
+--- Passes the input through unchanged, rejecting when it is longer than max_length (extra parse arg)
 Commands.add_parse('string-max-length',function(input, player, reject, max_length)
     if not input then return end -- nil check
     local length = input:len()
@@ -56,6 +59,7 @@ Commands.add_parse('string-max-length',function(input, player, reject, max_lengt
     end
 end)
 
+--- Converts the input to a number, rejecting if it is not one
 Commands.add_parse('number',function(input, player, reject)
     if not input then return end -- nil check
     local number = tonumber(input)
@@ -66,6 +70,7 @@ Commands.add_parse('number',function(input, player, reject)
     end
 end)
 
+--- Like number, but floored to an integer
 Commands.add_parse('integer',function(input, player, reject)
     if not input then return end -- nil check
     local number = tonumber(input)
@@ -76,6 +81,7 @@ Commands.add_parse('integer',function(input, player, reject)
     end
 end)
 
+--- number plus: must be within [range_min, range_max] (extra parse args)
 Commands.add_parse('number-range',function(input, player, reject, range_min, range_max)
     local number = Commands.parse('number',input, player, reject)
     if not number then return end -- nil check
@@ -86,6 +92,7 @@ Commands.add_parse('number-range',function(input, player, reject, range_min, ran
     end
 end)
 
+--- integer plus: must be within [range_min, range_max] (extra parse args)
 Commands.add_parse('integer-range',function(input, player, reject, range_min, range_max)
     local number = Commands.parse('integer',input, player, reject)
     if not number then return end -- nil check
@@ -96,6 +103,7 @@ Commands.add_parse('integer-range',function(input, player, reject, range_min, ra
     end
 end)
 
+--- Resolves the input against game.players by name
 Commands.add_parse('player',function(input, player, reject)
     if not input then return end -- nil check
     local input_player = game.players[input]
@@ -106,6 +114,7 @@ Commands.add_parse('player',function(input, player, reject)
     end
 end)
 
+--- player plus: must be connected
 Commands.add_parse('player-online',function(input, player, reject)
     local input_player = Commands.parse('player',input, player, reject)
     if not input_player then return end -- nil check
@@ -116,6 +125,7 @@ Commands.add_parse('player-online',function(input, player, reject)
     end
 end)
 
+--- player-online plus: must have a character with health above zero
 Commands.add_parse('player-alive',function(input, player, reject)
     local input_player = Commands.parse('player-online',input, player, reject)
     if not input_player then return end -- nil check
@@ -126,6 +136,7 @@ Commands.add_parse('player-alive',function(input, player, reject)
     end
 end)
 
+--- Resolves the input against game.forces by name
 Commands.add_parse('force',function(input, player, reject)
     if not input then return end -- nil check
     local force = game.forces[input]
@@ -136,6 +147,7 @@ Commands.add_parse('force',function(input, player, reject)
     end
 end)
 
+--- Resolves the input against game.surfaces by name
 Commands.add_parse('surface',function(input, player, reject)
     if not input then return end
     local surface = game.surfaces[input]

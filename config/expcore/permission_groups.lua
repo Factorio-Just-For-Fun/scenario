@@ -4,8 +4,11 @@
 -- then use :allow{} and :disallow{} to specify certain actions to allow/disallow
 -- @config Permission-Groups
 
+--- A player is moved to the group of their highest role (see set_permission_group in
+-- config/expcore/roles.lua); each group starts from allow_all/disallow_all and lists the exceptions
 local Permission_Groups = require 'expcore.permission_groups' --- @dep expcore.permission_groups
 
+--- Admin role group (Administrator, Moderator)
 Permission_Groups.new_group('Admin')
 :allow_all()
 :disallow{
@@ -24,6 +27,7 @@ Permission_Groups.new_group('Admin')
     'set_infinity_pipe_filter'
 }
 
+--- Trusted role group (Supporter, Veteran)
 Permission_Groups.new_group('Trusted')
 :allow_all()
 :disallow{
@@ -42,6 +46,7 @@ Permission_Groups.new_group('Trusted')
     'admin_action' -- trusted
 }
 
+--- Standard role group (Regular)
 Permission_Groups.new_group('Standard')
 :allow_all()
 :disallow{
@@ -62,6 +67,7 @@ Permission_Groups.new_group('Standard')
     'drop_item'
 }
 
+--- Guest role group (Guest, the default role)
 Permission_Groups.new_group('Guest')
 :allow_all()
 :disallow{
@@ -102,6 +108,7 @@ Permission_Groups.new_group('Guest')
     'remove_train_interrupt'
 }
 
+--- Jail role group: everything denied except writing to chat
 Permission_Groups.new_group('Restricted')
 :disallow_all()
 :allow('write_to_console')
