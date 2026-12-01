@@ -550,7 +550,11 @@ were re-examined during the pass and intentionally left as-is.
 - [x] **`locale/zh-CN` + `locale/zh-TW` missing 3 keys** present in en:
   `exp-settings.ToolbarState`, `ToolbarState-tooltip`, `ToolbarState-value-tooltip` — **Resolved:** added.
 - **Localization coverage:** 47 of 50 locale folders contain only `language.cfg`; effective
-  translation coverage is en + two Chinese. (Informational.)
+  translation coverage is en + two Chinese. (Informational.) Scenario-selector identity
+  (`scenario-name`/`description`) is set in en, zh-CN and zh-TW via `locale/*/global.cfg`.
+  No `version`/`changelog` field was added to `description.json`: the official wiki documents
+  only `order`, `multiplayer-compatible` and `is-main-game` for scenario `description.json` —
+  the scenario manager shows no version (those fields belong to a mod's `info.json`).
 - [x] **README identity drift** — 39 links point at upstream `explosivegaming`, **0** at
   `Factorio-Just-For-Fun`; `<h1>` closed with `</h2>`; the "appears as `scenario-stable`/`scenario-dev`" claim is backed
   by nothing. — **Resolved:** README fork-identity rewrite (FJFF links/badges; upstream release links kept where the tags live).
@@ -561,9 +565,12 @@ were re-examined during the pass and intentionally left as-is.
 - [x] **`.luacheckrc` has no `exclude_files`** — the vendored third-party `overrides/inspect.lua`
   (kikito inspect.lua 3.1.0) is linted by CI and the hook with no pragma. Clean today; fragile
   if the file changes. — **Resolved:** `exclude_files` added for `overrides/inspect.lua` (lint now runs over 100 files, not 101).
-- **`.githooks/pre-commit`** lints only *staged* Lua files while CI lints the whole repo
+- [x] **`.githooks/pre-commit`** lints only *staged* Lua files while CI lints the whole repo
   (different scope); `luacheck $staged_lua` unquoted (word-split risk for paths with spaces —
-  none currently); hook executable bit and `core.hooksPath` are correctly set. (Informational.)
+  none currently); hook executable bit and `core.hooksPath` are correctly set. —
+  **Resolved (word-split):** staged Lua files are now collected into a bash array and passed as
+  `luacheck "${lua_files[@]}"` (verified end-to-end with a spaced filename); the staged-vs-full
+  scope difference is intentional (CI remains the full-repo backstop).
 
 ---
 
