@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Pre-commit hook: lint the staged Lua files with luacheck (see .luacheckrc).
+#
+# Enable it (per clone) with:
+#   git config core.hooksPath .githooks
+#
+# Bypass a single commit with:
+#   SKIP_LINT=1 git commit ...
+set -u
+
+if [ "${SKIP_LINT:-0}" = "1" ]; then
+    echo "pre-commit: lint skipped (SKIP_LINT=1)"
+    exit 0
+fi
+
+# Only act when Lua files are staged
+staged_lua=$(git diff --cached --name-only --diff-filter=ACM | grep '\.lua$' || true)
+if [ -z "$staged_lua" ]; then
+    exit 0
+fi
+
+if ! command -v luacheck >/dev/null 2>&1; then
+    {
+        echo "pre-commit: luacheck was not found on PATH, so the Lua files could not be linted."
+        echo "Install it, for example:"
+        echo "  Ubuntu/Debian: sudo apt-get install -y lua5.3 liblua5.3-dev lua-filesystem luarocks && sudo luarocks install luacheck"
+        echo "  macOS:         brew install luacheck"
+        echo "Or bypass this check once with: SKIP_LINT=1 git commit ..."
+    } >&2
+    exit 1
+fi
+
+# Run from the repo root so .luacheckrc is found
+root=$(git rev-parse --show-toplevel)
+cd "$root" || exit 1
+
+# shellcheck disable=SC2086
+if luacheck $staged_lua; then
+    echo "pre-commit: luacheck passed"
+else
+    echo "pre-commit: luacheck failed; fix the warnings above or bypass with SKIP_LINT=1" >&2
+    exit 1
+fi

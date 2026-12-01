@@ -61,10 +61,29 @@ For developers wanting to add features please follow these guidelines:
 * All code is documented using ldoc, the end result can be found [here][docs].
 * Changes should be made on your own fork and merged into `dev` through a pull request.
 * Each pull request should be limited to one feature or a few bug fixes.
+* Pull requests are automatically checked with luacheck (see [Linting](#linting)).
 * Pull requests are manually reviewed to maintain code and language quality.
 * New features should have the branch names: `feature/feature-name`
 * Bug fixes should have the branch names: `fix/bug-name`
 * Commits should have meaningful messages.
+
+## Linting
+
+All Lua code is checked with [luacheck](https://luacheck.readthedocs.io/). The configuration lives in [.luacheckrc](.luacheckrc) and declares the Factorio scenario globals this codebase relies on.
+
+* **CI** runs `luacheck` on every push and pull request (`.github/workflows/lint.yml`).
+* **Pre-commit hook** — to check your work locally before pushing, point git at the repository hooks:
+
+  ```sh
+  git config core.hooksPath .githooks
+  ```
+
+  The hook (`.githooks/pre-commit`) lints the staged Lua files and blocks the commit if luacheck reports warnings. Bypass a single commit with `SKIP_LINT=1 git commit ...`.
+
+To install luacheck locally:
+
+* **Ubuntu/Debian**: `sudo apt-get install -y git lua5.3 liblua5.3-dev lua-filesystem luarocks && sudo luarocks install luacheck`
+* **macOS**: `brew install luacheck`
 
 About our versioning and branch structure:
 
