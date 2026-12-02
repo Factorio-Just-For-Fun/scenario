@@ -48,6 +48,14 @@ local function get_surface(position)
     return game.get_surface(position.surface or 1)
 end
 
+--- The name of the surface a stored point is on, for messages
+-- @tparam table position a stored point {x=, y=, surface=}
+-- @treturn string the surface name, or '?' if the surface no longer exists
+local function surface_name(position)
+    local surface = get_surface(position)
+    return surface and surface.name or '?'
+end
+
 --- Teleports a player to a stored point, falling back to the nearest non-colliding spot
 -- @tparam LuaPlayer player the player to teleport
 -- @tparam table position the stored point {x=, y=, surface=}
@@ -89,7 +97,7 @@ Commands.new_command('home', {'expcom-home.description-home'}, 'Teleports you to
         return Commands.error{'expcom-tp.no-position-found'}
     end
     home[2] = rtn
-    Commands.print{'expcom-home.return-set', rtn.x, rtn.y}
+    Commands.print{'expcom-home.return-set', rtn.x, rtn.y, surface_name(rtn)}
 end)
 
 --- Sets your home location to your current position
@@ -101,7 +109,7 @@ Commands.new_command('home-set', {'expcom-home.description-home-set'}, 'Sets you
     local home = get_home(player, true)
     local pos = floor_pos(player.physical_position, player.physical_surface)
     home[1] = pos
-    Commands.print{'expcom-home.home-set', pos.x, pos.y}
+    Commands.print{'expcom-home.home-set', pos.x, pos.y, surface_name(pos)}
 end)
 
 --- Returns your current home location
@@ -115,7 +123,7 @@ Commands.new_command('home-get', {'expcom-home.description-home-get'}, 'Returns 
         return Commands.error{'expcom-home.no-home'}
     end
     local pos = home[1]
-    Commands.print{'expcom-home.home-get', pos.x, pos.y}
+    Commands.print{'expcom-home.home-get', pos.x, pos.y, surface_name(pos)}
 end)
 
 --- Teleports you to previous location
@@ -134,5 +142,5 @@ Commands.new_command('return', {'expcom-home.description-return'}, 'Teleports yo
         return Commands.error{'expcom-tp.no-position-found'}
     end
     home[2] = rtn
-    Commands.print{'expcom-home.return-set', rtn.x, rtn.y}
+    Commands.print{'expcom-home.return-set', rtn.x, rtn.y, surface_name(rtn)}
 end)
