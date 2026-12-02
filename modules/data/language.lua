@@ -12,6 +12,8 @@ LocalLanguage:set_default("Unknown")
 --- so the result of the round-trip reveals the client's actual language.
 LocalLanguage:on_load(function(player_name, _)
   local player = game.players[player_name]
+  -- the data can load for a player who has since left; only a connected client can translate
+  if not player or not player.connected then return end
   player.request_translation({"language.local-language"})
 end)
 
