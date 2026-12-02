@@ -259,10 +259,10 @@ Gui.element(function(_, parent, width, caption, tooltip)
     local label = parent.add{
         type = 'label',
         caption = caption,
-        tooltip = tooltip,
-        style = 'description_label'
+        tooltip = tooltip
     }
 
+    -- plain label style: description_label is not a confirmed 2.1 style, and the alignment/width below do the centering
     local style = label.style
     style.horizontal_align = 'center'
     style.single_line = false
@@ -278,8 +278,8 @@ end)
 @tparam ?string|Concepts.LocalizedString caption the caption that will be shown on the label
 @tparam[opt] ?string|Concepts.LocalizedString tooltip the tooltip that will be shown on the label
 
-@usage-- Adding a centered label
-local label = Gui.centered_label(parent, 100, 'This is centered')
+@usage-- Adding a title label
+local label = Gui.title_label(parent, 100, 'This is a title')
 
 ]]
 Gui.title_label =
