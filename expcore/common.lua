@@ -398,14 +398,17 @@ end
 
 --[[-- Moves items to the position and stores them in the closest entity of the type given
 -- Differs from move_items by accepting a table of LuaItemStack and transferring them into the inventory - not copying
+-- Each source stack is reduced by the amount moved out of it, so anything still left in the source afterwards
+-- could not be placed (no free position or the chest could not be created) and was not duplicated
 @tparam table items items which are to be added to the chests, an array of LuaItemStack
 @tparam[opt=nauvis] LuaSurface surface the surface that the items will be moved to
 @tparam[opt={0, 0}] table position the position that the items will be moved to {x=100, y=100}
 @tparam[opt=32] number radius the radius in which the items are allowed to be placed
 @tparam[opt=steel-chest] string chest_type the chest type that the items should be moved into
 @treturn LuaEntity the last chest that had items inserted into it
+@treturn boolean true when every stack was moved completely, false when some items were left in the source
 
-@usage-- Copy all the items in a players inventory and place them in chests at {0, 0}
+@usage-- Move all the items in a players inventory into chests at {0, 0}
 move_items_stack(game.player.get_main_inventory())
 
 ]]
@@ -414,57 +417,72 @@ function Common.move_items_stack(items, surface, position, radius, chest_type)
 	surface = surface or game.surfaces[1]
 
 	if position and type(position) ~= 'table' then
-        return
+        return nil, false
     end
 
 	-- items may be a plain array of stacks or a LuaInventory (userdata)
 	if type(items) ~= 'table' and type(items) ~= 'userdata' then
-        return
+        return nil, false
     end
 
-	-- Finds all entities of the given type
+	-- Finds all chests of the given type; only neutral ones, as those are the ones this function creates,
+	-- so player-owned chests in the area are never filled
 	local p = position or {x=0, y=0}
 	local r = radius or 32
 	-- existing iron chests are reused as well, not just the target chest type
-	local entities = surface.find_entities_filtered{area={{p.x - r, p.y - r}, {p.x + r, p.y + r}}, name={chest_type, 'iron-chest'}} or {}
+	local entities = surface.find_entities_filtered{area={{p.x - r, p.y - r}, {p.x + r, p.y + r}}, name={chest_type, 'iron-chest'}, force='neutral'} or {}
 	local count = #entities
 	local current = 0
     local last_entity = nil
+
+    -- Removes the moved amount from the source stack, so the source only ever holds what was not moved
+    local function take(item, inserted)
+        if inserted >= item.count then
+            item.clear()
+        else
+            item.count = item.count - inserted
+        end
+    end
 
     -- ipairs does not work on LuaInventory
     for i = 1, #items do
         local item = items[i]
         if item and item.valid_for_read then
-            local inserted = false
-
-            -- Attempt to insert the items
+            -- Fill the existing chests, starting from the last one used so items spread across them;
+            -- insert can place only part of a stack, so keep going with the remainder
             for j = 1, count do
-                -- try each chest in turn starting from the last one used, so items spread across them
                 local entity = entities[((current + j - 1) % count) + 1]
-
-                if entity.get_inventory(defines.inventory.chest).can_insert(item) then
-                    last_entity = entity
-                    current = current + 1
-                    entity.insert(item)
-                    inserted = true
-                    break
+                if entity.valid then
+                    local inserted = entity.insert(item)
+                    if inserted > 0 then
+                        last_entity = entity
+                        current = current + 1
+                        take(item, inserted)
+                        if not item.valid_for_read then break end
+                    end
                 end
             end
 
-            -- If it was not inserted then a new entity is needed
-            if not inserted then
+            -- Whatever is left needs new chests
+            while item.valid_for_read do
                 local pos = surface.find_non_colliding_position(chest_type, p, r, 1, true)
-                last_entity = surface.create_entity{name=chest_type, position=pos, force='neutral'}
+                if not pos then return last_entity, false end
+                local entity = surface.create_entity{name=chest_type, position=pos, force='neutral'}
+                if not entity then return last_entity, false end
 
                 count = count + 1
-                entities[count] = last_entity
+                entities[count] = entity
+                last_entity = entity
 
-                last_entity.insert(item)
+                local inserted = entity.insert(item)
+                -- an empty new chest that takes nothing will never take this item, stop rather than loop
+                if inserted == 0 then return last_entity, false end
+                take(item, inserted)
             end
         end
     end
 
-    return last_entity
+    return last_entity, true
 end
 
 return Common
