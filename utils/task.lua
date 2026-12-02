@@ -145,13 +145,10 @@ function verify_token_map()
     token_map_checked = true
     local signature = Token.signature()
     if storage.token_signature ~= signature then
-        -- nil means a save from before signatures were stored: nothing to compare against, keep the work
-        if storage.token_signature ~= nil then
-            log('[ERROR] Async token map changed since the work was queued; dropping the queued tasks and timeouts instead of calling the wrong functions')
-            storage.task_queue = Queue.new()
-            storage.callbacks = PriorityQueue.new()
-            storage.total_task_weight = 0
-        end
+        log('[ERROR] Async token map changed since the work was queued; dropping the queued tasks and timeouts instead of calling the wrong functions')
+        storage.task_queue = Queue.new()
+        storage.callbacks = PriorityQueue.new()
+        storage.total_task_weight = 0
         storage.token_signature = signature
     end
 end
