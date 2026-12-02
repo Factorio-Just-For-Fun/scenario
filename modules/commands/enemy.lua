@@ -32,7 +32,14 @@ end}
         entity.destroy()
     end
 
-    -- autoplace_controls is per-surface map gen settings, so this only stops new bases on this surface
-    surface.map_gen_settings.autoplace_controls['enemy-base'].size = 'none'
+    -- autoplace_controls is per-surface map gen settings, so this only stops new bases on this surface;
+    -- map_gen_settings returns a copy, so modify it and assign it back. Surfaces without an enemy-base
+    -- control (e.g. Fulgora, Aquilo, space platforms) have nothing to disable.
+    local map_gen_settings = surface.map_gen_settings
+    local autoplace_controls = map_gen_settings.autoplace_controls
+    if autoplace_controls and autoplace_controls['enemy-base'] then
+        autoplace_controls['enemy-base'].size = 'none'
+        surface.map_gen_settings = map_gen_settings
+    end
     return Commands.success
 end)
