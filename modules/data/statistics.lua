@@ -148,7 +148,7 @@ if config.DamageDealt then
         local character = event.cause -- Check character is valid
         if not character or not character.valid or character.type ~= 'character' then return end
         local player = character.player -- Check player is valid
-        if not player.valid or not player.connected then return end
+        if not player or not player.valid or not player.connected then return end
         local entity = event.entity -- Check entity is valid
         -- skip friendly-fire and neutral entities
         if not entity.valid or entity.force == player.force or entity.force.name == 'neutral' then return end
