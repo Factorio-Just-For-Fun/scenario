@@ -395,9 +395,10 @@ end)
 
 ]]
 function Commands._prototype:add_param(name, optional, parse, ...)
-    local parse_args = {...}
+    -- table.pack records n, so nil args in the middle are passed through when unpacked
+    local parse_args = table.pack(...)
     if type(optional) ~= 'boolean' then
-        parse_args = {parse, ...}
+        parse_args = table.pack(parse, ...)
         parse = optional
         optional = false
     end
@@ -746,7 +747,7 @@ function Commands.run_command(command_event)
             end
         else
             -- input: string, player: LuaPlayer, reject: function, ... extra args
-            local success, value = pcall(parse_callback, raw_params[index], player, reject, table.unpack(param_data.parse_args))
+            local success, value = pcall(parse_callback, raw_params[index], player, reject, table.unpack(param_data.parse_args, 1, param_data.parse_args.n))
             if Commands.internal_error(success, command_data.name, value) then
                 return command_log(player, command_data, 'Internal Error: Param Parse Fail', params, raw_input, value)
             end
