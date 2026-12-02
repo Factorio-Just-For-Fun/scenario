@@ -240,11 +240,13 @@ local roles = Roles.get_player_roles(game.player)
 
 ]]
 function Roles.get_player_roles(player)
-    player = Game.get_player_from_any(player)
-    -- non players (rcon/server) act with the root role
-    if not player then return {Roles.config.roles[Roles.config.internal.root]} end
-    local roles = Roles.config.players[player.name] or {}
+    -- only nil means the server (rcon/console), which acts with the root role
+    if player == nil then return {Roles.config.roles[Roles.config.internal.root]} end
     local default = Roles.config.roles[Roles.config.internal.default]
+    player = Game.get_player_from_any(player)
+    -- anything else that does not resolve (bad name, stale reference) only gets the default role
+    if not player then return {default} end
+    local roles = Roles.config.players[player.name] or {}
     local rtn = {default}
     for _, role_name in ipairs(roles) do
         -- append only roles that still exist, a removed role would leave a hole that cuts off ipairs
