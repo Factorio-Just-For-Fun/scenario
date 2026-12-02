@@ -8,7 +8,7 @@ local Global = require 'utils.global' --- @dep utils.global
 require 'config.expcore.command_general_parse'
 
 -- per-player home/return points, persisted via the global table;
--- homes[player.name] = { [1]=home position, [2]=return position }
+-- homes[player.name] = { [1]=home point, [2]=return point }, each point {x=, y=, surface=surface index}
 -- (keyed by name, because player.index is reassigned by Factorio as players leave/join)
 local homes = {}
 Global.register(homes, function(tbl)
@@ -39,26 +39,37 @@ local function get_home(player, create)
     end
 end
 
---- Teleports a player to a position, falling back to the nearest non-colliding spot
+--- Resolves the surface a stored home/return point is on
+-- Points store the surface index (stable across surface renames). Points saved before the surface
+-- was recorded have none; those were set on nauvis, so they default to surface index 1.
+-- @tparam table position a stored point {x=, y=, surface=}
+-- @treturn LuaSurface|nil the surface, or nil if it no longer exists
+local function get_surface(position)
+    return game.get_surface(position.surface or 1)
+end
+
+--- Teleports a player to a stored point, falling back to the nearest non-colliding spot
 -- @tparam LuaPlayer player the player to teleport
--- @tparam table position the target position {x=, y=}
--- @treturn boolean true if the teleport happened, false if no valid spot was found
+-- @tparam table position the stored point {x=, y=, surface=}
+-- @treturn boolean true if the teleport happened, false if the surface is gone or no valid spot was found
 local function teleport(player, position)
-    local surface = player.surface
+    local surface = get_surface(position)
+    if not surface then return false end
     local pos = surface.find_non_colliding_position('character', position, 32, 1)
     if not pos then return false end
     if player.driving then player.driving = false end -- kicks a player out a vehicle if in one
-    player.teleport(pos, surface)
-    return true
+    return player.teleport(pos, surface)
 end
 
---- Floors a position to whole tiles so stored home/return points are tile coordinates
+--- Floors a position to whole tiles and records the surface, giving a storable home/return point
 -- @tparam table position the position to floor {x=, y=}
--- @treturn table the floored position {x=, y=}
-local function floor_pos(position)
+-- @tparam LuaSurface surface the surface the position is on
+-- @treturn table the stored point {x=, y=, surface=surface index}
+local function floor_pos(position, surface)
     return {
         x=math.floor(position.x),
-        y=math.floor(position.y)
+        y=math.floor(position.y),
+        surface=surface.index
     }
 end
 
@@ -72,8 +83,10 @@ Commands.new_command('home', {'expcom-home.description-home'}, 'Teleports you to
     if not home or not home[1] then
         return Commands.error{'expcom-home.no-home'}
     end
-    local rtn = floor_pos(player.position)
-    teleport(player, home[1])
+    local rtn = floor_pos(player.position, player.surface)
+    if not teleport(player, home[1]) then
+        return Commands.error{'expcom-tp.no-position-found'}
+    end
     home[2] = rtn
     Commands.print{'expcom-home.return-set', rtn.x, rtn.y}
 end)
@@ -84,7 +97,7 @@ end)
 Commands.new_command('home-set', {'expcom-home.description-home-set'}, 'Sets your home location to your current position')
 :register(function(player)
     local home = get_home(player, true)
-    local pos = floor_pos(player.position)
+    local pos = floor_pos(player.position, player.surface)
     home[1] = pos
     Commands.print{'expcom-home.home-set', pos.x, pos.y}
 end)
@@ -112,8 +125,10 @@ Commands.new_command('return', {'expcom-home.description-return'}, 'Teleports yo
     if not home or not home[2] then
         return Commands.error{'expcom-home.no-return'}
     end
-    local rtn = floor_pos(player.position)
-    teleport(player, home[2])
+    local rtn = floor_pos(player.position, player.surface)
+    if not teleport(player, home[2]) then
+        return Commands.error{'expcom-tp.no-position-found'}
+    end
     home[2] = rtn
     Commands.print{'expcom-home.return-set', rtn.x, rtn.y}
 end)
