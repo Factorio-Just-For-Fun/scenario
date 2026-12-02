@@ -83,7 +83,7 @@ Commands.new_command('home', {'expcom-home.description-home'}, 'Teleports you to
     if not home or not home[1] then
         return Commands.error{'expcom-home.no-home'}
     end
-    local rtn = floor_pos(player.position, player.surface)
+    local rtn = floor_pos(player.physical_position, player.physical_surface)
     if not teleport(player, home[1]) then
         return Commands.error{'expcom-tp.no-position-found'}
     end
@@ -97,7 +97,7 @@ end)
 Commands.new_command('home-set', {'expcom-home.description-home-set'}, 'Sets your home location to your current position')
 :register(function(player)
     local home = get_home(player, true)
-    local pos = floor_pos(player.position, player.surface)
+    local pos = floor_pos(player.physical_position, player.physical_surface)
     home[1] = pos
     Commands.print{'expcom-home.home-set', pos.x, pos.y}
 end)
@@ -125,7 +125,7 @@ Commands.new_command('return', {'expcom-home.description-return'}, 'Teleports yo
     if not home or not home[2] then
         return Commands.error{'expcom-home.no-return'}
     end
-    local rtn = floor_pos(player.position, player.surface)
+    local rtn = floor_pos(player.physical_position, player.physical_surface)
     if not teleport(player, home[2]) then
         return Commands.error{'expcom-tp.no-position-found'}
     end

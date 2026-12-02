@@ -19,8 +19,8 @@ Commands.new_command('repair', {'expcom-repair.description'}, 'Repairs entities 
     local revive_count = 0
     local heal_count = 0
     local range2 = range^2 -- squared radius, for the circular distance check below
-    local surface = player.surface
-    local center = player.position
+    local surface = player.physical_surface
+    local center = player.physical_position
     -- square bounding box for find_entities_filtered; each entity is then checked against the true circular range
     local area = {{x=center.x-range, y=center.y-range}, {x=center.x+range, y=center.y+range}}
     if config.allow_ghost_revive then

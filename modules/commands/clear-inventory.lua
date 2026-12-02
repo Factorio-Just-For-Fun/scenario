@@ -21,6 +21,6 @@ Commands.new_command('clear-inventory', {'expcom-clr-inv.description'}, 'Moves t
     return Commands.error('clear-inventory: could not get the players inventory')
   end
   -- transfers the stack contents into nearby chests (a move, not a copy/drop)
-  move_items_stack(inv, player.surface, player.position)
+  move_items_stack(inv, player.physical_surface, player.physical_position)
   inv.clear()
 end)

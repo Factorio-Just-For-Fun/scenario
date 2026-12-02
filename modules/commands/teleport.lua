@@ -11,16 +11,17 @@ require 'config.expcore.command_general_parse'
 -- @tparam LuaPlayer to_player the player to move to (their position and surface are the target)
 -- @treturn boolean true when the player (or their vehicle) was teleported, false otherwise
 local function teleport(from_player, to_player)
-    local surface = to_player.surface
+    -- physical_*: a player in remote view reports the viewed surface/position/vehicle otherwise
+    local surface = to_player.physical_surface
     -- snap the target position to somewhere a character can actually stand (radius 32, one attempt)
-    local position = surface.find_non_colliding_position('character', to_player.position, 32, 1)
+    local position = surface.find_non_colliding_position('character', to_player.physical_position, 32, 1)
 
     -- return false if no new position
     if not position then
         return false
     end
 
-    local entity = from_player.vehicle
+    local entity = from_player.physical_vehicle
     if entity then
         -- only players, cars and spidertrons can be teleported cross-surface; other vehicles
         -- (trains, etc.) can only be teleported on their own surface
