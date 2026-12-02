@@ -771,7 +771,8 @@ function Commands.run_command(command_event)
     -- player: LuaPlayer, ... command params, raw: string
     -- the raw input is always passed as the final param
     params[command_data.max_param_count+1] = raw_input
-    local success, rtn = pcall(command_data.callback, player, table.unpack(params))
+    -- explicit count: an optional param left nil would make #params stop early and drop later params and raw
+    local success, rtn = pcall(command_data.callback, player, table.unpack(params, 1, command_data.max_param_count+1))
     if Commands.internal_error(success, command_data.name, rtn) then
         return command_log(player, command_data, 'Internal Error: Command Callback Fail', raw_params, command_event.parameter, rtn)
     end
