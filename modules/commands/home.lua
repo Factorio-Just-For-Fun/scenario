@@ -8,10 +8,23 @@ local Global = require 'utils.global' --- @dep utils.global
 require 'config.expcore.command_general_parse'
 
 -- per-player home/return points, persisted via the global table;
--- homes[player.index] = { [1]=home position, [2]=return position }
+-- homes[player.name] = { [1]=home position, [2]=return position }
+-- (keyed by name, because player.index is reassigned by Factorio as players leave/join)
 local homes = {}
 Global.register(homes, function(tbl)
     homes = tbl
+    -- migrate legacy entries keyed by player.index to the stable name key; entries whose
+    -- player can't be resolved (left since) are dropped
+    for index, home in pairs(tbl) do
+        local n = tonumber(index)
+        if n then
+            local player = game.players[n]
+            if player then
+                tbl[player.name] = home
+            end
+            tbl[index] = nil
+        end
+    end
 end)
 
 --- Teleports a player to a position, falling back to the nearest non-colliding spot
@@ -43,7 +56,7 @@ end
 -- nb: your current position is recorded first, so it becomes the /return point
 Commands.new_command('home', {'expcom-home.description-home'}, 'Teleports you to your home location')
 :register(function(player)
-    local home = homes[player.index]
+    local home = homes[player.name]
     if not home or not home[1] then
         return Commands.error{'expcom-home.no-home'}
     end
@@ -58,10 +71,10 @@ end)
 -- nb: no admin_only flag; requires the command/home-set role permission
 Commands.new_command('home-set', {'expcom-home.description-home-set'}, 'Sets your home location to your current position')
 :register(function(player)
-    local home = homes[player.index]
+    local home = homes[player.name]
     if not home then
         home = {}
-        homes[player.index] = home
+        homes[player.name] = home
     end
     local pos = floor_pos(player.position)
     home[1] = pos
@@ -73,7 +86,7 @@ end)
 -- nb: no admin_only flag; requires the command/home-get role permission
 Commands.new_command('home-get', {'expcom-home.description-home-get'}, 'Returns your current home location')
 :register(function(player)
-    local home = homes[player.index]
+    local home = homes[player.name]
     if not home or not home[1] then
         return Commands.error{'expcom-home.no-home'}
     end
@@ -87,7 +100,7 @@ end)
 -- nb: your current position is recorded first, so it becomes the new /return point
 Commands.new_command('return', {'expcom-home.description-return'}, 'Teleports you to previous location')
 :register(function(player)
-    local home = homes[player.index]
+    local home = homes[player.name]
     if not home or not home[2] then
         return Commands.error{'expcom-home.no-return'}
     end
