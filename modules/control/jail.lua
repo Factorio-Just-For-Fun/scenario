@@ -26,7 +26,6 @@ local has_role = Roles.player_has_role
 local get_roles = Roles.get_player_roles
 
 local Jail = {
-    old_roles = {}, -- note: currently unused (role restore goes through Roles' defer_role_changes, not this)
     events = {
         --- When a player is assigned to jail
         -- @event on_player_jailed

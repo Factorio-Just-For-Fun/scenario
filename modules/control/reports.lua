@@ -215,9 +215,13 @@ function Reports.remove_all(player, removed_by_name)
     if not reports then
         return false
     end
-    -- Note: `reports` is a hash (reporter -> reason), so `#reports` is 0 here and the
-    -- batch_count passed to each event is wrong; the real report count is what belongs there.
-    local ctn, total = 0, #reports
+    -- `reports` is a hash (reporter -> reason), so count the entries explicitly for the total
+    local total = 0
+    for _ in pairs(reports) do
+        total = total + 1
+    end
+
+    local ctn = 0
     for reported_by_name, _ in pairs(reports) do
         ctn = ctn + 1
         report_removed_event(player, reported_by_name, removed_by_name, ctn, total)

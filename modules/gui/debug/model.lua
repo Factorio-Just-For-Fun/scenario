@@ -34,23 +34,28 @@ local function get_name_safe(obj)
     end
 end
 
---[[-- Read the Lua object's type from its help() text (e.g. "LuaPlayer"); returns nil when help() is unavailable
+--[[-- Read the Lua object's type from its help() text (e.g. "LuaPlayer"); returns nil when the
+-- object has no callable help() method (plain tables and objects without help)
 @tparam any obj the object to read
-@treturn string the type name, or nil when the 'help' read fails
--- Note: if obj has no 'help' property at all, r() is a nil call and this errors (only reachable for valid=true objects)
+@treturn string|nil the type name, or nil when this is not a help()-bearing LuaObject
 ]]
 local function get_lua_object_type_safe(obj)
     local s, r = pcall(get, obj, 'help')
-
-    if not s then
+    if not s or type(r) ~= 'function' then
         return
     end
 
-    return r():match('Lua%a+')
+    local s2, help = pcall(r)
+    if not s2 or type(help) ~= 'string' then
+        return
+    end
+
+    return help:match('Lua%a+')
 end
 
---[[-- Classify one value for the dump: scalars pass through, Lua objects become a short readable form
--- like {LuaPlayer, name='x', index=1}; anything without valid=true (incl. plain tables) becomes '{Invalid LuaObject}'
+--[[-- Classify one value for the dump: scalars pass through; Lua objects become a short readable
+-- form like {LuaPlayer, name='x', index=1}; plain tables (incl. data tables carrying a `valid`
+-- field) are returned unchanged so inspect renders them normally
 @tparam any item the value to classify
 @treturn any the value itself, or a pre-rendered string
 ]]
@@ -59,19 +64,16 @@ local function inspect_process(item)
         return item
     end
 
+    -- valid == false marks a stale/invalid LuaObject reference (a plain table reads nil here)
     local suc, valid = pcall(get, item, 'valid')
-    if not suc then
-        -- no 'valid' property (a plain table or an unknown object)
-        return get_lua_object_type_safe(item) or '{NoHelp LuaObject}'
-    end
-
-    if not valid then
+    if suc and valid == false then
         return '{Invalid LuaObject}'
     end
 
+    -- Only real LuaObjects expose a callable help(); plain tables have none
     local obj_type = get_lua_object_type_safe(item)
     if not obj_type then
-        return '{NoHelp LuaObject}'
+        return item
     end
 
     if obj_type == 'LuaPlayer' then

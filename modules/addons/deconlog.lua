@@ -39,12 +39,6 @@ end)
 if config.decon_area then
 	-- on_player_deconstructed_area: a player deconstructed an area with the deconstruction planner
 	Event.add(defines.events.on_player_deconstructed_area, function(e)
-		-- Intended to skip an "alt" deconstruction; note this event does not carry an
-		-- `alt` field, so `e.alt` is always nil and this guard never actually triggers
-		if e.alt then
-			return
-		end
-
 		local player = game.get_player(e.player_index)
 
 		-- Trusted staff (Administrator/Moderator/Veteran) have the deconlog-bypass flag

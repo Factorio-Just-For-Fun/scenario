@@ -70,7 +70,13 @@ local function event_callback(event)
     end
 
     insert(last_events[name], 1, event)
-    last_events[name][events_to_keep + 1] = nil
+    -- drop everything beyond the cap (entries are prepended, so the oldest sit at the high
+    -- indices; scan the whole table so legacy holes can't leak through `#`)
+    for i, _ in pairs(last_events[name]) do
+        if type(i) == 'number' and i > events_to_keep then
+            last_events[name][i] = nil
+        end
+    end
     event.name = nil
 
     local str = format('%s (id = %s): %s', name, id, Model.dump(event))

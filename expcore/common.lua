@@ -141,7 +141,8 @@ function Common.auto_complete(options, input, use_key, rtn_key)
     input = input:lower()
     for key, value in pairs(options) do
         local check = use_key and key or value
-        if Common.string_contains(string.lower(check), input) then
+        -- non-string entries (numbers, tables, ...) can't match text input
+        if type(check) == 'string' and Common.string_contains(string.lower(check), input) then
             return rtn_key and key or value
         end
     end

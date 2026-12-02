@@ -96,10 +96,8 @@ function Public.add(event_name, handler)
         event_handlers[event_name] = {handler}
         script_on_event(event_name, on_event)
     else
+        -- the script handler is already subscribed from the first registration
         table.insert(handlers, handler)
-        if #handlers == 1 then
-            script_on_event(event_name, on_event)
-        end
     end
 end
 
@@ -112,10 +110,8 @@ function Public.on_init(handler)
         event_handlers[init_event_name] = {handler}
         script.on_init(on_init)
     else
+        -- the script handler is already subscribed from the first registration
         table.insert(handlers, handler)
-        if #handlers == 1 then
-            script.on_init(on_init)
-        end
     end
 end
 
@@ -128,10 +124,8 @@ function Public.on_load(handler)
         event_handlers[load_event_name] = {handler}
         script.on_load(on_load)
     else
+        -- the script handler is already subscribed from the first registration
         table.insert(handlers, handler)
-        if #handlers == 1 then
-            script.on_load(on_load)
-        end
     end
 end
 
@@ -145,10 +139,8 @@ function Public.on_nth_tick(tick, handler)
         on_nth_tick_event_handlers[tick] = {handler}
         script_on_nth_tick(tick, on_nth_tick_event)
     else
+        -- the script handler is already subscribed from the first registration
         table.insert(handlers, handler)
-        if #handlers == 1 then
-            script_on_nth_tick(tick, on_nth_tick_event)
-        end
     end
 end
 

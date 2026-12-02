@@ -370,8 +370,9 @@ function Roles.unassign_player(player, roles, by_player_name, skip_checks, silen
         if role_object then table.insert(role_objects, role_object) end
     end
 
-    -- If the player has a role that needs to defer the role changes, save the roles that need to be unassigned later into a table
-    local defer_changes = Roles.player_has_flag(player, "defer_role_changes")
+    -- If the player has a role that needs to defer the role changes, save the roles that need to be unassigned later into a table.
+    -- Deferring is keyed on the player name, so it only applies to online players (offline players apply the change immediately).
+    local defer_changes = valid_player ~= nil and Roles.player_has_flag(player, "defer_role_changes")
     if defer_changes then
         local assign_later = Roles.config.deferred_roles[valid_player.name] or {}
         for _, role in ipairs(role_objects) do
@@ -403,7 +404,8 @@ function Roles.unassign_player(player, roles, by_player_name, skip_checks, silen
 
     -- If there are deferred role changes, apply them now
     if defer_changes and not Roles.player_has_flag(valid_player, "defer_role_changes") then
-        local assign_later = Roles.config.deferred_roles[player.name] or {}
+        -- same key as the queue above (online players only, so valid_player is set here)
+        local assign_later = Roles.config.deferred_roles[valid_player.name] or {}
         -- group the applied changes by actor so each gets a single message and log entry
         local assigns, unassigns = {}, {}
         for role_name, details in pairs(assign_later) do

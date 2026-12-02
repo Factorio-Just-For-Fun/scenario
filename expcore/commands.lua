@@ -732,31 +732,34 @@ function Commands.run_command(command_event)
             return Commands.error{'expcore-commands.invalid-param', param_name, error_message}
         end
 
-        -- input: string, player: LuaPlayer, reject: function, ... extra args
-        local success, param_parsed = pcall(parse_callback, raw_params[index], player, reject, table.unpack(param_data.parse_args))
-        if Commands.internal_error(success, command_data.name, param_parsed) then
-            return command_log(player, command_data, 'Internal Error: Param Parse Fail', params, raw_input, param_parsed)
-        end
-
+        local param_parsed
         if param_data.optional == true and raw_params[index] == nil then
-            -- If the param is optional and nil then it is set to default
-            -- default takes precedence over anything the parser returned for the missing input
+            -- No input for an optional param: apply the default directly, without running the
+            -- parser (a parser that rejects nil input would error before the default applied)
             param_parsed = param_data.default
             if type(param_parsed) == 'function' then
-                success, param_parsed = pcall(param_parsed, player)
-                if Commands.internal_error(success, command_data.name, param_parsed) then
-                    return command_log(player, command_data, 'Internal Error: Default Value Fail', params, raw_input, param_parsed)
+                local success, value = pcall(param_parsed, player)
+                if Commands.internal_error(success, command_data.name, value) then
+                    return command_log(player, command_data, 'Internal Error: Default Value Fail', params, raw_input, value)
                 end
+                param_parsed = value
             end
-
-        elseif param_parsed == nil or param_parsed == Commands.defines.error or param_parsed == reject then
-            -- No value was returned or error was returned, if nil then give generic error
-            if param_parsed ~= Commands.defines.error then
-                command_log(player, command_data, 'Invalid Param Given', raw_params, raw_input, param_name)
-                Commands.error{'expcore-commands.command-error-param-format', param_name, 'please make sure it is the correct type'}
+        else
+            -- input: string, player: LuaPlayer, reject: function, ... extra args
+            local success, value = pcall(parse_callback, raw_params[index], player, reject, table.unpack(param_data.parse_args))
+            if Commands.internal_error(success, command_data.name, value) then
+                return command_log(player, command_data, 'Internal Error: Param Parse Fail', params, raw_input, value)
             end
-            return
+            param_parsed = value
 
+            if param_parsed == nil or param_parsed == Commands.defines.error or param_parsed == reject then
+                -- No value was returned or error was returned, if nil then give generic error
+                if param_parsed ~= Commands.defines.error then
+                    command_log(player, command_data, 'Invalid Param Given', raw_params, raw_input, param_name)
+                    Commands.error{'expcore-commands.command-error-param-format', param_name, 'please make sure it is the correct type'}
+                end
+                return
+            end
         end
 
         -- Add the param to the table to be passed to the command callback

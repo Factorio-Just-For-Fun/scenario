@@ -13,7 +13,6 @@ local Task = {}
 
 -- Persistent async state, all kept in Factorio's storage table so it survives a reload:
 storage.callbacks = storage.callbacks or PriorityQueue.new() -- min-heap of pending timeouts, earliest due time at the root
-storage.next_async_callback_time = -1                         -- initialised once; not read elsewhere in this repo
 storage.task_queue = storage.task_queue or Queue.new()         -- FIFO queue of split-up tasks to run
 storage.total_task_weight = 0                                  -- sum of weights currently queued; drives the task-per-tick budget
 storage.task_queue_speed = 1                                   -- multiplier applied to the task-per-tick budget

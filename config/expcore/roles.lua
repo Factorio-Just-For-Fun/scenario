@@ -13,12 +13,6 @@ end)
 Roles.define_flag_trigger('is_spectator',function(player,state)
     player.spectator = state
 end)
--- no role currently sets the 'is_jail' flag (Jail uses defer_role_changes instead)
-Roles.define_flag_trigger('is_jail',function(player,state)
-    if player.character then
-        player.character.active = not state
-    end
-end)
 
 --- Admin Roles
 -- 'Default' is Factorio's built-in group: the second argument (true) selects the native

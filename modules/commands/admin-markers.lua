@@ -66,7 +66,11 @@ local function maintain_tag(event)
     if not markers[tag.force.name..tag.tag_number] then return end
     local player = game.get_player(event.player_index)
     if player.admin then
-        -- Player is admin, tell them it was an admin marker
+        -- Player is admin: modifying is allowed as-is; on removal, clear the protection so the
+        -- entry doesn't linger and protect a future tag that reuses the same number
+        if event.name == defines.events.on_chart_tag_removed then
+            markers[tag.force.name..tag.tag_number] = nil
+        end
         Commands.print({'expcom-admin-marker.edit'}, nil, player)
     elseif event.name == defines.events.on_chart_tag_modified then
         -- Tag was modified, revert the changes
