@@ -95,6 +95,8 @@ About our versioning and branch structure:
 
 Upstream (Explosive Gaming) release history — the FJFF fork builds on top of these:
 
+The fork's code records its lineage as upstream scenario 6.2.0, ExpGaming API (expcore) 2.0.0, and a RedMew-based Lua core from 2019-02-24 (`76871ee`).
+
 | Release* | Release Name | Factorio Version** |
 |---|---|---|
 | [6.4][s6.4] | Farewell Factorio 1.1 | [1.1.110][f1.1.110] |
