@@ -6,11 +6,6 @@ local Event = require 'utils.event_core' --- @dep utils.event_core
 -- registering file and <n> counts the registrations made from that file. Adding, removing or
 -- reordering modules (e.g. in config/_file_loader.lua) therefore no longer hands a module another
 -- module's data on an existing save; only reordering the Global.register calls inside one file does.
---
--- Saves made before this scheme stored the tables positionally in storage.tokens[<slot>], in
--- registration order. Those are read by position on load (which assumes the module set has not
--- changed since that save, as the old scheme already required) and moved to the named store on the
--- first tick.
 local Global = {}
 
 -- Maps key -> key for the debug global view (keys already read as "file#n")
@@ -18,7 +13,7 @@ local names = {}
 Global.names = names
 
 -- Fresh game: the tables registered at control time are the stored ones. On a loaded save this
--- whole table is replaced by the save's copy (or is nil for a save from before named globals).
+-- whole table is replaced by the save's copy.
 storage.globals = {}
 
 -- Registration order: { key = string, tbl = control-time table, loaded = table handed to the callback on load }
@@ -40,8 +35,8 @@ local function add_entry(tbl, level)
         error('can only be called during the control stage', level)
     end
     local key = make_key(level + 1)
-    local entry = { key = key, tbl = tbl, index = #registered + 1 }
-    registered[entry.index] = entry
+    local entry = { key = key, tbl = tbl }
+    registered[#registered+1] = entry
     storage.globals[key] = tbl
     names[key] = key
     return entry
@@ -51,15 +46,7 @@ end
 -- A registration the save does not know yet (a module added since) keeps its fresh control-time table,
 -- which the first-tick migration then puts into storage.
 local function loaded_table(entry)
-    local globals = storage.globals
-    local tbl
-    if globals then
-        tbl = globals[entry.key]
-    else
-        local tokens = storage.tokens -- legacy positional store
-        tbl = tokens and tokens[entry.index]
-    end
-    entry.loaded = tbl or entry.tbl
+    entry.loaded = storage.globals[entry.key] or entry.tbl
     return entry.loaded
 end
 
@@ -93,31 +80,23 @@ end
 
 --- Get a registered table by its key ("file#n"), used by the debug global view
 function Global.get(key)
-    return storage.globals and storage.globals[key]
+    return storage.globals[key]
 end
 
--- First tick after a load: put every table that is not yet in the named store there (legacy saves and
--- registrations added since the save), then drop the legacy positional store. The tables moved are the
--- same objects the modules were re-bound to, so nothing written before this runs is lost. The decision
--- to write depends only on storage, so a client that joins later (whose save already has every key)
--- writes nothing.
+-- First tick after a load: put every table that is not yet in the named store there (registrations
+-- added by a code update since the save was made). The tables moved are the same objects the modules
+-- were re-bound to, so nothing written before this runs is lost. The decision to write depends only on
+-- storage, so a client that joins later (whose save already has every key) writes nothing.
 local migrated = false
 Event.on_init(function() migrated = true end)
 Event.add(defines.events.on_tick, function()
     if migrated then return end
     migrated = true
     local globals = storage.globals
-    if not globals then
-        globals = {}
-        storage.globals = globals
-    end
     for _, entry in ipairs(registered) do
         if globals[entry.key] == nil then
             globals[entry.key] = entry.loaded or entry.tbl
         end
-    end
-    if storage.tokens ~= nil then
-        storage.tokens = nil
     end
 end)
 
