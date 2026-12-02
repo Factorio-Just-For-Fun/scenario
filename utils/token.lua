@@ -6,7 +6,7 @@ local tokens = {}
 -- Next token id to hand out; in-memory, restarts at 0 each run
 local counter = 0
 
--- The registration site in load order, used to build a signature that detects
+-- The registration site (source:call line) in load order, used to build a signature that detects
 -- when the token sequence changed between runs (see Token.signature)
 local sites = {}
 
@@ -25,8 +25,13 @@ function Token.register(var)
 
     tokens[counter] = var
 
+    -- Level 2 is the code that called Token.register (Async.register is the same function, so
+    -- there's no wrapper frame). Use the call-site line (currentline), not linedefined: linedefined
+    -- is the enclosing function's start line, which is 0 for every top-level registration in a file,
+    -- so swapping two registrations wouldn't change the signature. Trade-off: any line shift in a
+    -- registering file now also counts as a change, so queued tasks are dropped on that restart.
     local info = debug.getinfo(2, 'Sl')
-    sites[counter] = (info.source or '?')..':'..tostring(info.linedefined)
+    sites[counter] = (info.source or '?')..':'..tostring(info.currentline)
 
     return counter
 end
