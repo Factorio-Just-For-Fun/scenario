@@ -783,10 +783,15 @@ function Commands.run_command(command_event)
     end
 
     -- Give output to the player
-    -- the functions themselves also match, in case a callback returned them without calling
+    -- Commands.error / Commands.success returned without being called still count: an uncalled
+    -- Commands.error means the callback already reported its error, while an uncalled
+    -- Commands.success has not printed anything yet, so it is called here (defines.success means
+    -- the callback already called it)
     if rtn == Commands.defines.error or rtn == Commands.error then
         return command_log(player, command_data, 'Custom Error', raw_params, raw_input)
-    elseif rtn ~= Commands.defines.success and rtn ~= Commands.success then
+    elseif rtn == Commands.success then
+        Commands.success()
+    elseif rtn ~= Commands.defines.success then
         Commands.success(rtn)
     end
     command_log(player, command_data, 'Success', raw_params, raw_input)
