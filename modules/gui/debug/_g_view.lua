@@ -50,17 +50,19 @@ local ignore = {
 }
 
 -- Browsing the Lua global environment.
--- Thin browse_view variant: one entry per non-core _G global; values are captured at list
--- build time (not lazy, unlike global_view) and no expression is pre-filled
+-- Thin browse_view variant: one entry per non-core _G global; values are read from _G by key
+-- at click time and no expression is pre-filled
 return browse_view('_G', function()
     local entries = {}
-    for key, value in pairs(_G) do
-        if not ignore[key] then
+    for key in pairs(_G) do
+        if not ignore[key] and type(key) == 'string' then
             entries[#entries+1] = {
-                name = tostring(key),
-                value = value
+                name = key,
+                key = key
             }
         end
     end
     return entries
+end, function(key)
+    return _G[key]
 end)

@@ -5,17 +5,19 @@ local ignore = {tokens = true, data_store = true, datastores = true}
 
 -- Browsing the scenario's storage table.
 -- Thin browse_view variant: one entry per storage key; values are read lazily at click time
--- (function) and the expression storage['key'] is pre-filled in the input box
+-- (by key) and the expression storage['key'] is pre-filled in the input box
 return browse_view('global', function()
     local entries = {}
     for key in pairs(storage) do
         if not ignore[key] then
             entries[#entries+1] = {
                 name = tostring(key),
-                value = function() return storage[key] end,
+                key = key,
                 expression = "storage['"..key.."']"
             }
         end
     end
     return entries
+end, function(key)
+    return storage[key]
 end)

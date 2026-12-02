@@ -36,6 +36,40 @@ local text_box_name = Gui.uid_name()
 
 Public.name = 'package'
 
+-- Gui.set_data persists in storage, so labels only store serializable paths
+-- ({module_name, key, key, ...}) which are resolved from package.loaded on click;
+-- storing the modules or their values would put functions in storage and break saving
+local serializable_key = {string = true, number = true, boolean = true}
+
+-- Walk a path from package.loaded, returns nil if any step is no longer a table
+local function resolve_path(path)
+    local value = loaded[path[1]]
+    for i = 2, #path do
+        if type(value) ~= 'table' then
+            return nil
+        end
+        value = value[path[i]]
+    end
+    return value
+end
+
+-- List the keys of tbl as clickable variable labels, each holding its path from package.loaded
+local function add_variable_labels(top_panel, tbl, parent_path)
+    for k in pairs(tbl) do
+        local label =
+            top_panel.add({type = 'flow'}).add {type = 'label', name = variable_label_name, caption = tostring(k)}
+        -- keys that are tables/functions cannot be stored; their labels are shown but not clickable
+        if serializable_key[type(k)] then
+            local path = {}
+            for i = 1, #parent_path do
+                path[i] = parent_path[i]
+            end
+            path[#path + 1] = k
+            Gui.set_data(label, path)
+        end
+    end
+end
+
 -- Tree: main flow → [ left scroll pane of module-name labels,
 --   right column → [ 'breadcrumbs' label, 'top' scroll pane of variable labels, read-only dump text-box ] ]
 -- Selecting a module lists its keys in the top panel; selecting a key lists its sub-keys (tables)
@@ -47,12 +81,12 @@ function Public.show(container)
     local left_panel_style = left_panel.style
     left_panel_style.width = 300
 
-    -- One label per loaded module (all share file_label_name, the module is attached as data)
-    for name, file in pairs(loaded) do
+    -- One label per loaded module (all share file_label_name, the module name is attached as data)
+    for name in pairs(loaded) do
         if not ignore[name] then
             local file_label =
                 left_panel.add({type = 'flow'}).add {type = 'label', name = file_label_name, caption = name}
-            Gui.set_data(file_label, file)
+            Gui.set_data(file_label, name)
         end
     end
 
@@ -95,7 +129,8 @@ Gui.on_click(
     file_label_name,
     function(event)
         local element = event.element
-        local file = Gui.get_data(element)
+        local file_name = Gui.get_data(element)
+        local file = loaded[file_name]
 
         -- climb label → wrapper flow → left panel, which holds the shared view data
         local left_panel = element.parent.parent
@@ -120,11 +155,7 @@ Gui.on_click(
 
         if file_type == 'table' then
             -- list the module's keys as clickable variable labels
-            for k, v in pairs(file) do
-                local label =
-                    top_panel.add({type = 'flow'}).add {type = 'label', name = variable_label_name, caption = k}
-                Gui.set_data(label, v)
-            end
+            add_variable_labels(top_panel, file, {file_name})
         elseif file_type == 'function' then
             text_box.text = dump_function(file)
         else
@@ -138,7 +169,11 @@ Gui.on_click(
     variable_label_name,
     function(event)
         local element = event.element
-        local variable = Gui.get_data(element)
+        local path = Gui.get_data(element)
+        if not path then
+            return
+        end
+        local variable = resolve_path(path)
 
         -- climb label → wrapper flow → top panel, which holds the shared view data
         local top_panel = element.parent.parent
@@ -150,11 +185,7 @@ Gui.on_click(
         if variable_type == 'table' then
             -- drill down: replace the variable list with this table's keys
             Gui.clear(top_panel)
-            for k, v in pairs(variable) do
-                local label =
-                    top_panel.add({type = 'flow'}).add {type = 'label', name = variable_label_name, caption = k}
-                Gui.set_data(label, v)
-            end
+            add_variable_labels(top_panel, variable, path)
             return
         end
 

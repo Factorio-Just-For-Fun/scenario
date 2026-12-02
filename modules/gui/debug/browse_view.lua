@@ -11,10 +11,12 @@ local dump_text = Model.dump_text
 -- instance gets its own names via Gui.uid_name()
 -- @tparam string tab_name the caption shown in the debug menu
 -- @tparam function list_fn called when the tab is shown; returns an array of
---   entries `{name = string, value = any|function, expression = string?}` -
---   `value` may be a function that returns the current value at click time
+--   entries `{name = string, key = string|number, expression = string?}`
+-- @tparam function resolve called with an entry's key at click time; returns the value to dump
 -- @treturn table a debug page (see modules.gui.debug.main_view): {name, show}
-local function browse_view(tab_name, list_fn)
+-- Gui.set_data persists in storage, so entries must only hold serializable keys, never the
+-- values themselves (functions or tables holding functions would make saving fail)
+local function browse_view(tab_name, list_fn, resolve)
     local Public = {}
     Public.name = tab_name
 
@@ -38,8 +40,8 @@ local function browse_view(tab_name, list_fn)
         for _, entry in ipairs(list_fn()) do
             local header =
                 left_panel.add({type = 'flow'}).add {type = 'label', name = header_name, caption = entry.name}
-            -- Attach the entry to its label so the click handler can find it (see Gui.set_data)
-            Gui.set_data(header, entry)
+            -- Attach the entry's key to its label so the click handler can resolve it (see Gui.set_data)
+            Gui.set_data(header, {key = entry.key, expression = entry.expression})
         end
 
         local right_flow = main_flow.add {type = 'flow', direction = 'vertical'}
@@ -107,8 +109,8 @@ local function browse_view(tab_name, list_fn)
             end
             input_text_box.style.font_color = Color.black
 
-            -- call the value if it is a function, so lazy values are read at click time
-            local value = type(entry.value) == 'function' and entry.value() or entry.value
+            -- resolve the key at click time, so the current value is shown
+            local value = resolve(entry.key)
             local content = dump(value) or 'nil'
             right_panel.text = content
         end

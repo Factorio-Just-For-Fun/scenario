@@ -10,9 +10,11 @@ return browse_view('Global', function()
     for token_id, token_name in pairs(Global.names) do
         entries[#entries+1] = {
             name = token_name,
-            value = function() return Token.get_global(token_id) end,
+            key = token_id,
             expression = 'storage.tokens['..token_id..']'
         }
     end
     return entries
+end, function(token_id)
+    return Token.get_global(token_id)
 end)
