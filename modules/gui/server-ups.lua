@@ -36,10 +36,13 @@ Gui.element{
 ]]
 UsesServerUps:on_load(function(player_name, visible)
     local player = game.players[player_name]
+    if not player then return end
     local label = player.gui.screen[server_ups.name]
+    if not label then return end
     -- External.valid() is false when storage.ext is nil, so the short-circuit also protects the storage.ext.var read below
     if not External.valid() or not storage.ext.var.server_ups then visible = false end
-    label.visible = visible
+    -- visible is nil when the player has never saved this setting
+    label.visible = visible == true
 end)
 
 -- Toggles if the server ups is visible
@@ -49,7 +52,8 @@ Commands.new_command('server-ups', 'Toggle the server UPS display')
 :register(function(player)
     local label = player.gui.screen[server_ups.name]
     -- Without an external UPS source there is nothing to show, so force it hidden
-    if not External.valid() then
+    -- Same check as on_load, so a missing server_ups value does not show a stale caption
+    if not External.valid() or not storage.ext.var.server_ups then
         label.visible = false
         return Commands.error{'expcom-server-ups.no-ext'}
     end
