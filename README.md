@@ -79,8 +79,8 @@ All Lua code is checked with [luacheck](https://luacheck.readthedocs.io/). The c
 
 To install luacheck locally:
 
-* **Ubuntu/Debian**: `sudo apt-get install -y git lua5.3 liblua5.3-dev lua-filesystem luarocks && sudo luarocks install luacheck`
-* **macOS**: `brew install luacheck`
+* **Ubuntu/Debian**: `sudo apt-get install -y git lua5.3 liblua5.3-dev lua-filesystem luarocks && sudo luarocks install luacheck 1.2.0-1` (the version CI pins)
+* **macOS**: `brew install luarocks && luarocks install luacheck 1.2.0-1`
 
 About our versioning and branch structure:
 

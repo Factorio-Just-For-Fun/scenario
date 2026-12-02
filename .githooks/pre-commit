@@ -28,8 +28,8 @@ if ! command -v luacheck >/dev/null 2>&1; then
     {
         echo "pre-commit: luacheck was not found on PATH, so the Lua files could not be linted."
         echo "Install it, for example:"
-        echo "  Ubuntu/Debian: sudo apt-get install -y lua5.3 liblua5.3-dev lua-filesystem luarocks && sudo luarocks install luacheck"
-        echo "  macOS:         brew install luacheck"
+        echo "  Ubuntu/Debian: sudo apt-get install -y lua5.3 liblua5.3-dev lua-filesystem luarocks && sudo luarocks install luacheck 1.2.0-1"
+        echo "  macOS:         brew install luarocks && luarocks install luacheck 1.2.0-1"
         echo "Or bypass this check once with: SKIP_LINT=1 git commit ..."
     } >&2
     exit 1
