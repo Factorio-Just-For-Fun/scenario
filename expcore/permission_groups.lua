@@ -45,7 +45,6 @@ local remove_from_permission_group =
 Async.register(function(permission_group, player)
     permission_group.remove_player(player)
 end)
-Permissions_Groups.async_token_remove_from_permission_group = remove_from_permission_group
 
 --- Getters.
 -- Functions that get permission groups
@@ -81,23 +80,6 @@ local admin_group = Groups.get_group_by_name('Admin')
 ]]
 function Permissions_Groups.get_group_by_name(name)
     return Permissions_Groups.groups[name]
-end
-
---[[-- Returns the group that a player is in
-@tparam LuaPlayer player the player to get the group of can be name index etc
-@treturn ?Permissions_Groups._prototype|nil the group with that player or nil if non found
-
-@usage-- Get your permission group
-local group = Groups.get_group_from_player(game.player)
-
-]]
-function Permissions_Groups.get_group_from_player(player)
-    player = Game.get_player_from_any(player)
-    if not player then return end
-    local group = player.permission_group
-    if group then
-        return Permissions_Groups.groups[group.name]
-    end
 end
 
 --- Setters.

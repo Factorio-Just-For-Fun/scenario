@@ -110,25 +110,6 @@ function Public.dump(data)
 end
 local dump = Public.dump
 
---[[-- Build a dumper like Public.dump that skips the values listed in the ignore map
-@tparam table ignore map of values that should be rendered as nil
-@treturn function a dump function taking the value to dump
-]]
-function Public.dump_ignore_builder(ignore)
-    local function process(item)
-        if ignore[item] then
-            return nil
-        end
-
-        return inspect_process(item)
-    end
-
-    local options = {process = process}
-    return function(data)
-        return inspect(data, options)
-    end
-end
-
 --[[-- Dump a function's upvalues (name = value), skipping _ENV
 @tparam function func the function to dump
 @treturn string the upvalue list

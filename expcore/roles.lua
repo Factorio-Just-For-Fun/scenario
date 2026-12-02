@@ -739,18 +739,6 @@ function Roles._prototype:set_flag(name, value)
     return self
 end
 
---[[-- Clears all flags from this role, individual flags can be removed with set_flag(name, false)
-@treturn Roles._prototype allows chaining
-
-@usage-- Remove all flags from a role
-role:clear_flags()
-
-]]
-function Roles._prototype:clear_flags()
-    self.flags = {}
-    return self
-end
-
 --[[-- A test for if the role has a flag set
 @tparam string name the name of the flag to test for
 @treturn boolean true if the flag is set, false otherwise

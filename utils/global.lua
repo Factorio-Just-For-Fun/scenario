@@ -63,21 +63,6 @@ function Global.register(tbl, callback)
     end)
 end
 
---- Like register, but also seeds the table on a fresh game.
--- On a new save (on_init): init_handler(tbl) runs first to populate tbl, then callback(tbl).
--- On a loaded save (on_load): only callback runs, with the re-loaded table. Exactly one of the
--- two fires, since on_init and on_load are mutually exclusive.
-function Global.register_init(tbl, init_handler, callback)
-    local entry = add_entry(tbl, 3)
-    Event.on_init(function()
-        init_handler(tbl)
-        callback(tbl)
-    end)
-    Event.on_load(function()
-        callback(loaded_table(entry))
-    end)
-end
-
 --- Get a registered table by its key ("file#n"), used by the debug global view
 function Global.get(key)
     return storage.globals[key]
