@@ -151,23 +151,26 @@ local function gui_update()
     local player_list = connected_player_names()
 
     for _, player in pairs(game.connected_players) do
-        local frame = Gui.get_left_element(player, cctv_container)
-        for i = 1, 2 do
-            local dropdown = frame.container.scroll['cctv_st_' .. i].buttons.table[cctv_player.name]
+        -- Skip players whose gui has not loaded, get_left_element would assert
+        if Gui.left_flow_loaded(player, cctv_container) then
+            local frame = Gui.get_left_element(player, cctv_container)
+            for i = 1, 2 do
+                local dropdown = frame.container.scroll['cctv_st_' .. i].buttons.table[cctv_player.name]
 
-            -- Replacing the items resets selected_index to 0, so restore the selection by name
-            local old_index = dropdown.selected_index
-            local selected_name = old_index > 0 and dropdown.get_item(old_index) or nil
-            dropdown.items = player_list
+                -- Replacing the items resets selected_index to 0, so restore the selection by name
+                local old_index = dropdown.selected_index
+                local selected_name = old_index > 0 and dropdown.get_item(old_index) or nil
+                dropdown.items = player_list
 
-            local new_index = 0
-            for index, name in ipairs(player_list) do
-                if name == selected_name then
-                    new_index = index
-                    break
+                local new_index = 0
+                for index, name in ipairs(player_list) do
+                    if name == selected_name then
+                        new_index = index
+                        break
+                    end
                 end
+                dropdown.selected_index = new_index
             end
-            dropdown.selected_index = new_index
         end
     end
 end
@@ -178,26 +181,29 @@ Event.add(defines.events.on_player_left_game, gui_update)
 -- Every tick: in 'follow player' (1) or 'loop players' (3) mode, move each camera to the selected player's position
 Event.add(defines.events.on_tick, function(_)
     for _, player in pairs(game.connected_players) do
-        local frame = Gui.get_left_element(player, cctv_container)
+        -- Skip players whose gui has not loaded, get_left_element would assert
+        if Gui.left_flow_loaded(player, cctv_container) then
+            local frame = Gui.get_left_element(player, cctv_container)
 
-        for i=1, 2 do
-            local scroll_table_name = 'cctv_st_' .. i
-            local current_camera_set = frame.container.scroll[scroll_table_name]
-            local switch_index = current_camera_set.buttons.table[cctv_type.name].selected_index
+            for i=1, 2 do
+                local scroll_table_name = 'cctv_st_' .. i
+                local current_camera_set = frame.container.scroll[scroll_table_name]
+                local switch_index = current_camera_set.buttons.table[cctv_type.name].selected_index
 
-            if (switch_index == 1) or (switch_index == 3) then
-                local selected_index = current_camera_set.buttons.table[cctv_player.name].selected_index
+                if (switch_index == 1) or (switch_index == 3) then
+                    local selected_index = current_camera_set.buttons.table[cctv_player.name].selected_index
 
-                local selected_name = current_camera_set.buttons.table[cctv_player.name].items[selected_index]
-                local selected_player = selected_name and game.players[selected_name]
-                if selected_player then
-                    current_camera_set['cctv_display'].position = selected_player.position
-                    current_camera_set['cctv_display'].surface_index = selected_player.surface_index
+                    local selected_name = current_camera_set.buttons.table[cctv_player.name].items[selected_index]
+                    local selected_player = selected_name and game.players[selected_name]
+                    if selected_player then
+                        current_camera_set['cctv_display'].position = selected_player.position
+                        current_camera_set['cctv_display'].surface_index = selected_player.surface_index
 
-                else
-                    -- the selected player left: fall back to the origin on nauvis
-                    current_camera_set['cctv_display'].position = {x=0, y=0}
-                    current_camera_set['cctv_display'].surface_index = game.surfaces['nauvis'].index
+                    else
+                        -- the selected player left: fall back to the origin on nauvis
+                        current_camera_set['cctv_display'].position = {x=0, y=0}
+                        current_camera_set['cctv_display'].surface_index = game.surfaces['nauvis'].index
+                    end
                 end
             end
         end
@@ -207,20 +213,23 @@ end)
 -- Every 10s in 'loop players' mode: advance the player dropdown to the next player (wrapping around)
 Event.on_nth_tick(600, function(_)
     for _, player in pairs(game.connected_players) do
-        local frame = Gui.get_left_element(player, cctv_container)
+        -- Skip players whose gui has not loaded, get_left_element would assert
+        if Gui.left_flow_loaded(player, cctv_container) then
+            local frame = Gui.get_left_element(player, cctv_container)
 
-        for i=1, 2 do
-            local current_camera_set = frame.container.scroll['cctv_st_' .. i]
+            for i=1, 2 do
+                local current_camera_set = frame.container.scroll['cctv_st_' .. i]
 
-            if current_camera_set.buttons.table[cctv_type.name].selected_index == 3 then
-                local item_n = #current_camera_set.buttons.table[cctv_player.name].items
+                if current_camera_set.buttons.table[cctv_type.name].selected_index == 3 then
+                    local item_n = #current_camera_set.buttons.table[cctv_player.name].items
 
-                if item_n ~= 0 then
-                    if current_camera_set.buttons.table[cctv_player.name].selected_index < item_n then
-                        current_camera_set.buttons.table[cctv_player.name].selected_index = current_camera_set.buttons.table[cctv_player.name].selected_index + 1
+                    if item_n ~= 0 then
+                        if current_camera_set.buttons.table[cctv_player.name].selected_index < item_n then
+                            current_camera_set.buttons.table[cctv_player.name].selected_index = current_camera_set.buttons.table[cctv_player.name].selected_index + 1
 
-                    else
-                        current_camera_set.buttons.table[cctv_player.name].selected_index = 1
+                        else
+                            current_camera_set.buttons.table[cctv_player.name].selected_index = 1
+                        end
                     end
                 end
             end

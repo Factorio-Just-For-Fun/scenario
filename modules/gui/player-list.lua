@@ -187,10 +187,13 @@ end
 Event.on_nth_tick(1800, function()
     local player_times = get_player_times()
     for _, player in pairs(game.connected_players) do
-        local frame = Gui.get_left_element(player, player_list_container)
-        local scroll_table = frame.container.scroll.table
-        for _, player_time in pairs(player_times) do
-            update_player_base(scroll_table, player_time)
+        -- Skip players whose gui has not loaded, get_left_element would assert
+        if Gui.left_flow_loaded(player, player_list_container) then
+            local frame = Gui.get_left_element(player, player_list_container)
+            local scroll_table = frame.container.scroll.table
+            for _, player_time in pairs(player_times) do
+                update_player_base(scroll_table, player_time)
+            end
         end
     end
 end)
@@ -199,9 +202,12 @@ end)
 Event.add(defines.events.on_player_left_game, function(event)
     local remove_player = game.players[event.player_index]
     for _, player in pairs(game.connected_players) do
-        local frame = Gui.get_left_element(player, player_list_container)
-        local scroll_table = frame.container.scroll.table
-        remove_player_base(scroll_table, remove_player)
+        -- Skip players whose gui has not loaded, get_left_element would assert
+        if Gui.left_flow_loaded(player, player_list_container) then
+            local frame = Gui.get_left_element(player, player_list_container)
+            local scroll_table = frame.container.scroll.table
+            remove_player_base(scroll_table, remove_player)
+        end
     end
 end)
 
@@ -210,11 +216,14 @@ end)
 local function redraw_player_list()
     local player_list_order = get_player_list_order()
     for _, player in pairs(game.connected_players) do
-        local frame = Gui.get_left_element(player, player_list_container)
-        local scroll_table = frame.container.scroll.table
-        scroll_table.clear()
-        for _, next_player_data in ipairs(player_list_order) do
-            add_player_base(scroll_table, next_player_data)
+        -- Skip players whose gui has not loaded, get_left_element would assert
+        if Gui.left_flow_loaded(player, player_list_container) then
+            local frame = Gui.get_left_element(player, player_list_container)
+            local scroll_table = frame.container.scroll.table
+            scroll_table.clear()
+            for _, next_player_data in ipairs(player_list_order) do
+                add_player_base(scroll_table, next_player_data)
+            end
         end
     end
 end

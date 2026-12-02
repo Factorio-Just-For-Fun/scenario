@@ -393,8 +393,8 @@ for _, element_define in ipairs(Gui.top_elements) do
     -- Add the handler for when the button is toggled
     element_define:on_event(Gui.events.on_toolbar_button_toggled, function(player, element, event)
         if prev_handler then prev_handler(player, element, event) end -- Kind of hacky but works
+        if not Gui.left_flow_loaded(player, toolbar_container) then return end -- Gui might not be loaded yet
         local frame = Gui.get_left_element(player, toolbar_container)
-        if not frame then return end -- Gui might not be loaded yet
         -- the fake icon is the row's child that shares the top element's static name
         local button = frame.container.scroll.list[element_define.name][element_define.name]
         local toolbar_button = Gui.get_top_element(player, element_define)

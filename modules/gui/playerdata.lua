@@ -267,25 +267,28 @@ local function gui_player_list_update()
     local player_list = connected_player_names()
 
     for _, player in pairs(game.connected_players) do
-        local frame = Gui.get_left_element(player, pd_container)
-        local dropdown = frame.container['pd_st_1'].disp.table[pd_username_player.name]
+        -- Skip players whose gui has not loaded, get_left_element would assert
+        if Gui.left_flow_loaded(player, pd_container) then
+            local frame = Gui.get_left_element(player, pd_container)
+            local dropdown = frame.container['pd_st_1'].disp.table[pd_username_player.name]
 
-        -- Replacing the items resets selected_index to 0, so restore the selection by name
-        local old_index = dropdown.selected_index
-        local selected_name = old_index > 0 and dropdown.get_item(old_index) or nil
-        dropdown.items = player_list
+            -- Replacing the items resets selected_index to 0, so restore the selection by name
+            local old_index = dropdown.selected_index
+            local selected_name = old_index > 0 and dropdown.get_item(old_index) or nil
+            dropdown.items = player_list
 
-        local new_index = 0
-        for index, name in ipairs(player_list) do
-            if name == selected_name then
-                new_index = index
-                break
+            local new_index = 0
+            for index, name in ipairs(player_list) do
+                if name == selected_name then
+                    new_index = index
+                    break
+                end
             end
-        end
-        dropdown.selected_index = new_index
-        if new_index == 0 and selected_name ~= nil then
-            -- The selected player is no longer listed, dont keep showing their stats
-            pd_clear(frame.container['pd_st_2'].disp.table)
+            dropdown.selected_index = new_index
+            if new_index == 0 and selected_name ~= nil then
+                -- The selected player is no longer listed, dont keep showing their stats
+                pd_clear(frame.container['pd_st_2'].disp.table)
+            end
         end
     end
 end
