@@ -14,7 +14,7 @@ Gui.element(function(definition, parent, player_list)
         name = definition.name,
         type = 'drop-down',
         items = player_list,
-        selected_index = #player_list > 0 and 1
+        selected_index = #player_list > 0 and 1 or 0
     }
 end)
 :style{
