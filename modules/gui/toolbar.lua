@@ -487,6 +487,14 @@ function Gui.update_top_flow(player)
         top_element.visible = top_element.visible and state.favourite or false
     end
 
+    -- Repeat the original's empty check: hiding unfavourited buttons may have emptied the top flow.
+    -- The core buttons do not exist yet when this is called during on_player_created
+    local core_buttons = Gui.get_left_flow(player).gui_core_buttons
+    if core_buttons and not Gui.top_flow_has_visible_elements(player) then
+        Gui.toggle_top_flow(player, false)
+        core_buttons[Gui.core_defines.show_top_flow.name].visible = false
+    end
+
     -- Refresh the toolbar menu so its rows match the authenticators (this runs on role changes);
     -- the menu is not drawn yet when this is first called from on_player_created
     if Gui.left_flow_loaded(player, toolbar_container) then
