@@ -35,8 +35,12 @@ local function teleport(from_player, to_player)
                 from_player.driving = false
                 from_player.teleport(position, surface)
             end
+        else
+            -- a non-car vehicle can't be moved cross-surface: leave it on its own surface
+            -- and teleport the driver, same as the same-surface failure fallback
+            from_player.driving = false
+            from_player.teleport(position, surface)
         end
-        -- note: a non-car vehicle on a different surface is not moved at all, yet this still returns true
     else
         -- Teleport the player
         from_player.teleport(position, surface)
