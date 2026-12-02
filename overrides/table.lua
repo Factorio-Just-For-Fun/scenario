@@ -3,19 +3,6 @@ local random = math.random
 local pairs = pairs
 local table_size = table_size
 
---- Checks if a table contains an element
--- @param t <table>
--- @param e <any> table element
--- @return <any> the index of the element or nil
-function table.get_key(t, e)
-    for k, v in pairs(t) do
-        if v == e then
-            return k
-        end
-    end
-    return nil
-end
-
 --- Checks if the arrayed portion of a table contains an element
 -- @param t <table>
 -- @param e <any> table element
