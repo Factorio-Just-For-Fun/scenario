@@ -12,7 +12,6 @@ require 'overrides.stages' -- defines the _STAGE ids and the initial _LIFECYCLE;
 require 'overrides.print' -- re-routes print() through log() so it reaches the server log (built-in print() only writes to stdout)
 require 'overrides.math' -- adds math.round/math.clamp and quantizes math.sin/math.cos for deterministic results across instances
 require 'overrides.table' -- adds a lot of utility functions to the table module (merge_table, remove_element, keysort, ...)
-storage.version = require 'overrides.version' -- stores the scenario/upstream version metadata in the persistent storage table
 inspect = require 'overrides.inspect' -- vendored inspect.lua: human-readable rendering of values/tables (also exposed as table.inspect by overrides.table)
 _C = require 'expcore.common' -- shared helper library (type checks, runtime guards, print helpers) used across modules
 -- debug switch: when true, event/task handler errors are re-raised as hard errors instead of being caught and logged (utils/event_core.lua, utils/task.lua)
