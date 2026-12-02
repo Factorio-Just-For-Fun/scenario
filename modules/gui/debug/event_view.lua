@@ -13,7 +13,7 @@ local events = defines.events
 local events_to_keep = 10
 
 -- Local vars
--- A debug page (see modules.gui.debug.main_view): name + show, plus a one-shot open hook
+-- A debug page (see modules.gui.debug.main_view): name + show
 local Public = {
     name = 'Events'
 }
@@ -25,33 +25,21 @@ local checkbox_name = Gui.uid_name()
 local filter_name = Gui.uid_name()
 local clear_filter_name = Gui.uid_name()
 
--- global tables (kept in storage so they survive a save/load)
-local enabled = {}
-local last_events = {}
-storage.debug_event_view = {
-    enabled = enabled,
-    last_events = last_events,
-    filter = ''
-}
-
--- One-shot hook called by main_view before the first show: re-point the locals at the persisted tables
--- (in case this module's storage entry was replaced), then disable itself
-function Public.on_open_debug()
+-- Synchronized state, kept in storage.debug_event_view = {enabled = {}, last_events = {}, filter = ''}.
+-- It is always read from storage at the point of use (never cached in a module local), so every
+-- peer, including clients that joined later, sees the same values. It is created lazily from event
+-- handlers every peer runs rather than with Global.register, because registering a new global
+-- shifts the sequential storage.tokens slot of every global registered after it in existing saves.
+local function get_data()
     local tbl = storage.debug_event_view
-    if tbl then
-        enabled = tbl.enabled
-        last_events = tbl.last_events
-    else
-        enabled = {}
-        last_events = {}
-
-        storage.debug_event_view = {
-            enabled = enabled,
-            last_events = last_events
-        }
+    if not tbl then
+        tbl = {}
+        storage.debug_event_view = tbl
     end
-
-    Public.on_open_debug = nil
+    tbl.enabled = tbl.enabled or {}
+    tbl.last_events = tbl.last_events or {}
+    tbl.filter = tbl.filter or ''
+    return tbl
 end
 
 -- Local functions
@@ -60,9 +48,11 @@ end
 ]]
 local function event_callback(event)
     local id = event.name
-    if not enabled[id] then
+    local tbl = storage.debug_event_view
+    if not tbl or not tbl.enabled or not tbl.enabled[id] then
         return
     end
+    local last_events = get_data().last_events
     local name = name_lookup[id]
 
     if not last_events[name] then
@@ -92,6 +82,7 @@ local function on_gui_checked_state_changed(event)
     local id = events[name]
     local state = element.state and true or false
     element.state = state
+    local enabled = get_data().enabled
     if state then
         enabled[id] = true
     else
@@ -114,6 +105,7 @@ table.sort(grid_builder)
 @tparam string filter substring of the event name to keep ('' = all)
 ]]
 local function redraw_event_table(gui_table, filter)
+    local enabled = get_data().enabled
     for _, event_name in pairs(grid_builder) do
         if filter == '' or event_name:find(filter) then
             local index = events[event_name]
@@ -129,7 +121,7 @@ end
 
 -- Tree: vertical flow → [ filter row (label + textfield + clear button), scroll pane → checkbox table ]
 function Public.show(container)
-    local filter = storage.debug_event_view.filter
+    local filter = get_data().filter
 
     local main_frame_flow = container.add({type = 'flow', direction = 'vertical'})
 
@@ -159,7 +151,7 @@ Gui.on_text_changed(
 
         local filter = element.text:gsub(' ', '_')
 
-        storage.debug_event_view.filter = filter
+        get_data().filter = filter
         element.text = filter
 
         gui_table.clear()
@@ -177,7 +169,7 @@ Gui.on_click(
         local gui_table = data.gui_table
 
         filter_textfield.text = ''
-        storage.debug_event_view.filter = ''
+        get_data().filter = ''
 
         gui_table.clear()
         redraw_event_table(gui_table, '')

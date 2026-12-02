@@ -24,15 +24,6 @@ local tab_name = Gui.uid_name()
 @tparam LuaPlayer player the player to open the debug frame for
 ]]
 function Public.open_debug(player)
-    -- One-shot setup hooks (e.g. event_view re-binding its storage tables)
-    for i = 1, #pages do
-        local page = pages[i]
-        local callback = page.on_open_debug
-        if callback then
-            callback()
-        end
-    end
-
     local center = player.gui.center
     local frame = center[main_frame_name]
     if frame then
