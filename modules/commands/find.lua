@@ -14,6 +14,7 @@ Commands.new_command('find-on-map', {'expcom-find.description'}, 'Find a player 
 :add_param('player', false, 'player-online')
 :add_alias('find', 'zoom-to')
 :register(function(player, action_player)
+    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     local position = action_player.position
     local surface = action_player.surface
     -- move the caller's remote view controller to the target's position/surface (zooms the map there)

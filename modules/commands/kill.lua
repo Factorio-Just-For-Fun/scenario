@@ -18,13 +18,15 @@ Commands.new_command('kill', {'expcom-kill.description'}, 'Kills yourself or ano
 :add_param('player', true, 'player-role-alive')
 :set_defaults{player=function(player)
     -- default is the player unless they are dead
-    if player.character and player.character.health > 0 then
+    if player and player.character and player.character.health > 0 then
         return player
     end
 end}
 :register(function(player, action_player)
     if not action_player then
-        -- can only be nil if no player given and the user is dead
+        -- rcon has no player, so a target must be given
+        if not player then return Commands.error('A player must be given when run from the server console') end
+        -- otherwise only nil if no player given and the user is dead
         return Commands.error{'expcom-kill.already-dead'}
     end
     if player == action_player then

@@ -23,7 +23,7 @@ Commands.new_command('assign-role', {'expcom-roles.description-assign-role'}, 'A
     local player_highest = Roles.get_player_highest_role(player)
 
     if player_highest.index < role.index then
-        Roles.assign_player(action_player, role, player.name)
+        Roles.assign_player(action_player, role, _C.get_actor_name(player))
 
     else
         return Commands.error{'expcom-roles.higher-role'}
@@ -45,7 +45,7 @@ Commands.new_command('unassign-role', {'expcom-roles.description-unassign-role'}
     local player_highest = Roles.get_player_highest_role(player)
 
     if player_highest.index < role.index then
-        Roles.unassign_player(action_player, role, player.name)
+        Roles.unassign_player(action_player, role, _C.get_actor_name(player))
 
     else
         return Commands.error{'expcom-roles.higher-role'}

@@ -70,6 +70,7 @@ Commands.new_command('bring', {'expcom-tp.description-bring'}, 'Teleports a play
 :add_param('player', false, 'player-alive')
 :set_flag('admin_only')
 :register(function(player, from_player)
+    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     if from_player.index == player.index then
         -- return if attempting to teleport to self
         return Commands.error{'expcom-tp.to-self'}

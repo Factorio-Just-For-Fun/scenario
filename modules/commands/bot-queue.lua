@@ -12,6 +12,7 @@ require 'config.expcore.command_general_parse'
 Commands.new_command('bot-queue-get', {'expcom-bot-queue.description-get'}, 'Get bot queue')
 :set_flag('admin_only')
 :register(function(player)
+    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     -- read the two force-level construction-queue settings for the caller's force
     local s = player.force.max_successful_attempts_per_tick_per_construction_queue
     local f = player.force.max_failed_attempts_per_tick_per_construction_queue
@@ -26,6 +27,7 @@ Commands.new_command('bot-queue-set', {'expcom-bot-queue.description-set'}, 'Set
 :add_param('amount', 'integer-range', 1, 20)
 :set_flag('admin_only')
 :register(function(player, amount)
+    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     -- success attempts are always 3× the failed attempts, both scaled by amount
     player.force.max_successful_attempts_per_tick_per_construction_queue = 3 * amount
     player.force.max_failed_attempts_per_tick_per_construction_queue = 1 * amount

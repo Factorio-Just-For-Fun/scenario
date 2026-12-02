@@ -84,11 +84,11 @@ Commands.new_command('clear-reports', {'expcom-report.description-clear-reports'
 :add_param('from-player', true, 'player')
 :register(function(player, action_player, from_player)
     if from_player then
-        if not Reports.remove_report(action_player, from_player.name, player.name) then
+        if not Reports.remove_report(action_player, from_player.name, get_actor_name(player)) then
             return Commands.error{'expcom-report.not-reported'}
         end
     else
-        if not Reports.remove_all(action_player, player.name) then
+        if not Reports.remove_all(action_player, get_actor_name(player)) then
             return Commands.error{'expcom-report.not-reported'}
         end
     end

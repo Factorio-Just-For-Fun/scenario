@@ -27,6 +27,7 @@ Commands.new_command('admin-marker', {'expcom-admin-marker.description'}, 'Toggl
 :set_flag('admin_only')
 :add_alias('am', 'admin-markers')
 :register(function(player)
+    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     if admins[player.name] then
         -- Exit admin mode
         admins[player.name] = nil

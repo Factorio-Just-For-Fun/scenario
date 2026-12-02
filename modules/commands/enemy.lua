@@ -25,9 +25,11 @@ Commands.new_command('remove-biters', {'expcom-enemy.description-remove'}, 'Remo
 :set_flag('admin_only')
 :add_param('surface', true, 'surface')
 :set_defaults{surface=function(player)
-    return player.surface
+    -- rcon has no player, so a surface must be given
+    return player and player.surface
 end}
 :register(function(_, surface)
+    if not surface then return Commands.error{'expcore-commands.reject-surface'} end
     for _, entity in pairs(surface.find_entities_filtered({force='enemy'})) do
         entity.destroy()
     end

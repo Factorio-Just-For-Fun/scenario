@@ -86,12 +86,14 @@ end
 
 --- Display to the player the top players which were found
 local function display_players(player, players, item)
-    player.print{'expcom-inv-search.results-heading', item.name}
+    -- rcon has no player, so print to the server console instead
+    local output = player and player.print or rcon.print
+    output{'expcom-inv-search.results-heading', item.name}
     for index, data in ipairs(players) do
         local player_name_color = format_chat_player_name(data.player)
         local amount = format_number(data.count)
         local time = format_time(data.online_time)
-        player.print{'expcom-inv-search.results-item', index, player_name_color, amount, time}
+        output{'expcom-inv-search.results-item', index, player_name_color, amount, time}
     end
 end
 

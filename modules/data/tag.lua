@@ -60,6 +60,7 @@ Commands.new_command('tag', {'expcom-tag.description'}, 'Sets your player tag.')
 :add_param('tag', false, 'string-max-length', 20)
 :enable_auto_concat()
 :register(function(player, tag)
+    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     PlayerTags:set(player, sanitize_chat_string(tag)) -- strip chat tags so the tag can't inject styled chat
 end)
 
@@ -70,6 +71,7 @@ Commands.new_command('tag-color', 'Sets your player tag color.')
 :add_param('color', false, 'color')
 :enable_auto_concat()
 :register(function(player, color)
+    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     PlayerTagColors:set(player, color)
 end)
 
@@ -82,7 +84,10 @@ Commands.new_command('tag-clear', {'expcom-tag.description-clear'}, 'Clears your
     return player -- default is the user using the command
 end}
 :register(function(player, action_player)
-    if action_player.index == player.index then
+    if not action_player then
+        -- rcon has no player, so a target must be given
+        return Commands.error('A player must be given when run from the server console')
+    elseif player and action_player.index == player.index then
         -- no player given so removes your tag
         PlayerTags:remove(action_player)
 

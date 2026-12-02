@@ -79,6 +79,7 @@ end
 -- nb: your current position is recorded first, so it becomes the /return point
 Commands.new_command('home', {'expcom-home.description-home'}, 'Teleports you to your home location')
 :register(function(player)
+    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     local home = get_home(player)
     if not home or not home[1] then
         return Commands.error{'expcom-home.no-home'}
@@ -96,6 +97,7 @@ end)
 -- nb: no admin_only flag; requires the command/home-set role permission
 Commands.new_command('home-set', {'expcom-home.description-home-set'}, 'Sets your home location to your current position')
 :register(function(player)
+    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     local home = get_home(player, true)
     local pos = floor_pos(player.physical_position, player.physical_surface)
     home[1] = pos
@@ -107,6 +109,7 @@ end)
 -- nb: no admin_only flag; requires the command/home-get role permission
 Commands.new_command('home-get', {'expcom-home.description-home-get'}, 'Returns your current home location')
 :register(function(player)
+    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     local home = get_home(player)
     if not home or not home[1] then
         return Commands.error{'expcom-home.no-home'}
@@ -121,6 +124,7 @@ end)
 -- nb: your current position is recorded first, so it becomes the new /return point
 Commands.new_command('return', {'expcom-home.description-return'}, 'Teleports you to previous location')
 :register(function(player)
+    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     local home = get_home(player)
     if not home or not home[2] then
         return Commands.error{'expcom-home.no-return'}

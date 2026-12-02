@@ -16,6 +16,7 @@ local max_time_to_live = 4294967295
 Commands.new_command('repair', {'expcom-repair.description'}, 'Repairs entities on your force around you')
 :add_param('range', false, 'integer-range', 1, config.max_range)
 :register(function(player, range)
+    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     local revive_count = 0
     local heal_count = 0
     local range2 = range^2 -- squared radius, for the circular distance check below

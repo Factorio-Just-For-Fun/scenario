@@ -15,6 +15,6 @@ Commands.new_command('game-speed', {'expcom-speed.description'}, 'Set game speed
 :set_flag('admin_only')
 :register(function(player, amount)
     game.speed = math.round(amount, 3)
-    game.print{'expcom-speed.result', player.name, string.format('%.3f', amount)}
+    game.print{'expcom-speed.result', _C.get_actor_name(player), string.format('%.3f', amount)}
     return Commands.success
 end)
