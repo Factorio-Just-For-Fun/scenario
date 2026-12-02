@@ -40,57 +40,76 @@ local function format_number_n(n)
 end
 
 local playerStats = PlayerData.Statistics
--- Stats derived from the raw counters; each division uses a minimum of 1 to avoid divide-by-zero
+-- Stats derived from the raw counters; each division uses a minimum of 1 to avoid divide-by-zero.
+-- inputs lists the statistics each one reads, see the filter below
 local computed_stats = {
     DamageDeathRatio = {
+        inputs = {'DamageDealt', 'Deaths'},
         default = format_number_n(0),
         calculate = function(player_name)
             return format_number_n(playerStats['DamageDealt']:get(player_name, 0) / playerStats['Deaths']:get(player_name, 1))
         end
     },
     KillDeathRatio = {
+        inputs = {'Kills', 'Deaths'},
         default = format_number_n(0),
         calculate = function(player_name)
             return format_number_n(playerStats['Kills']:get(player_name, 0) / playerStats['Deaths']:get(player_name, 1))
         end
     },
     SessionTime = {
+        inputs = {'Playtime', 'AfkTime', 'JoinCount'},
         default = format_time_short(0),
         calculate = function(player_name)
             return format_time_short((playerStats['Playtime']:get(player_name, 0) - playerStats['AfkTime']:get(player_name, 0)) / playerStats['JoinCount']:get(player_name, 1))
         end
     },
     BuildRatio = {
+        inputs = {'MachinesBuilt', 'MachinesRemoved'},
         default = format_number_n(0),
         calculate = function(player_name)
             return format_number_n(playerStats['MachinesBuilt']:get(player_name, 0) / playerStats['MachinesRemoved']:get(player_name, 1))
         end
     },
     RocketPerHour = {
+        inputs = {'RocketsLaunched', 'Playtime'},
         default = format_number_n(0),
         calculate = function(player_name)
             return format_number_n(playerStats['RocketsLaunched']:get(player_name, 0) * 60 / playerStats['Playtime']:get(player_name, 1))
         end
     },
     TreeKillPerMinute = {
+        inputs = {'TreesDestroyed', 'Playtime'},
         default = format_number_n(0),
         calculate = function(player_name)
             return format_number_n(playerStats['TreesDestroyed']:get(player_name, 0) / playerStats['Playtime']:get(player_name, 1))
         end
     },
     NetPlayTime = {
+        inputs = {'Playtime', 'AfkTime'},
         default = format_time_short(0),
         calculate = function(player_name)
             return format_time_short((playerStats['Playtime']:get(player_name, 0) - playerStats['AfkTime']:get(player_name, 0)))
         end
     },
     AFKTimeRatio = {
+        inputs = {'AfkTime', 'Playtime'},
         default = format_number_n(0),
         calculate = function(player_name)
             return format_number_n(playerStats['AfkTime']:get(player_name, 0) * 100 / playerStats['Playtime']:get(player_name, 1))
         end
     },
 }
+
+-- Statistics only exist when enabled in config.statistics, so drop computed stats with a missing input
+for stat_name, data in pairs(computed_stats) do
+    for _, input in ipairs(data.inputs) do
+        if not playerStats[input] then
+            computed_stats[stat_name] = nil
+            break
+        end
+    end
+end
 
 -- A fixed-width heading label (width comes first so it can be reused for both columns)
 local label =
