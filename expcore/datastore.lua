@@ -160,9 +160,24 @@ storage.datastores = Data
 Event.on_load(function()
     Data = storage.datastores
     for datastoreName, datastore in pairs(Datastores) do
+        -- nil for a datastore added by a code update after this save was made; storage can not be
+        -- written here, so it is created on first use by root_data instead
         rawset(datastore, 'data', Data[datastoreName])
     end
 end)
+
+--- Internal, Get the data table of a root (parent-less) datastore, creating its storage entry if missing
+-- Only called from raw_get / raw_set / get_all, which run inside event handlers on every peer, so the
+-- write is deterministic; a client joining later already has the entry in the save it loads
+local function root_data(datastore)
+    local data = rawget(datastore, 'data')
+    if data == nil then
+        data = {}
+        Data[datastore.name] = data
+        rawset(datastore, 'data', data)
+    end
+    return data
+end
 
 ----- Datastore Manager
 -- @section datastoreManager
@@ -335,10 +350,12 @@ local value = self:raw_get('TestKey')
 
 ]]
 function Datastore:raw_get(key, fromChild)
-    local data = self.data
+    local data
     if self.parent then
         data = self.parent:raw_get(key, true)
         key  = self.value_name
+    else
+        data = root_data(self)
     end
     local value = data[key]
     if value ~= nil then return value end
@@ -360,7 +377,7 @@ function Datastore:raw_set(key, value)
         local data = self.parent:raw_get(key, true)
         data[self.value_name] = value
     else
-        self.data[key] = value
+        root_data(self)[key] = value
     end
 end
 
@@ -637,7 +654,7 @@ end)
 ]]
 function Datastore:get_all(callback)
     if not self.parent then
-        return filter(self.data, callback)
+        return filter(root_data(self), callback)
     else
         local data, value_name = {}, self.value_name
         for key, value in pairs(self.parent:get_all()) do
