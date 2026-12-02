@@ -15,8 +15,10 @@ local sites = {}
 -- Typically this is used to register functions, so the id can be stored in the global table
 -- instead of the function. This is because closures cannot be safely stored in the global table.
 -- @param  var<any>
+-- @param  label<string|nil> optional name added to the signature site; pass one when the same line
+-- registers many functions (e.g. a helper that registers on behalf of its callers)
 -- @return number the unique token for the variable.
-function Token.register(var)
+function Token.register(var, label)
     if _LIFECYCLE == 8 then
         error('Calling Token.register after on_init() or on_load() has run is a desync risk.', 2)
     end
@@ -31,7 +33,7 @@ function Token.register(var)
     -- so swapping two registrations wouldn't change the signature. Trade-off: any line shift in a
     -- registering file now also counts as a change, so queued tasks are dropped on that restart.
     local info = debug.getinfo(2, 'Sl')
-    sites[counter] = (info.source or '?')..':'..tostring(info.currentline)
+    sites[counter] = (info.source or '?')..':'..tostring(info.currentline)..(label and ':'..label or '')
 
     return counter
 end
