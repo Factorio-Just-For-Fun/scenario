@@ -39,7 +39,17 @@ fi
 root=$(git rev-parse --show-toplevel)
 cd "$root" || exit 1
 
-if luacheck "${lua_files[@]}"; then
+# Lint the staged content (the index blob), not the working tree, so unstaged edits can't hide
+# or cause warnings. luacheck reads the blob from stdin ('-'); --filename gives it the repo path so
+# .luacheckrc exclude_files and per-path options still apply.
+failed=0
+for f in "${lua_files[@]}"; do
+    if ! git show ":$f" | luacheck - --filename "$f"; then
+        failed=1
+    fi
+done
+
+if [ "$failed" -eq 0 ]; then
     echo "pre-commit: luacheck passed"
 else
     echo "pre-commit: luacheck failed; fix the warnings above or bypass with SKIP_LINT=1" >&2
