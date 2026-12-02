@@ -111,6 +111,14 @@ for stat_name, data in pairs(computed_stats) do
     end
 end
 
+-- display_order comes straight from config.statistics, so keep only the statistics that are enabled
+local stat_names = {}
+for _, stat_name in ipairs(playerStats.metadata.display_order) do
+    if rawget(playerStats.children, stat_name) then
+        stat_names[#stat_names+1] = stat_name
+    end
+end
+
 -- A fixed-width heading label (width comes first so it can be reused for both columns)
 local label =
 Gui.element(function(_, parent, width, caption, tooltip, name)
@@ -134,7 +142,7 @@ Gui.element(function(_, parent, name)
     local disp = Gui.scroll_table(pd_data_set, label_width['total'], 4, 'disp')
 
     -- Raw statistics registered in modules.data.statistics (0 shown as a placeholder until pd_update fills it)
-    for _, stat_name in pairs(PlayerData.Statistics.metadata.display_order) do
+    for _, stat_name in ipairs(stat_names) do
         local child = PlayerData.Statistics[stat_name]
         local metadata = child.metadata
         local value = metadata.stringify_short and metadata.stringify_short(0) or metadata.stringify and metadata.stringify(0) or format_number(0)
@@ -155,7 +163,7 @@ end)
 @tparam LuaGuiElement table the stats 'table' element (its children are the value labels, named by stat name)
 ]]
 local function pd_clear(table)
-    for _, stat_name in pairs(PlayerData.Statistics.metadata.display_order) do
+    for _, stat_name in ipairs(stat_names) do
         local metadata = PlayerData.Statistics[stat_name].metadata
         local value = metadata.stringify_short and metadata.stringify_short(0) or metadata.stringify and metadata.stringify(0) or format_number(0)
         table[stat_name].caption = {'readme.data-format', value, metadata.unit or ''}
@@ -171,7 +179,7 @@ end
 @tparam string player_name the player to read the values for
 ]]
 local function pd_update(table, player_name)
-    for _, stat_name in pairs(PlayerData.Statistics.metadata.display_order) do
+    for _, stat_name in ipairs(stat_names) do
         local child = PlayerData.Statistics[stat_name]
         local metadata = child.metadata
         local value = child:get(player_name)
