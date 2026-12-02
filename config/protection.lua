@@ -1,5 +1,5 @@
---- Consumed by modules/control/protection.lua, which raises on_player_mined_protected
--- and on_repeat_violation (handled by the report-jail / protection-jail addons)
+--- Consumed by modules/control/protection.lua: entities whose name/type is listed here are protected,
+-- and repeated removals raise on_repeat_violation (handled by the protection-jail addon)
 return {
     ignore_admins = true, --- @setting ignore_admins If admins are ignored by the protection filter
     ignore_permission = 'bypass-entity-protection', --- @setting ignore_permission Players with this permission will be ignored by the protection filter, leave nil if expcore.roles is not used
