@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Smoke test: run the scenario on a headless Factorio server and check for Lua errors.
 #
-#   1. start a new map from the scenario (control.lua + on_init), let it tick, save it
-#   2. load that save (on_load + first-tick migrations), let it tick, save again
+#   1. start a new map from the scenario (control.lua + on_init), run console commands, let it tick, save it
+#   2. load that save (on_load + first-tick migrations), run console commands again, tick, save again
 #   3. load the re-saved map once more
 #
-# Any Lua error in the server output, a server that exits early, or a save that is not written
-# fails the run. Saving also proves storage holds nothing unsaveable (e.g. functions).
+# Any Lua error in the server output, a command answering "Internal Error", a server that exits early,
+# or a save that is not written fails the run. Saving also proves storage holds nothing unsaveable
+# (e.g. functions). No player ever joins, so the commands exercise the server-console (player == nil)
+# paths: commands that need a player must refuse cleanly rather than error.
 #
 # Environment:
 #   FACTORIO_DIR      where the headless server lives / is extracted (default: $RUNNER_TEMP/factorio
@@ -133,11 +135,47 @@ latest_save() {
     echo "$save"
 }
 
+# Scenario commands run from the server console. Each must answer without an internal error; the
+# ones with a bad target or no player must reject cleanly. /interface also stores a value in its
+# persistent env (checked by the save) and must refuse to store a function.
+console_commands=(
+    '/list-roles'
+    '/get-reports'
+    '/game-speed 1'
+    '/search iron-plate'
+    '/search-online iron-plate'
+    '/kill-biters'
+    '/remove-biters nauvis'
+    '/interface return 1 + 1'
+    '/interface smoke_value = {count = 1}'
+    '/interface smoke_func = function() end'
+    '/rpromote NoSuchPlayer Moderator'
+    '/jail NoSuchPlayer smoke test'
+    '/report NoSuchPlayer smoke test'
+    '/home'
+    '/bring NoSuchPlayer'
+    '/debug'
+)
+
+run_console_commands() {
+    local name=$1 log=$2
+    local out=$log_dir/$name-rcon.log
+    $rcon "${console_commands[@]}" > "$out" 2>&1 || { cat "$out"; fail "rcon commands failed ($name)"; }
+    cat "$out"
+    if grep -n 'Internal Error' "$out"; then
+        fail "a console command hit an internal error ($name, lines above)"
+    fi
+    kill -0 "$server_pid" 2>/dev/null || { cat "$log"; fail "server stopped while running console commands ($name)"; }
+}
+
 run_phase() {
-    local name=$1; shift
+    local name=$1 commands=$2; shift 2
     local log=$log_dir/$name.log
     echo "---- $name"
     start_server "$log" "$@"
+    if [ "$commands" = commands ]; then
+        run_console_commands "$name" "$log"
+    fi
     tick_and_save "$log"
     stop_server
     check_log "$log"
@@ -145,8 +183,8 @@ run_phase() {
 }
 
 # ---- Phases -----------------------------------------------------------------------------------
-run_phase new-map --start-server-load-scenario "$scenario_name"
-run_phase load-save --start-server "$(latest_save)"
-run_phase reload-save --start-server "$(latest_save)"
+run_phase new-map commands --start-server-load-scenario "$scenario_name"
+run_phase load-save commands --start-server "$(latest_save)"
+run_phase reload-save none --start-server "$(latest_save)"
 
 echo "Smoke test passed"
