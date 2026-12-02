@@ -16,36 +16,25 @@ Global.register(homes, function(tbl)
     homes = tbl
 end)
 
---- Returns the home entry for a player, migrating a legacy player.index-keyed entry on first use
--- Older saves keyed homes by player.index; only number-typed keys are legacy (a player whose name is
--- digits uses a string key). The move happens inside a command handler, which every peer runs, and
--- only depends on storage contents, so it is deterministic and idempotent.
+--- Returns the home entry for a player
 -- @tparam LuaPlayer player the player whose home entry to get
 -- @tparam[opt=false] boolean create when true, an empty entry is created if none exists
 -- @treturn table|nil the home entry { [1]=home position, [2]=return position }
 local function get_home(player, create)
     local home = homes[player.name]
-    if home then return home end
-    local legacy = homes[player.index]
-    if legacy then
-        homes[player.index] = nil
-        homes[player.name] = legacy
-        return legacy
-    end
-    if create then
+    if not home and create then
         home = {}
         homes[player.name] = home
-        return home
     end
+    return home
 end
 
 --- Resolves the surface a stored home/return point is on
--- Points store the surface index (stable across surface renames). Points saved before the surface
--- was recorded have none; those were set on nauvis, so they default to surface index 1.
+-- Points store the surface index (stable across surface renames)
 -- @tparam table position a stored point {x=, y=, surface=}
 -- @treturn LuaSurface|nil the surface, or nil if it no longer exists
 local function get_surface(position)
-    return game.get_surface(position.surface or 1)
+    return game.get_surface(position.surface)
 end
 
 --- The name of the surface a stored point is on, for messages
