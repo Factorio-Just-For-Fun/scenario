@@ -61,7 +61,10 @@ local function move_toolbar_button(player, item, offset)
     -- If both buttons own a left-flow panel, swap those too so the left flow order stays in sync
     local element_define = Gui.defines[item.tags.top_element_uid]
     local other_define = Gui.defines[other_item.tags.top_element_uid]
-    if element_define.left_flow_element and other_define.left_flow_element then
+    -- (skipped when either panel failed to draw for this player, so the move itself still works)
+    if element_define.left_flow_element and other_define.left_flow_element
+    and Gui.left_flow_loaded(player, element_define.left_flow_element)
+    and Gui.left_flow_loaded(player, other_define.left_flow_element) then
         local left_element = Gui.get_left_element(player, element_define.left_flow_element)
         local other_left_element = Gui.get_left_element(player, other_define.left_flow_element)
         local left_index = left_element.get_index_in_parent()
@@ -591,7 +594,8 @@ ToolbarState:on_save(function(player_name, value)
         end
 
         -- If it has a left flow and its open then insert it
-        if element_define.left_flow_element then
+        -- (a panel that failed to draw for this player counts as closed instead of failing the save)
+        if element_define.left_flow_element and Gui.left_flow_loaded(player, element_define.left_flow_element) then
             local left_element = Gui.get_left_element(player, element_define.left_flow_element)
             if left_element.visible then
                 table.insert(left_flows, id)
