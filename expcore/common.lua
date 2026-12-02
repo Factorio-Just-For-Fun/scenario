@@ -189,7 +189,15 @@ function Common.sanitize_chat_string(text)
     if type(text) ~= 'string' then
         return text
     end
-    return (text:gsub('%[/?[%a_]+([=][^%]]*)?%]', ''))
+    -- Lua patterns have no optional groups, so tags with and without a value are stripped in two passes;
+    -- [%w_%-] also covers hyphenated tags such as virtual-signal, space-location and train-stop
+    -- repeat until nothing changes so nested input like [co[b]lor=red] cannot reassemble into a tag
+    local removed_value, removed_bare
+    repeat
+        text, removed_value = text:gsub('%[/?[%w_%-]+=[^%]]*%]', '')
+        text, removed_bare = text:gsub('%[/?[%w_%-]+%]', '')
+    until removed_value == 0 and removed_bare == 0
+    return text
 end
 
 --- Returns the display name of the actor who performed an action, or '<Server>' when the
