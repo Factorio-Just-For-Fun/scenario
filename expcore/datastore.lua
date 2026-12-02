@@ -158,11 +158,12 @@ local trace = debug.traceback
 --- Save datastores in the global table
 storage.datastores = Data
 Event.on_load(function()
+    -- nil for a save made without any datastores; created on first use by root_data
     Data = storage.datastores
     for datastoreName, datastore in pairs(Datastores) do
         -- nil for a datastore added by a code update after this save was made; storage can not be
         -- written here, so it is created on first use by root_data instead
-        rawset(datastore, 'data', Data[datastoreName])
+        rawset(datastore, 'data', Data and Data[datastoreName])
     end
 end)
 
@@ -172,6 +173,10 @@ end)
 local function root_data(datastore)
     local data = rawget(datastore, 'data')
     if data == nil then
+        if Data == nil then
+            Data = {}
+            storage.datastores = Data
+        end
         data = {}
         Data[datastore.name] = data
         rawset(datastore, 'data', data)
