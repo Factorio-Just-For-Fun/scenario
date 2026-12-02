@@ -18,9 +18,9 @@ local function item_parse(input, _, reject)
     local item = prototypes.item[lower_input]
     if item then return item end
 
-    -- Second Case - rich text is given
-    local item_name = input:match('%[item=([0-9a-z-]+)%]')
-    item = prototypes.item[item_name]
+    -- Second Case - rich text is given, e.g. [item=iron-plate] or [item=iron-plate,quality=rare]
+    local item_name = input:match('%[item=([^,%]]+)')
+    item = item_name and prototypes.item[item_name]
     if item then return item end
 
     -- No item found, we do not attempt to search all prototypes as this will be expensive
