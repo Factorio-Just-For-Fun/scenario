@@ -5,8 +5,6 @@ local mod_gui = require 'mod-gui' --- @dep mod-gui
 local Gui = {}
 -- Per-element data store; persisted in storage (see Global.register) so it survives save/load
 local data = {}
--- In-memory counter for generated element names; resets to 0 each run, so names are only unique within a run
-local uid = 0
 
 -- Re-bind `data` to the table that came back from storage after a load
 Global.register(
@@ -16,10 +14,11 @@ Global.register(
     end
 )
 
--- Return a locally-unique element name ("Redmew_<n>"); the counter is in-memory, not persisted.
+-- Return a unique element name ("Redmew_<file>#<n>", see _C.registration_key). Names end up in GUIs
+-- saved with the game, so they must not shift when other modules are added, removed or reordered.
+-- Can only be called while a file is loading.
 function Gui.uid_name()
-    uid = uid + 1
-    return "Redmew_"..uid
+    return "Redmew_".._C.registration_key()
 end
 
 -- Associates data with the LuaGuiElement. If data is nil then removes the data

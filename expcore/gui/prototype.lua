@@ -6,13 +6,11 @@
 local Event = require 'utils.event' --- @dep utils.event
 
 local Gui = {
-    --- The current highest uid that is being used by a define, will not increase during runtime
-    uid = 0,
     --- Used to automatically assign a unique static name to an element
     unique_static_name = {},
     --- String indexed table used to avoid conflict with custom event names, similar to how defines.events works
     events = {},
-    --- Uid indexed array that stores all the factory functions that were defined, no new values will be added during runtime
+    --- Uid indexed table that stores all the factory functions that were defined, no new values will be added during runtime
     defines = {},
     --- An string indexed table of all the defines which are used by the core of the gui system, used for internal reference
     core_defines = {},
@@ -107,9 +105,9 @@ function Gui.element(element_define)
     -- Set the metatable to allow access to register events
     local element = setmetatable({}, Gui._mt_element)
 
-    -- Increment the uid counter
-    local uid = Gui.uid + 1
-    Gui.uid = uid
+    -- A stable uid ("<file>#<n>", see _C.registration_key): it ends up in element names and tags that are
+    -- saved with the game, so it must not shift when other modules are added, removed or reordered
+    local uid = _C.registration_key()
     element.uid = uid
     Gui.debug_info[uid] = { draw = 'None', style = 'None', events = {} }
 
@@ -118,7 +116,7 @@ function Gui.element(element_define)
         Gui.debug_info[uid].draw = element_define
         -- the unique_static_name sentinel is expanded to a uid-based static name
         if element_define.name == Gui.unique_static_name then
-            element_define.name = "ExpGui_"..tostring(uid)
+            element_define.name = "ExpGui_"..uid
         end
         -- copy the define's fields, but never overwrite the define's own internals
         for k, v in pairs(element_define) do
@@ -204,7 +202,7 @@ end
 function Gui._prototype_element:static_name(name)
     _C.error_if_runtime()
     if name == Gui.unique_static_name then
-        self.name = "ExpGui_"..tostring(self.uid)
+        self.name = "ExpGui_"..self.uid
     else
         self.name = name
     end

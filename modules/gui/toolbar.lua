@@ -408,7 +408,7 @@ for _, element_define in ipairs(Gui.top_elements) do
     local id = to_datastore_id(element_define)
     if datastore_id_map[id] then
         -- ids must be unique across all top elements or persisted state becomes ambiguous
-        error(string.format("All toolbar elements need a unique id to be saved correctly, %d (%s) and %d (%s) share the id %s",
+        error(string.format("All toolbar elements need a unique id to be saved correctly, %s (%s) and %s (%s) share the id %s",
             datastore_id_map[id].uid, datastore_id_map[id].defined_at, element_define.uid, element_define.defined_at, id
         ))
     end

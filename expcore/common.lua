@@ -46,6 +46,33 @@ function Common.caller_file(source)
     return debug.getinfo(source, 'S').source:match('^.+__level__/(.+)$'):sub(1, -5)
 end
 
+-- Per-file counters for Common.registration_key
+local registration_counts = {}
+
+--- Returns a stable key "<file>#<n>" for something being registered while a file loads
+-- <file> is the file whose top-level code is running (the nearest main chunk on the stack, so helpers
+-- and factory functions that register on a module's behalf are attributed to that module) and <n>
+-- counts the keys taken from that file. Unlike a global load-order counter, the key does not change
+-- when other modules are added, removed or reordered, so it is safe to persist in a save (e.g. in GUI
+-- element names and tags).
+-- @treturn string the key
+function Common.registration_key()
+    local level = 2
+    while true do
+        local info = debug.getinfo(level, 'S')
+        if not info then
+            error('registration_key can only be called while a file is loading', 2)
+        end
+        if info.what == 'main' then
+            local file = info.source:match('__level__/(.+)%.lua$') or info.source
+            local n = (registration_counts[file] or 0) + 1
+            registration_counts[file] = n
+            return file..'#'..n
+        end
+        level = level + 1
+    end
+end
+
 --- Get where the source at the given stack level was defined, as 'file:function'
 -- @tparam integer|function source the stack level to inspect (2 = the direct caller) or a function object
 -- @treturn string the file path and function name
