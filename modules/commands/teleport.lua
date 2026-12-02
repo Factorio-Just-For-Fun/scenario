@@ -5,6 +5,20 @@
 
 local Commands = require 'expcore.commands' --- @dep expcore.commands
 require 'config.expcore.command_general_parse'
+require 'config.expcore.command_role_parse'
+
+--- Parses the player being moved: they must be alive and, unless it is the acting player
+-- themselves, ranked below the acting player (rank-only 'player-role', so report-immune
+-- players can still be moved by someone who outranks them). rcon acts with the root role.
+local function moved_player_parse(input, player, reject)
+    local input_player = Commands.parse('player', input, player, reject)
+    if not input_player then return end -- nil check
+    if not player or input_player.index ~= player.index then
+        input_player = Commands.parse('player-role', input_player.name, player, reject)
+        if not input_player then return end -- nil check
+    end
+    return Commands.parse('player-alive', input_player.name, player, reject)
+end
 
 --- Teleports one player (or the vehicle they are in) to another player's position
 -- @tparam LuaPlayer from_player the player to move
@@ -43,11 +57,11 @@ end
 
 --- Teleports a player to another player.
 -- @command teleport
--- @tparam LuaPlayer from_player the player that will be teleported, must be alive
+-- @tparam LuaPlayer from_player the player that will be teleported, must be alive and ranked below you (or yourself)
 -- @tparam LuaPlayer to_player the player to teleport to, must be online (if dead goes to where they died)
 -- nb: admin only (admin_only flag) and requires the command/teleport role permission
 Commands.new_command('teleport', {'expcom-tp.description-tp'}, 'Teleports a player to another player.')
-:add_param('from_player', false, 'player-alive')
+:add_param('from_player', false, moved_player_parse)
 :add_param('to_player', false, 'player-online')
 :add_alias('tp')
 :set_flag('admin_only')
@@ -64,10 +78,10 @@ end)
 
 --- Teleports a player to you.
 -- @command bring
--- @tparam LuaPlayer player the player that will be teleported, must be alive
+-- @tparam LuaPlayer player the player that will be teleported, must be alive and ranked below you
 -- nb: admin only (admin_only flag) and requires the command/bring role permission
 Commands.new_command('bring', {'expcom-tp.description-bring'}, 'Teleports a player to you.')
-:add_param('player', false, 'player-alive')
+:add_param('player', false, moved_player_parse)
 :set_flag('admin_only')
 :register(function(player, from_player)
     if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
