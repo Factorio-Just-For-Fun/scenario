@@ -23,7 +23,7 @@ Commands.new_command('jail', {'expcom-jail.description-jail'}, 'Puts a player in
     local action_player_name_color = format_chat_player_name(action_player)
     local by_player_name_color = format_chat_player_name(player)
     local player_name = get_actor_name(player)
-    if Jail.jail_player(action_player, player_name, reason) then
+    if Jail.jail_player(action_player, player_name) then
         game.print{'expcom-jail.give', action_player_name_color, by_player_name_color, reason}
     else
         return Commands.error{'expcom-jail.already-jailed', action_player_name_color}

@@ -35,7 +35,7 @@ Event.add(Reports.events.on_player_reported, function(event)
     if (Reports.count_reports(player) > 1) and (total_playtime > math.max(player.online_time * 2, 108000)) then
         local player_name_color = format_chat_player_name(player)
         -- jail_player returns nil if the player was already jailed, so only announce a new jailing
-        if Jail.jail_player(player, '<reports>', 'Reported by too many players, please wait for a moderator.') then
+        if Jail.jail_player(player, '<reports>') then
             game.print{'report-jail.jail', player_name_color}
         end
     end

@@ -33,7 +33,7 @@ Event.add(Protection.events.on_repeat_violation, function(event)
 
     local player_name_color = format_chat_player_name(player)
     -- jail_player returns nil if the player was already jailed, so only announce a new jailing
-    if Jail.jail_player(player, '<protection>', 'Removed too many protected entities, please wait for a moderator.') then
+    if Jail.jail_player(player, '<protection>') then
         game.print{'protection-jail.jail', player_name_color}
     end
 end)
