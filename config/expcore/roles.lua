@@ -10,9 +10,6 @@ local Statistics = PlayerData.Statistics
 Roles.define_flag_trigger('is_admin',function(player,state)
     player.admin = state
 end)
-Roles.define_flag_trigger('is_spectator',function(player,state)
-    player.spectator = state
-end)
 
 --- Admin Roles
 -- 'Default' is Factorio's built-in group: the second argument (true) selects the native
@@ -20,7 +17,6 @@ end)
 Roles.new_role('System')
 :set_permission_group('Default', true)
 :set_flag('is_admin')
-:set_flag('is_spectator')
 :set_flag('report-immune')
 :set_allow_all()
 
@@ -28,7 +24,6 @@ Roles.new_role('Administrator')
 :set_permission_group('Admin')
 :set_custom_color{r=233,g=63,b=233}
 :set_flag('is_admin')
-:set_flag('is_spectator')
 :set_flag('report-immune')
 :set_flag('deconlog-bypass')
 :set_parent('Moderator')
@@ -43,7 +38,6 @@ Roles.new_role('Moderator')
 :set_permission_group('Admin')
 :set_custom_color{r=0,g=170,b=0}
 :set_flag('is_admin')
-:set_flag('is_spectator')
 :set_flag('report-immune')
 :set_flag('deconlog-bypass')
 :set_parent('Veteran')
@@ -85,7 +79,6 @@ Roles.new_role('Moderator')
 Roles.new_role('Supporter')
 :set_permission_group('Trusted')
 :set_custom_color{r=230,g=99,b=34}
-:set_flag('is_spectator')
 :set_parent('Veteran')
 :allow{
     'command/tag-color',
