@@ -492,11 +492,12 @@ ToolbarState:on_load(function(player_name, value)
     -- Read the order from the value (unknown or duplicate ids, e.g. a button removed in a version update, are skipped)
     local elements = {}
     local element_hash = {}
-    for index, id in ipairs(value[1]) do
+    for _, id in ipairs(value[1]) do
         local element = datastore_id_map[id]
         if element and not element_hash[element.uid] then
             element_hash[element.uid] = true
-            elements[index] = {
+            -- Append rather than use the saved index, skipped ids would otherwise leave holes
+            elements[#elements + 1] = {
                 element_uid = element.uid,
                 favourite = favourites[id] or false,
             }
@@ -514,7 +515,7 @@ ToolbarState:on_load(function(player_name, value)
     local left_flows = {}
     for _, id in ipairs(value[3]) do
         local element = datastore_id_map[id]
-        if element.left_flow_element then
+        if element and element.left_flow_element then
             left_flows[element.left_flow_element] = true
         end
     end
