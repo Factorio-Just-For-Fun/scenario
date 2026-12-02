@@ -63,6 +63,37 @@ local function get_index(_, key)
     end
 end
 
+--- Returns the first non-serializable value type found in value (function or thread), or nil
+-- interface_env lives in storage, which can't save functions or coroutines (save would fail);
+-- tables are checked recursively, LuaObjects (userdata) are fine
+-- @tparam any value the value to check
+-- @tparam[opt] table seen tables already checked, guards against cycles
+-- @treturn string|nil the offending type name, or nil when the value can be saved
+local function find_unserializable(value, seen)
+    local value_type = type(value)
+    if value_type == 'function' or value_type == 'thread' then return value_type end
+    if value_type ~= 'table' then return end
+    seen = seen or {}
+    if seen[value] then return end
+    seen[value] = true
+    for k, v in pairs(value) do
+        local bad = find_unserializable(k, seen) or find_unserializable(v, seen)
+        if bad then return bad end
+    end
+end
+
+--- __newindex for the sandbox: writes go to the persistent interface_env, but values that
+-- storage can't save are rejected (raising inside the invocation, so it is reported as an error).
+-- /interface runs on every peer, so rejecting is deterministic; keeping such values in a
+-- non-persistent table instead would differ between the server and a client that joined later.
+local function set_index(_, key, value)
+    local bad = find_unserializable(value)
+    if bad then
+        error('cannot store a '..bad..' in the persistent interface env "'..tostring(key)..'"; use a local instead', 2)
+    end
+    interface_env[key] = value
+end
+
 --- Evaluates arbitrary Lua supplied via chat in a sandbox env and returns the result; the admin debug escape hatch
 -- @command interface
 -- @tparam string invocation the Lua chunk to compile and run (a bare expression gets an implicit `return`)
@@ -78,10 +109,10 @@ Commands.new_command('interface', {'expcom-interface.description'}, 'Sends an in
     end
 
     -- the sandbox _ENV: reads fall through get_index (env → modules → _G),
-    -- writes land in the persistent interface_env, so variables survive between invocations
+    -- writes land in the persistent interface_env (via set_index), so variables survive between invocations
     local _env = setmetatable({}, {
         __index = get_index,
-        __newindex = interface_env
+        __newindex = set_index
     })
 
     -- If the command is ran by a player then load the dynamic values
@@ -99,6 +130,15 @@ Commands.new_command('interface', {'expcom-interface.description'}, 'Sends an in
 
     -- Run the invocation
     local success, rtn = pcall(invocation_func)
+
+    -- set_index only sees top-level writes; drop any stored value that was mutated afterwards to hold
+    -- something unsaveable (e.g. t.f = function() end on a stored table) so the save can't break
+    for key, value in pairs(interface_env) do
+        if find_unserializable(value) then
+            interface_env[key] = nil
+            Commands.print('interface: removed "'..tostring(key)..'" from the persistent env, it held a function or coroutine')
+        end
+    end
     if not success then
         -- strip the absolute scenario path from runtime error messages before showing them
         local err = rtn:gsub('%.%.%..-/temp/currently%-playing', '')
