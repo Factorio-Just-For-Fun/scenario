@@ -10,6 +10,8 @@ require 'config.expcore.command_role_parse'
 require 'config.expcore.command_color_parse'
 
 local sanitize_chat_string = _C.sanitize_chat_string --- @dep expcore.common
+local format_chat_colour = _C.format_chat_colour --- @dep expcore.common
+local Colours = require 'utils.color_presets' --- @dep utils.color_presets
 
 --- Stores the tag for a player
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
@@ -20,14 +22,16 @@ local PlayerTagColors = PlayerData.Settings:combine('TagColor')
 --[[-- Apply a player's tag + colour to their in-game chat tag (shown after their name in chat).
 @tparam LuaPlayer player the player whose tag to set
 @tparam[opt] string tag the tag text; nil/'' clears the tag
-@tparam[opt] string color the tag colour name; when given, the tag text is wrapped in a [color=NAME] tag
+@tparam[opt] string color the preset colour name; when given, the tag text is wrapped in a [color=r,g,b] tag
 @usage-- set_tag(game.player, 'dev', 'red')
 ]]
 local set_tag = function (player, tag, color)
     if tag == nil or tag == '' then
         player.tag = ''
-    elseif color then
-        player.tag = '- [color='.. color ..']'..tag..'[/color]'
+    elseif color and Colours[color] then
+        -- chat [color=...] only accepts r,g,b values or 14 fixed names, most preset names
+        -- (firebrick, tomato, ...) are not among them, so resolve the preset to its RGB values
+        player.tag = '- '..format_chat_colour(tag, Colours[color])
     else
         player.tag = '- '..tag
     end
