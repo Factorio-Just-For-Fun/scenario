@@ -1,6 +1,5 @@
 local Global = require 'utils.global' --- @dep utils.global
 local Event = require 'utils.event' --- @dep utils.event
-local mod_gui = require 'mod-gui' --- @dep mod-gui
 
 local Gui = {}
 -- Per-element data store; persisted in storage (see Global.register) so it survives save/load
@@ -104,40 +103,10 @@ Gui.on_checked_state_changed = handler_factory('on_gui_checked_state_changed')
 -- Adds a player field to the event table.
 Gui.on_click = handler_factory('on_gui_click')
 
--- Register a handler for the on_gui_closed event for a custom LuaGuiElements with element_name.
--- Registering multiple handlers for the same element name is allowed; they all fire.
--- Guarantees that the element and the player are valid when calling the handler.
--- Adds a player field to the event table.
-Gui.on_custom_close = handler_factory('on_gui_closed')
-
--- Register a handler for the on_gui_elem_changed event for LuaGuiElements with element_name.
--- Registering multiple handlers for the same element name is allowed; they all fire.
--- Guarantees that the element and the player are valid when calling the handler.
--- Adds a player field to the event table.
-Gui.on_elem_changed = handler_factory('on_gui_elem_changed')
-
--- Register a handler for the on_gui_selection_state_changed event for LuaGuiElements with element_name.
--- Registering multiple handlers for the same element name is allowed; they all fire.
--- Guarantees that the element and the player are valid when calling the handler.
--- Adds a player field to the event table.
-Gui.on_selection_state_changed = handler_factory('on_gui_selection_state_changed')
-
 -- Register a handler for the on_gui_text_changed event for LuaGuiElements with element_name.
 -- Registering multiple handlers for the same element name is allowed; they all fire.
 -- Guarantees that the element and the player are valid when calling the handler.
 -- Adds a player field to the event table.
 Gui.on_text_changed = handler_factory('on_gui_text_changed')
-
--- Register a handler for the on_gui_value_changed event for LuaGuiElements with element_name.
--- Registering multiple handlers for the same element name is allowed; they all fire.
--- Guarantees that the element and the player are valid when calling the handler.
--- Adds a player field to the event table.
-Gui.on_value_changed = handler_factory('on_gui_value_changed')
-
---- Returns the player's top element flow: the LuaGuiElement that top/toolbar elements are added to.
--- Backed by mod_gui.get_button_flow; each player has their own top flow.
--- @tparam LuaPlayer player the player whose top flow to get
--- @treturn LuaGuiElement the top element flow for that player
-Gui.get_top_element_flow = mod_gui.get_button_flow
 
 return Gui

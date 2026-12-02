@@ -322,33 +322,12 @@ end
 --- Element Events.
 -- @section elementEvents
 
---- Called when the player opens a GUI.
--- @tparam function handler the event handler which will be called
--- @usage element_define:on_open(function(event)
---  event.player.print(table.inspect(event))
---end)
-Gui._prototype_element.on_open = event_handler_factory(defines.events.on_gui_opened)
-
---- Called when the player closes the GUI they have open.
--- @tparam function handler the event handler which will be called
--- @usage element_define:on_close(function(event)
---  event.player.print(table.inspect(event))
---end)
-Gui._prototype_element.on_close = event_handler_factory(defines.events.on_gui_closed)
-
 --- Called when LuaGuiElement is clicked.
 -- @tparam function handler the event handler which will be called
 -- @usage element_define:on_click(function(event)
 --  event.player.print(table.inspect(event))
 --end)
 Gui._prototype_element.on_click = event_handler_factory(defines.events.on_gui_click)
-
---- Called when a LuaGuiElement is confirmed, for example by pressing Enter in a textfield.
--- @tparam function handler the event handler which will be called
--- @usage element_define:on_confirmed(function(event)
---  event.player.print(table.inspect(event))
---end)
-Gui._prototype_element.on_confirmed = event_handler_factory(defines.events.on_gui_confirmed)
 
 --- Called when LuaGuiElement checked state is changed (related to checkboxes and radio buttons).
 -- @tparam function handler the event handler which will be called
@@ -357,27 +336,6 @@ Gui._prototype_element.on_confirmed = event_handler_factory(defines.events.on_gu
 --end)
 Gui._prototype_element.on_checked_changed = event_handler_factory(defines.events.on_gui_checked_state_changed)
 
---- Called when LuaGuiElement element value is changed (related to choose element buttons).
--- @tparam function handler the event handler which will be called
--- @usage element_define:on_elem_changed(function(event)
---  event.player.print(table.inspect(event))
---end)
-Gui._prototype_element.on_elem_changed = event_handler_factory(defines.events.on_gui_elem_changed)
-
---- Called when LuaGuiElement element location is changed (related to frames in player.gui.screen).
--- @tparam function handler the event handler which will be called
--- @usage element_define:on_location_changed(function(event)
---  event.player.print(table.inspect(event))
---end)
-Gui._prototype_element.on_location_changed = event_handler_factory(defines.events.on_gui_location_changed)
-
---- Called when LuaGuiElement selected tab is changed (related to tabbed-panes).
--- @tparam function handler the event handler which will be called
--- @usage element_define:on_tab_changed(function(event)
---  event.player.print(table.inspect(event))
---end)
-Gui._prototype_element.on_tab_changed = event_handler_factory(defines.events.on_gui_selected_tab_changed)
-
 --- Called when LuaGuiElement selection state is changed (related to drop-downs and listboxes).
 -- @tparam function handler the event handler which will be called
 -- @usage element_define:on_selection_changed(function(event)
@@ -385,26 +343,12 @@ Gui._prototype_element.on_tab_changed = event_handler_factory(defines.events.on_
 --end)
 Gui._prototype_element.on_selection_changed = event_handler_factory(defines.events.on_gui_selection_state_changed)
 
---- Called when LuaGuiElement switch state is changed (related to switches).
--- @tparam function handler the event handler which will be called
--- @usage element_define:on_switch_changed(function(event)
---  event.player.print(table.inspect(event))
---end)
-Gui._prototype_element.on_switch_changed = event_handler_factory(defines.events.on_gui_switch_state_changed)
-
 --- Called when LuaGuiElement text is changed by the player.
 -- @tparam function handler the event handler which will be called
 -- @usage element_define:on_text_changed(function(event)
 --  event.player.print(table.inspect(event))
 --end)
 Gui._prototype_element.on_text_changed = event_handler_factory(defines.events.on_gui_text_changed)
-
---- Called when LuaGuiElement slider value is changed (related to the slider element).
--- @tparam function handler the event handler which will be called
--- @usage element_define:on_value_changed(function(event)
---  event.player.print(table.inspect(event))
---end)
-Gui._prototype_element.on_value_changed = event_handler_factory(defines.events.on_gui_value_changed)
 
 -- Module return
 return Gui
