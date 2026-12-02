@@ -9,7 +9,7 @@ require 'config.expcore.command_general_parse'
 --- Teleports one player (or the vehicle they are in) to another player's position
 -- @tparam LuaPlayer from_player the player to move
 -- @tparam LuaPlayer to_player the player to move to (their position and surface are the target)
--- @treturn boolean true when a spot was found and a teleport was attempted, false when no spot was found
+-- @treturn boolean true when the player (or their vehicle) was teleported, false otherwise
 local function teleport(from_player, to_player)
     local surface = to_player.surface
     -- snap the target position to somewhere a character can actually stand (radius 32, one attempt)
@@ -20,32 +20,24 @@ local function teleport(from_player, to_player)
         return false
     end
 
-    if from_player.vehicle then
-        -- Teleport the entity
-        local entity = from_player.vehicle
-        local goto_position = surface.find_non_colliding_position(entity.name, position, 32, 1)
-
-        -- entity.teleport(pos, surface) (cross-surface) is only allowed for cars; other vehicles
-        -- can only be teleported on their own surface via entity.teleport(pos)
-        if entity.type == "car" then
-            entity.teleport(goto_position, surface)
-        elseif surface.index == entity.surface.index then
-            -- Try teleport the entity
-            if not entity.teleport(goto_position) then
-                from_player.driving = false
-                from_player.teleport(position, surface)
+    local entity = from_player.vehicle
+    if entity then
+        -- only players, cars and spidertrons can be teleported cross-surface; other vehicles
+        -- (trains, etc.) can only be teleported on their own surface
+        local can_move = entity.type == 'car' or entity.type == 'spider-vehicle'
+            or surface.index == entity.surface.index
+        if can_move then
+            local goto_position = surface.find_non_colliding_position(entity.name, position, 32, 1)
+            if goto_position and entity.teleport(goto_position, surface) then
+                return true
             end
-        else
-            -- a non-car vehicle can't be moved cross-surface: leave it on its own surface
-            -- and teleport the driver, same as the same-surface failure fallback
-            from_player.driving = false
-            from_player.teleport(position, surface)
         end
-    else
-        -- Teleport the player
-        from_player.teleport(position, surface)
+        -- the vehicle couldn't be moved: leave it behind and teleport the driver instead
+        from_player.driving = false
     end
-    return true
+
+    -- Teleport the player
+    return from_player.teleport(position, surface)
 end
 
 --- Teleports a player to another player.
