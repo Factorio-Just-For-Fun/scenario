@@ -60,3 +60,6 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
+
+# Local smoke-test workspace (.github/scripts/smoke-test.sh)
+/.smoke/

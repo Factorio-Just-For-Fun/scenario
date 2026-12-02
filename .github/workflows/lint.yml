@@ -21,3 +21,20 @@ jobs:
 
       - name: Run luacheck
         run: luacheck .
+
+  smoke-test:
+    name: smoke test (headless Factorio)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run smoke test
+        run: .github/scripts/smoke-test.sh
+
+      - name: Upload server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-logs
+          path: ${{ runner.temp }}/logs

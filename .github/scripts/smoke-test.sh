@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# Smoke test: run the scenario on a headless Factorio server and check for Lua errors.
+#
+#   1. start a new map from the scenario (control.lua + on_init), let it tick, save it
+#   2. load that save (on_load + first-tick migrations), let it tick, save again
+#   3. load the re-saved map once more
+#
+# Any Lua error in the server output, a server that exits early, or a save that is not written
+# fails the run. Saving also proves storage holds nothing unsaveable (e.g. functions).
+#
+# Environment:
+#   FACTORIO_DIR      where the headless server lives / is extracted (default: $RUNNER_TEMP/factorio
+#                     or ./.smoke/factorio); downloaded if bin/x64/factorio is missing
+#   FACTORIO_VERSION  version to download (default: stable)
+#   TICK_SECONDS      how long each phase runs once in game (default: 15)
+set -euo pipefail
+
+repo_root=$(cd "$(dirname "$0")/../.." && pwd)
+work_dir=${RUNNER_TEMP:-$repo_root/.smoke}
+factorio_dir=${FACTORIO_DIR:-$work_dir/factorio}
+version=${FACTORIO_VERSION:-stable}
+tick_seconds=${TICK_SECONDS:-15}
+scenario_name=fjff
+rcon_port=27015
+rcon_password=smoke-test
+rcon="python3 $repo_root/.github/scripts/rcon.py 127.0.0.1 $rcon_port $rcon_password"
+log_dir=$work_dir/logs
+mkdir -p "$work_dir" "$log_dir"
+
+# ---- Install the headless server ------------------------------------------------------------
+binary=$factorio_dir/bin/x64/factorio
+if [ ! -x "$binary" ]; then
+    echo "Downloading Factorio headless ($version)"
+    curl -fsSL -o "$work_dir/headless.tar.xz" "https://factorio.com/get-download/$version/headless/linux64"
+    tar -xJf "$work_dir/headless.tar.xz" -C "$(dirname "$factorio_dir")"
+fi
+"$binary" --version | head -n 1
+
+# ---- Install the scenario ---------------------------------------------------------------------
+scenario_dir=$factorio_dir/scenarios/$scenario_name
+rm -rf "$scenario_dir"
+mkdir -p "$scenario_dir"
+tar -C "$repo_root" --exclude=./.git --exclude=./.github --exclude=./.claude --exclude=./.smoke -cf - . \
+    | tar -C "$scenario_dir" -xf -
+
+saves_dir=$factorio_dir/saves
+rm -rf "$saves_dir"
+mkdir -p "$saves_dir"
+
+# No players will join, so keep the game running instead of auto-pausing, and stay off the server list
+settings=$work_dir/server-settings.json
+cat > "$settings" <<'EOF'
+{
+  "name": "FJFF smoke test",
+  "description": "CI",
+  "visibility": { "public": false, "lan": false },
+  "require_user_verification": false,
+  "auto_pause": false,
+  "autosave_interval": 0
+}
+EOF
+
+# ---- Helpers ----------------------------------------------------------------------------------
+server_pid=
+
+fail() {
+    echo "::error::$*"
+    stop_server || true
+    exit 1
+}
+
+# Lua errors: Factorio's own script error reports and the scenario's [ERROR] log lines
+check_log() {
+    local log=$1
+    if grep -nE '\[ERROR\]|Error while running|Lua error|script error|Error in event handler|Mod-loading error' "$log"; then
+        fail "Lua errors in $(basename "$log") (lines above)"
+    fi
+}
+
+start_server() {
+    local log=$1; shift
+    "$binary" "$@" \
+        --server-settings "$settings" \
+        --rcon-port "$rcon_port" --rcon-password "$rcon_password" \
+        > "$log" 2>&1 &
+    server_pid=$!
+    # wait for the map to be running
+    for _ in $(seq 1 180); do
+        if grep -q 'to(InGame)' "$log"; then return 0; fi
+        if ! kill -0 "$server_pid" 2>/dev/null; then
+            cat "$log"
+            server_pid=
+            fail "server exited before reaching the game ($(basename "$log"))"
+        fi
+        sleep 1
+    done
+    cat "$log"
+    fail "server did not reach the game within 180s ($(basename "$log"))"
+}
+
+stop_server() {
+    if [ -n "$server_pid" ] && kill -0 "$server_pid" 2>/dev/null; then
+        kill -INT "$server_pid"
+        for _ in $(seq 1 60); do
+            kill -0 "$server_pid" 2>/dev/null || break
+            sleep 1
+        done
+        kill -KILL "$server_pid" 2>/dev/null || true
+    fi
+    server_pid=
+}
+
+trap 'stop_server' EXIT
+
+# Run the map for a while, then save it through rcon and wait for the save to finish
+tick_and_save() {
+    local log=$1
+    sleep "$tick_seconds"
+    kill -0 "$server_pid" 2>/dev/null || { cat "$log"; fail "server stopped while running ($(basename "$log"))"; }
+    $rcon '/server-save' || fail "rcon /server-save failed"
+    for _ in $(seq 1 60); do
+        if grep -q 'Saving finished' "$log"; then return 0; fi
+        sleep 1
+    done
+    cat "$log"
+    fail "save did not finish ($(basename "$log"))"
+}
+
+latest_save() {
+    local save
+    save=$(ls -t "$saves_dir"/*.zip 2>/dev/null | head -n 1)
+    [ -n "$save" ] || fail "no save was written to $saves_dir"
+    echo "$save"
+}
+
+run_phase() {
+    local name=$1; shift
+    local log=$log_dir/$name.log
+    echo "---- $name"
+    start_server "$log" "$@"
+    tick_and_save "$log"
+    stop_server
+    check_log "$log"
+    echo "$name: ok"
+}
+
+# ---- Phases -----------------------------------------------------------------------------------
+run_phase new-map --start-server-load-scenario "$scenario_name"
+run_phase load-save --start-server "$(latest_save)"
+run_phase reload-save --start-server "$(latest_save)"
+
+echo "Smoke test passed"
