@@ -132,6 +132,21 @@ Gui.element(function(_, parent, name)
     return pd_data_set
 end)
 
+--[[-- Reset the stats table to its placeholder values, used when the selected player is no longer listed
+@tparam LuaGuiElement table the stats 'table' element (its children are the value labels, named by stat name)
+]]
+local function pd_clear(table)
+    for _, stat_name in pairs(PlayerData.Statistics.metadata.display_order) do
+        local metadata = PlayerData.Statistics[stat_name].metadata
+        local value = metadata.stringify_short and metadata.stringify_short(0) or metadata.stringify and metadata.stringify(0) or format_number(0)
+        table[stat_name].caption = {'readme.data-format', value, metadata.unit or ''}
+    end
+
+    for stat_name, data in pairs(computed_stats) do
+        table[stat_name].caption = {'readme.data-format', data.default, ''}
+    end
+end
+
 --[[-- Fill the stats table with the current values for a player
 @tparam LuaGuiElement table the stats 'table' element (its children are the value labels, named by stat name)
 @tparam string player_name the player to read the values for
@@ -234,7 +249,25 @@ local function gui_player_list_update()
 
     for _, player in pairs(game.connected_players) do
         local frame = Gui.get_left_element(player, pd_container)
-        frame.container['pd_st_1'].disp.table[pd_username_player.name].items = player_list
+        local dropdown = frame.container['pd_st_1'].disp.table[pd_username_player.name]
+
+        -- Replacing the items resets selected_index to 0, so restore the selection by name
+        local old_index = dropdown.selected_index
+        local selected_name = old_index > 0 and dropdown.get_item(old_index) or nil
+        dropdown.items = player_list
+
+        local new_index = 0
+        for index, name in ipairs(player_list) do
+            if name == selected_name then
+                new_index = index
+                break
+            end
+        end
+        dropdown.selected_index = new_index
+        if new_index == 0 and selected_name ~= nil then
+            -- The selected player is no longer listed, dont keep showing their stats
+            pd_clear(frame.container['pd_st_2'].disp.table)
+        end
     end
 end
 
