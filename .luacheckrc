@@ -21,10 +21,6 @@ globals = {
     'serpent',
     'util',
     'table_size',
-    'Color',
-
-    -- Provided by the freeplay base scenario (modules.factorio-control)
-    'use_silo_script',
 
     -- Defined by this scenario (control.lua + overrides/)
     '_C',
