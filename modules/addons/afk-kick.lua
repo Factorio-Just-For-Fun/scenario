@@ -41,10 +41,11 @@ Event.on_nth_tick(config.update_time, function()
         -- A player counts as active if idle for less than afk_time, or via one of the
         -- opt-in overrides (config.admin_as_active / trust_as_active / active_role).
         -- player.afk_time and player.online_time are per-session ticks, not cumulative.
+        -- Role index: lower = higher role, so "active_role or higher" is index <= active_role.index.
         if player.afk_time < config.afk_time
         or config.admin_as_active and player.admin
         or config.trust_as_active and player.online_time > config.trust_time
-        or config.active_role and (Roles.get_player_highest_role(player).index >= Roles.get_role_from_any(config.active_role).index) then
+        or config.active_role and (Roles.get_player_highest_role(player).index <= Roles.get_role_from_any(config.active_role).index) then
             -- Active player was found
             primitives.last_active = game.tick
             return
