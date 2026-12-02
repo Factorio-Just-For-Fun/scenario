@@ -38,8 +38,13 @@ local function get_task_per_tick()
     return storage.tpt
 end
 
+-- Set once the token map has been verified for this run (see verify_token_map below)
+local token_map_checked = false
+local verify_token_map -- defined below, must run before any queued work
+
 -- on_tick driver: run a budget's worth of queued tasks, then fire every timeout whose due tick has passed.
 local function on_tick()
+    verify_token_map()
     local queue = storage.task_queue
     for _ = 1, get_task_per_tick() do
         local task = Queue.peek(queue)
@@ -89,6 +94,7 @@ function Task.set_timeout_in_ticks(ticks, func_token, params)
     if not game then
         error('cannot call when game is not available', 2)
     end
+    verify_token_map()
     local time = game.tick + ticks
     local callback = {time = time, func_token = func_token, params = params}
     PriorityQueue.push(storage.callbacks, callback, comp)
@@ -114,6 +120,7 @@ end
 -- @param weight <number> (defaults to 1) weight is the number of ticks a task is expected to take.
 -- Ex. if the task is expected to repeat multiple times (ie. the function returns true and loops several ticks)
 function Task.queue_task(func_token, params, weight)
+    verify_token_map()
     weight = weight or 1
     storage.total_task_weight = storage.total_task_weight + weight
     Queue.push(storage.task_queue, {func_token = func_token, params = params, weight = weight})
@@ -125,18 +132,40 @@ end
 -- as the run that queued the work. If the signature changed, dropping the
 -- queued work is safer than calling the wrong functions with someone else's
 -- parameters.
-local function verify_token_map()
+-- storage can't be written in on_load, so on_load only compares and sets the local
+-- token_map_checked flag; the reset and the signature write happen here, called from
+-- on_tick (before any queued task runs) and from the queueing functions (so work queued
+-- by an event that fires before the first tick isn't dropped afterwards).
+-- The flag only skips the comparison: whether to write depends solely on storage, so
+-- every peer agrees (a joining client sees the server's already-updated signature and
+-- does nothing). Idempotent: once the signature matches it is a no-op.
+function verify_token_map()
+    if token_map_checked then return end
+    token_map_checked = true
     local signature = Token.signature()
-    if storage.token_signature ~= nil and storage.token_signature ~= signature then
-        log('[ERROR] Async token map changed since the work was queued; dropping the queued tasks and timeouts instead of calling the wrong functions')
-        storage.task_queue = Queue.new()
-        storage.callbacks = PriorityQueue.new()
-        storage.total_task_weight = 0
+    if storage.token_signature ~= signature then
+        -- nil means a save from before signatures were stored: nothing to compare against, keep the work
+        if storage.token_signature ~= nil then
+            log('[ERROR] Async token map changed since the work was queued; dropping the queued tasks and timeouts instead of calling the wrong functions')
+            storage.task_queue = Queue.new()
+            storage.callbacks = PriorityQueue.new()
+            storage.total_task_weight = 0
+        end
+        storage.token_signature = signature
     end
-    storage.token_signature = signature
 end
 
-Event.on_load(verify_token_map)
+-- A new game has no queued work yet: record the signature this run registered
+Event.on_init(function()
+    storage.token_signature = Token.signature()
+    token_map_checked = true
+end)
+
+-- Read-only: compare only, the write (if needed) happens in verify_token_map on the first tick
+Event.on_load(function()
+    token_map_checked = storage.token_signature == Token.signature()
+end)
+
 Event.add(defines.events.on_tick, on_tick)
 
 return Task
