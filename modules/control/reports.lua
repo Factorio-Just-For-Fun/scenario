@@ -200,6 +200,10 @@ function Reports.remove_report(player, reported_by_name, removed_by_name)
     report_removed_event(player, reported_by_name, removed_by_name)
 
     reports[reported_by_name] = nil
+    -- drop the empty table so the player no longer shows up in user_reports (e.g. /get-reports)
+    if next(reports) == nil then
+        user_reports[player.name] = nil
+    end
     return true
 end
 
