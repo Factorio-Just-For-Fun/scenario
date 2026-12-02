@@ -32,8 +32,10 @@ Event.add(Protection.events.on_repeat_violation, function(event)
     end
 
     local player_name_color = format_chat_player_name(player)
-    Jail.jail_player(player, '<protection>', 'Removed too many protected entities, please wait for a moderator.')
-    game.print{'protection-jail.jail', player_name_color}
+    -- jail_player returns nil if the player was already jailed, so only announce a new jailing
+    if Jail.jail_player(player, '<protection>', 'Removed too many protected entities, please wait for a moderator.') then
+        game.print{'protection-jail.jail', player_name_color}
+    end
 end)
 
 --- on_player_left_game: drop this player's repeat-violation counter so it doesn't carry over to a later session
