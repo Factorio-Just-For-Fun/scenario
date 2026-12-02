@@ -90,7 +90,12 @@ end)
 --- Async function called after 5 seconds (300 ticks) with no player data loaded;
 -- tells the player the load failed and ingests a {"valid":false} placeholder as if it
 -- were the external data, so a later successful load can detect it and announce the restore
-local check_data_loaded = Async.register(function(player)
+-- join_tick is the tick of the join that queued this check; the check is never cancelled, so it is ignored
+-- if the player has left, or has left and rejoined since (a newer join recorded a different tick)
+local check_data_loaded = Async.register(function(player, join_tick)
+    if not player.valid or not player.connected then return end
+    local join_ticks = storage.player_data_join_ticks
+    if not join_ticks or join_ticks[player.index] ~= join_tick then return end
     local player_data = PlayerData:get(player)
     if not player_data or not player_data.valid then
         player.print{'expcore-data.data-failed'}
@@ -142,8 +147,12 @@ end)
 --- Load player data when they join
 Event.add(defines.events.on_player_joined_game, function(event)
     local player = game.players[event.player_index]
+    -- Record this session's join tick (created lazily: this handler runs on every peer, so the write is deterministic)
+    local join_ticks = storage.player_data_join_ticks or {}
+    storage.player_data_join_ticks = join_ticks
+    join_ticks[player.index] = game.tick
     -- If the data has not loaded within 5 seconds, check_data_loaded reports the failure
-    Async.wait(300, check_data_loaded, player)
+    Async.wait(300, check_data_loaded, player, game.tick)
     -- Drop any locally stored data from a previous session so it is not mistaken for loaded data
     PlayerData:raw_set(player.name)
     -- Write a 'request' line to ext/datastore.out; the external datastore pipe answers it
