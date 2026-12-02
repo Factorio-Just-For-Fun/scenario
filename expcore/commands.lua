@@ -726,8 +726,11 @@ function Commands.run_command(command_event)
             return
         end
 
-        -- This is the reject function given to parse callbacks
+        -- This is the reject function given to parse callbacks; it records that it ran, because a parser
+        -- that chains another parser (e.g. player-role -> player) returns nil after the inner one rejected
+        local rejected = false
         local function reject(error_message)
+            rejected = true
             error_message = error_message or ''
             command_log(player, command_data, 'Invalid Param Given', raw_params, input_string)
             return Commands.error{'expcore-commands.invalid-param', param_name, error_message}
@@ -755,7 +758,8 @@ function Commands.run_command(command_event)
 
             if param_parsed == nil or param_parsed == Commands.defines.error or param_parsed == reject then
                 -- No value was returned or error was returned, if nil then give generic error
-                if param_parsed ~= Commands.defines.error then
+                -- (unless the parser already rejected with its own message)
+                if param_parsed ~= Commands.defines.error and not rejected then
                     command_log(player, command_data, 'Invalid Param Given', raw_params, raw_input, param_name)
                     Commands.error{'expcore-commands.command-error-param-format', param_name, 'please make sure it is the correct type'}
                 end
