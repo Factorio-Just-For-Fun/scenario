@@ -34,13 +34,12 @@ globals = {
     'require',
 
     -- Extensions to standard library tables:
-    -- math.round / math.clamp come from overrides/math.lua
+    -- math.round comes from overrides/math.lua
     -- table.inspect comes from overrides/table.lua (vendored inspect.lua)
     -- table.deep_copy comes from Factorio (table.deepcopy)
     -- table.array_contains / table.get_random_dictionary_entry / table.keysort
     --   come from overrides/table.lua
     'math.round',
-    'math.clamp',
     'table.inspect',
     'table.deep_copy',
     'table.array_contains',
