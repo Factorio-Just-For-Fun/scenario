@@ -246,8 +246,10 @@ function Roles.get_player_roles(player)
     local roles = Roles.config.players[player.name] or {}
     local default = Roles.config.roles[Roles.config.internal.default]
     local rtn = {default}
-    for index, role_name in ipairs(roles) do
-        rtn[index+1] = Roles.config.roles[role_name]
+    for _, role_name in ipairs(roles) do
+        -- append only roles that still exist, a removed role would leave a hole that cuts off ipairs
+        local role = Roles.config.roles[role_name]
+        if role then rtn[#rtn+1] = role end
     end
     return rtn
 end
