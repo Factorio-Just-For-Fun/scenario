@@ -28,8 +28,7 @@ local clear_filter_name = Gui.uid_name()
 -- Synchronized state, kept in storage.debug_event_view = {enabled = {}, last_events = {}, filter = ''}.
 -- It is always read from storage at the point of use (never cached in a module local), so every
 -- peer, including clients that joined later, sees the same values. It is created lazily from event
--- handlers every peer runs rather than with Global.register, because registering a new global
--- shifts the sequential storage.tokens slot of every global registered after it in existing saves.
+-- handlers every peer runs (it predates named Global.register keys, which would also work now).
 local function get_data()
     local tbl = storage.debug_event_view
     if not tbl then

@@ -58,28 +58,4 @@ function Token.signature()
     return table.concat(sites, '\x1f')
 end
 
--- Persistent store for Token.register_global, reset at control time so slot ids stay deterministic.
--- This is a separate namespace from the in-memory `tokens` map used by Token.register.
-storage.tokens = {}
-
---- Register a variable in the persistent global table and return a stable slot id.
--- Unlike Token.register the id lives in storage, so it survives save/load and can itself be
--- stored in another global; re-fetch the value any time with Token.get_global.
--- @param  var<any>
--- @return number the stable token (slot) for the variable
-function Token.register_global(var)
-    local c = #storage.tokens + 1
-
-    storage.tokens[c] = var
-
-    return c
-end
-
---- Fetch a variable previously registered with Token.register_global.
--- @param  token_id<number>
--- @return the variable stored at this slot, or nil if the id is unknown
-function Token.get_global(token_id)
-    return storage.tokens[token_id]
-end
-
 return Token
