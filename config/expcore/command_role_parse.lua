@@ -4,7 +4,6 @@
     role
     player-role
     player-role-nonimmune
-    player-role-online
     player-role-alive
 ]]
 
@@ -57,13 +56,6 @@ Commands.add_parse('player-role-nonimmune',function(input, player, reject)
         return reject{'expcore-roles.reject-immune'}
     end
     return input_player
-end)
-
---- player-role-nonimmune plus: the target must be connected
-Commands.add_parse('player-role-online',function(input, player, reject)
-    local input_player = Commands.parse('player-role-nonimmune',input, player, reject)
-    if not input_player then return end -- nil check
-    return Commands.parse('player-online',input_player.name, player, reject)
 end)
 
 --- player-role-nonimmune plus: the target must be connected with a living character
