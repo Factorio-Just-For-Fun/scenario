@@ -12,20 +12,32 @@ require 'config.expcore.command_general_parse'
 -- (keyed by name, because player.index is reassigned by Factorio as players leave/join)
 local homes = {}
 Global.register(homes, function(tbl)
+    -- runs in on_load: only re-bind here, game is unavailable and storage is read-only
     homes = tbl
-    -- migrate legacy entries keyed by player.index to the stable name key; entries whose
-    -- player can't be resolved (left since) are dropped
-    for index, home in pairs(tbl) do
-        local n = tonumber(index)
-        if n then
-            local player = game.players[n]
-            if player then
-                tbl[player.name] = home
-            end
-            tbl[index] = nil
-        end
-    end
 end)
+
+--- Returns the home entry for a player, migrating a legacy player.index-keyed entry on first use
+-- Older saves keyed homes by player.index; only number-typed keys are legacy (a player whose name is
+-- digits uses a string key). The move happens inside a command handler, which every peer runs, and
+-- only depends on storage contents, so it is deterministic and idempotent.
+-- @tparam LuaPlayer player the player whose home entry to get
+-- @tparam[opt=false] boolean create when true, an empty entry is created if none exists
+-- @treturn table|nil the home entry { [1]=home position, [2]=return position }
+local function get_home(player, create)
+    local home = homes[player.name]
+    if home then return home end
+    local legacy = homes[player.index]
+    if legacy then
+        homes[player.index] = nil
+        homes[player.name] = legacy
+        return legacy
+    end
+    if create then
+        home = {}
+        homes[player.name] = home
+        return home
+    end
+end
 
 --- Teleports a player to a position, falling back to the nearest non-colliding spot
 -- @tparam LuaPlayer player the player to teleport
@@ -56,7 +68,7 @@ end
 -- nb: your current position is recorded first, so it becomes the /return point
 Commands.new_command('home', {'expcom-home.description-home'}, 'Teleports you to your home location')
 :register(function(player)
-    local home = homes[player.name]
+    local home = get_home(player)
     if not home or not home[1] then
         return Commands.error{'expcom-home.no-home'}
     end
@@ -71,11 +83,7 @@ end)
 -- nb: no admin_only flag; requires the command/home-set role permission
 Commands.new_command('home-set', {'expcom-home.description-home-set'}, 'Sets your home location to your current position')
 :register(function(player)
-    local home = homes[player.name]
-    if not home then
-        home = {}
-        homes[player.name] = home
-    end
+    local home = get_home(player, true)
     local pos = floor_pos(player.position)
     home[1] = pos
     Commands.print{'expcom-home.home-set', pos.x, pos.y}
@@ -86,7 +94,7 @@ end)
 -- nb: no admin_only flag; requires the command/home-get role permission
 Commands.new_command('home-get', {'expcom-home.description-home-get'}, 'Returns your current home location')
 :register(function(player)
-    local home = homes[player.name]
+    local home = get_home(player)
     if not home or not home[1] then
         return Commands.error{'expcom-home.no-home'}
     end
@@ -100,7 +108,7 @@ end)
 -- nb: your current position is recorded first, so it becomes the new /return point
 Commands.new_command('return', {'expcom-home.description-return'}, 'Teleports you to previous location')
 :register(function(player)
-    local home = homes[player.name]
+    local home = get_home(player)
     if not home or not home[2] then
         return Commands.error{'expcom-home.no-return'}
     end
