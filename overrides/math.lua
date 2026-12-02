@@ -22,16 +22,5 @@ math.round = function(num, idp)
     return math.floor(num * mult + 0.5) / mult
 end
 
--- clamps num into the range [min, max]
-math.clamp = function(num, min, max)
-    if num < min then
-        return min
-    elseif num > max then
-        return max
-    else
-        return num
-    end
-end
-
 -- the patched math table (callers ignore the return value)
 return math
