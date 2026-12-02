@@ -64,6 +64,11 @@ function Gui.left_toolbar_button(sprite, tooltip, element_define, authenticator)
 
     -- Add on_click handler to handle click events comming from the player
     button:on_click(function(player, _, _)
+        -- Check the player is allowed to use this button, it may still be shown after a role change
+        local allowed = button.authenticator
+        if type(allowed) == 'function' then allowed = allowed(player) end
+        if not allowed then return end
+
         -- Raise custom event that tells listening elements if the element has changed visibility by a player clicking
         -- Used in warp gui to handle the keep open logic
         button:raise_event{

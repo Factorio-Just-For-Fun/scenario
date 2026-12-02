@@ -114,10 +114,11 @@ local function reorder_toolbar_menu(player)
         local allowed = element_define.authenticator
         if type(allowed) == 'function' then allowed = allowed(player) end
 
-        -- Update the checkbox state and item visibility
+        -- Update the checkbox state and item visibility, rows are hidden when not allowed
         local toolbar_button = Gui.get_top_element(player, element_define)
         toolbar_button.visible = allowed and state.favourite or false
         item.checkbox.state = state.favourite
+        item.visible = allowed or false
 
         -- Update the state of the move buttons
         item.move[move_up.name].enabled = index ~= 1
@@ -245,6 +246,18 @@ end)
 :on_checked_changed(function(player, element)
     local top_flow = Gui.get_top_flow(player)
     local top_element = top_flow[element.tags.top_element_name]
+
+    -- Check the player is still allowed this button, the row may be stale after a role change
+    local element_define = Gui.defines[element.parent.tags.top_element_uid]
+    local allowed = element_define.authenticator
+    if type(allowed) == 'function' then allowed = allowed(player) end
+    if not allowed then
+        -- revert the click and hide the stale row
+        element.state = not element.state
+        element.parent.visible = false
+        return
+    end
+
     local had_visible = Gui.top_flow_has_visible_elements(player)
     top_element.visible = element.state
 
@@ -458,7 +471,8 @@ Gui.core_defines.show_top_flow:on_click(function(player, _, _)
     Gui.toggle_left_element(player, toolbar_container)
 end)
 
---[[-- Wrap the original top-flow update: after it applies role-based visibility, re-hide any button the player has not favourited
+--[[-- Wrap the original top-flow update: after it applies role-based visibility, re-hide any button the player has not favourited,
+then refresh the toolbar menu rows
 @tparam LuaPlayer player
 ]]
 local _update_top_flow = Gui.update_top_flow
@@ -471,6 +485,12 @@ function Gui.update_top_flow(player)
         local top_element = Gui.get_top_element(player, element_define)
         -- A button is visible only if allowed (handled above) AND favourited
         top_element.visible = top_element.visible and state.favourite or false
+    end
+
+    -- Refresh the toolbar menu so its rows match the authenticators (this runs on role changes);
+    -- the menu is not drawn yet when this is first called from on_player_created
+    if Gui.left_flow_loaded(player, toolbar_container) then
+        reorder_toolbar_menu(player)
     end
 end
 
