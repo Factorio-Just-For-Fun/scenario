@@ -430,7 +430,7 @@ function Roles.unassign_player(player, roles, by_player_name, skip_checks, silen
         for unassign_by_player_name, unassign_roles in pairs(unassigns) do
             if #unassign_roles > 0 then emit_player_roles_updated(valid_player, 'unassign', unassign_roles, unassign_by_player_name) end
         end
-        Roles.config.deferred_roles[player.name] = nil
+        Roles.config.deferred_roles[valid_player.name] = nil
     end
 
     if valid_player and #role_changes > 0 then
