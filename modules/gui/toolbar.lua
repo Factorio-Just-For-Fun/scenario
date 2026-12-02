@@ -331,7 +331,7 @@ Gui.element(function(definition, parent)
 
     -- Draw the toolbar control buttons
     local toggle_element = toggle_toolbar(header)
-    toggle_element.toggled = Gui.get_top_flow(player).visible
+    toggle_element.toggled = Gui.get_top_flow(player).parent.visible -- the outer frame is what toggle_top_flow hides
     reset_toolbar(header)
 
     -- Draw the toolbar list rows, one per top element, in the player's saved order
