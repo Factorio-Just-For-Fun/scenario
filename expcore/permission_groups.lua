@@ -353,9 +353,53 @@ function Permissions_Groups._prototype:print(message)
     return #players
 end
 
+--- Builds a string describing the configured groups and the game's input actions, used to detect config changes
+-- Sorted so it is identical on every peer, a new or changed group or a new input action changes the result
+local function config_signature()
+    local parts = {}
+    local action_names = {}
+    for action_name, action in pairs(defines.input_action) do
+        action_names[#action_names+1] = action_name..'='..action
+    end
+    table.sort(action_names)
+    parts[1] = table.concat(action_names, ',')
+
+    local group_names = {}
+    for group_name in pairs(Permissions_Groups.groups) do
+        group_names[#group_names+1] = group_name
+    end
+    table.sort(group_names)
+    for _, group_name in ipairs(group_names) do
+        local group = Permissions_Groups.groups[group_name]
+        local actions = {}
+        for action, state in pairs(group.actions) do
+            actions[#actions+1] = action..'='..tostring(state)
+        end
+        table.sort(actions)
+        parts[#parts+1] = group_name..':'..tostring(group.allow_all_actions)..':'..table.concat(actions, ',')
+    end
+
+    return table.concat(parts, ';')
+end
+
 -- when the game starts it will make the permission groups
 Event.on_init(function()
     Permissions_Groups.reload_permissions()
+    storage.permission_groups_signature = config_signature()
+end)
+
+-- Groups are otherwise only built in on_init, and on_configuration_changed does not fire for scenario code
+-- changes, so after a load the stored signature is compared from on_tick (which every peer runs) and the
+-- groups are re-synced when it differs; the write depends only on storage, so a joining client does nothing
+local signature_checked = false
+Event.add(defines.events.on_tick, function()
+    if signature_checked then return end
+    signature_checked = true
+    local signature = config_signature()
+    if storage.permission_groups_signature ~= signature then
+        Permissions_Groups.reload_permissions()
+        storage.permission_groups_signature = signature
+    end
 end)
 
 return Permissions_Groups
