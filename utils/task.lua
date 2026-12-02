@@ -11,19 +11,20 @@ local Token = require 'utils.token' --- @dep utils.token
 
 local Task = {}
 
--- Persistent async state, all kept in Factorio's storage table so it survives a reload:
-storage.callbacks = storage.callbacks or PriorityQueue.new() -- min-heap of pending timeouts, earliest due time at the root
-storage.task_queue = storage.task_queue or Queue.new()         -- FIFO queue of split-up tasks to run
-storage.total_task_weight = 0                                  -- sum of weights currently queued; drives the task-per-tick budget
-storage.task_queue_speed = 1                                   -- multiplier applied to the task-per-tick budget
+-- Persistent async state, all kept in Factorio's storage table so it survives a reload.
+-- These are new-game defaults: storage is empty while control.lua runs, and on a loaded save the
+-- save's values replace them after this chunk runs, so nothing here resets a running game.
+storage.callbacks = PriorityQueue.new()  -- min-heap of pending timeouts, earliest due time at the root
+storage.task_queue = Queue.new()         -- FIFO queue of split-up tasks to run
+storage.total_task_weight = 0            -- sum of weights currently queued; drives the task-per-tick budget
+storage.task_queue_speed = 1             -- multiplier applied to the task-per-tick budget
+storage.tpt = 1                          -- cached "tasks per tick" budget, recomputed every 300 ticks (5s at 60 ticks/s)
 
 -- Heap ordering for timeouts: the callback with the earliest due time ranks first (min-heap root).
 local function comp(a, b)
     return a.time < b.time
 end
 
--- storage.tpt: cached "tasks per tick" budget, recomputed every 300 ticks (5s at 60 ticks/s)
-storage.tpt = storage.task_queue_speed
 -- Recompute the budget when the backlog is large: a bigger total_task_weight earns a bigger budget so
 -- heavy split-up work drains faster without blocking a single tick.
 local function get_task_per_tick()
