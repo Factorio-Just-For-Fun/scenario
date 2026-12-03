@@ -148,7 +148,7 @@ Roles.new_role('Regular')
 end)
 
 --- Guest/Default role
-local default = Roles.new_role('Guest')
+Roles.new_role('Guest')
 :set_permission_group('Guest')
 :set_custom_color{r=185,g=187,b=160}
 :allow{
@@ -167,14 +167,22 @@ local default = Roles.new_role('Guest')
 --- Jail role
 -- set_block_auto_assign keeps the per-minute auto-assign pass from granting roles while jailed;
 -- defer_role_changes queues any role (un)assignments until the player is unjailed;
--- the role itself allows nothing, so the disallow below is a no-op
--- (disallow() ipairses a string-keyed table) but harmless
+-- restrict_actions makes this role's allow list the only one that counts while jailed, so the
+-- Guest permissions every player has (report, tag, find-on-map, ...) do not apply
 Roles.new_role('Jail')
 :set_permission_group('Restricted')
 :set_custom_color{r=50,g=50,b=50}
 :set_block_auto_assign(true)
 :set_flag('defer_role_changes')
-:disallow(default.allowed_actions)
+:set_flag('restrict_actions')
+:allow{
+    'command/list-roles',
+    'command/server-ups',
+    'command/save-data',
+    'command/preference',
+    'command/set-preference',
+    'gui/player-list'
+}
 
 --- System defaults which are required to be set
 -- root role: acts with full permissions for server actions; every player also always has the default role

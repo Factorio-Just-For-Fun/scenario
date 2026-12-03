@@ -512,7 +512,8 @@ function Roles.player_has_flag(player, flag_name)
     return false
 end
 
---[[-- A test for weather a player has at least one role which is allowed the given action
+--[[-- A test for weather a player has at least one role which is allowed the given action;
+if the player has any role with the restrict_actions flag, only those roles are tested
 @tparam LuaPlayer player the player to test the roles of
 @tparam string action the name of the action that is being tested for
 @treturn boolean true if the player has at least one role which is allowed this action, false otherwise, nil for errors
@@ -524,6 +525,16 @@ local allowed = Roles.player_allowed(game.player, 'command/kill')
 function Roles.player_allowed(player, action)
     local roles = Roles.get_player_roles(player)
     if not roles then return end
+    -- A role flagged restrict_actions (e.g. Jail) replaces the player's other roles for permission checks,
+    -- including the default role every player has: only the restricting roles' own allowed actions count
+    local restricting
+    for _, role in ipairs(roles) do
+        if role:has_flag('restrict_actions') then
+            restricting = restricting or {}
+            restricting[#restricting+1] = role
+        end
+    end
+    if restricting then roles = restricting end
     for _, role in ipairs(roles) do
         if role:is_allowed(action) then
             return true
