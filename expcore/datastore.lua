@@ -271,6 +271,13 @@ function DatastoreManager.ingest(action, datastoreName, key, valueJson)
     elseif action == 'propagate' or action == 'request' then
         local success, value = pcall(helpers.json_to_table, valueJson)
         if not success or value == nil then value = tonumber(valueJson) or valueJson end
+        -- A datastore with children (e.g. PlayerData) keeps each child's data in a field of its value, so its
+        -- value must be a table: a string or number from the external source would make every child access
+        -- index a non-table. Treat it as "no data" instead.
+        if value ~= nil and type(value) ~= 'table' and next(datastore.children) then
+            log('[ERROR] Datastore ingest: ignoring non-table value for '..datastoreName..' key '..key)
+            value = nil
+        end
         local old_value = datastore:raw_get(key)
         value = datastore:raise_event('on_load', key, value, old_value)
         datastore:set(key, value)
@@ -444,7 +451,7 @@ self:write_action('save', 'TestKey', 'Foo')
 function Datastore:write_action(action, key, value)
     local data = {action, self.name, key}
     if value ~= nil then
-        data[4] = type(value) == 'table' and helpers.table_to_json(value) or value
+        data[4] = type(value) == 'table' and helpers.table_to_json(value) or tostring(value) -- tostring: table.concat rejects booleans
     end
     helpers.write_file('ext/datastore.out', table.concat(data, ' ')..'\n', true, 0)
 end
