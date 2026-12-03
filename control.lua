@@ -8,7 +8,7 @@ log('[START] -----| Explosive Gaming Scenario Loader |-----')
 log('[INFO] Setting up lua environment')
 
 -- Require the global overrides
-require 'overrides.stages' -- defines the _STAGE ids and the initial _LIFECYCLE; runtime checks guard on _LIFECYCLE == 8
+require 'overrides.stages' -- defines the _STAGE ids and the initial _LIFECYCLE; registration guards check _LIFECYCLE
 require 'overrides.print' -- re-routes print() through log() so it reaches the server log (built-in print() only writes to stdout)
 require 'overrides.math' -- adds math.round
 require 'overrides.table' -- adds a lot of utility functions to the table module (get_index, keysort, deep_copy, ...)

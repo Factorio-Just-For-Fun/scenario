@@ -13,6 +13,7 @@ _STAGE = {
 }
 
 -- The current lifecycle stage; starts at control and is advanced by utils/event_core.lua
--- (5 = on_init, 6 = on_load, then 8 = runtime). Code guards on _LIFECYCLE == 8 to mean "runtime"
--- (e.g. utils/token.lua, utils/event.lua, expcore/common.lua)
+-- (5 = on_init, 6 = on_load, then 8 = runtime). Token, Global and Datastore registration
+-- (utils/token.lua, utils/global.lua, expcore/datastore.lua) is only allowed while _LIFECYCLE == _STAGE.control;
+-- utils/event.lua and expcore/common.lua guard on 8 (runtime)
 _LIFECYCLE = _STAGE.control
