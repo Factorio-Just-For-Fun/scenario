@@ -110,6 +110,12 @@ Gui.on_click(
 
 -- Render the debug info of the datastore named in the input box
 local function update_dump(text_input, data)
+    -- Datastore.debug(name) asserts on an unknown name, which every partly typed name is: mark it red instead
+    if not Datastore.debug()[text_input.text] then
+        text_input.style.font_color = Color.red
+        return
+    end
+    text_input.style.font_color = Color.black
     local content = Datastore.debug(text_input.text)
     local content_string = {}
     for key, value in pairs(content) do
@@ -118,7 +124,7 @@ local function update_dump(text_input, data)
     data.right_panel.text = concat(content_string, '\n')
 end
 
--- Re-render on every keystroke in the input box (an unknown name asserts)
+-- Re-render on every keystroke in the input box (an unknown name is marked red)
 Gui.on_text_changed(
     input_text_box_name,
     function(event)

@@ -3,14 +3,13 @@ local browse_view = require 'modules.gui.debug.browse_view' --- @dep modules.gui
 
 -- Browsing the tables registered through utils.global (stored by name in storage.globals).
 -- Thin browse_view variant: one entry per registered table (label is its "file#n" key);
--- values are read lazily via the key and the expression storage.globals['<key>'] is pre-filled
+-- values are read lazily via the key
 return browse_view('Global', function()
     local entries = {}
     for key in pairs(Global.names) do
         entries[#entries+1] = {
             name = key,
-            key = key,
-            expression = "storage.globals['"..key.."']"
+            key = key
         }
     end
     return entries

@@ -4,8 +4,6 @@ local Color = require 'utils.color_presets' --- @dep utils.color_presets
 local Model = require 'modules.gui.debug.model' --- @dep modules.gui.debug.model
 
 local dump = Model.dump
-local dump_text = Model.dump_text
-local concat = table.concat
 
 -- A debug page (see modules.gui.debug.main_view): browses the expcore.gui element defines
 local Public = {}
@@ -14,14 +12,12 @@ local Public = {}
 local header_name = Gui.uid_name()
 local left_panel_name = Gui.uid_name()
 local right_panel_name = Gui.uid_name()
-local input_text_box_name = Gui.uid_name()
 local refresh_name = Gui.uid_name()
 
 Public.name = 'Elements'
 
 -- Tree: main flow → [ left scroll pane of 'uid - file' labels,
---   right column → [ expression text-box + refresh button, read-only dump text-box ] ]
--- (like browse_view; the input box holds a Lua expression, e.g. Gui.defines[3])
+--   right column → [ refresh button, read-only dump text-box ] ]
 function Public.show(container)
     local main_flow = container.add {type = 'flow', direction = 'horizontal'}
 
@@ -38,16 +34,8 @@ function Public.show(container)
 
     local right_flow = main_flow.add {type = 'flow', direction = 'vertical'}
 
-    local right_top_flow = right_flow.add {type = 'flow', direction = 'horizontal'}
-
-    local input_text_box = right_top_flow.add {type = 'text-box', name = input_text_box_name}
-    local input_text_box_style = input_text_box.style
-    input_text_box_style.horizontally_stretchable = true
-    input_text_box_style.height = 32
-    input_text_box_style.maximal_width = 1000
-
     local refresh_button =
-        right_top_flow.add {type = 'sprite-button', name = refresh_name, sprite = 'utility/reset', tooltip = 'refresh'}
+        right_flow.add {type = 'sprite-button', name = refresh_name, sprite = 'utility/reset', tooltip = 'refresh'}
     local refresh_button_style = refresh_button.style
     refresh_button_style.width = 32
     refresh_button_style.height = 32
@@ -64,18 +52,21 @@ function Public.show(container)
 
     local data = {
         right_panel = right_panel,
-        input_text_box = input_text_box,
-        selected_header = nil
+        selected_header = nil,
+        selected_id = nil
     }
 
-    -- Shared view state, reachable from any of the three elements below
-    Gui.set_data(input_text_box, data)
+    -- Shared view state, reachable from the left panel and the refresh button
     Gui.set_data(left_panel, data)
     Gui.set_data(refresh_button, data)
 end
 
--- Selecting an element define: highlight the label, put a reference to it in the input box
--- and dump its debug info (draw/style/events)
+-- Dump an element define's debug info (draw/style/events)
+local function show_define(data, element_id)
+    data.right_panel.text = dump(ExpGui.debug_info[element_id]) or 'nil'
+end
+
+-- Selecting an element define: highlight the label and dump its debug info
 Gui.on_click(
     header_name,
     function(event)
@@ -85,60 +76,28 @@ Gui.on_click(
         -- climb label → wrapper flow → left panel, which holds the shared view data
         local left_panel = element.parent.parent
         local data = Gui.get_data(left_panel)
-        local right_panel = data.right_panel
-        local selected_header = data.selected_header
-        local input_text_box = data.input_text_box
 
         -- restore the previously selected label's colour
-        if selected_header then
-            selected_header.style.font_color = Color.white
+        if data.selected_header and data.selected_header.valid then
+            data.selected_header.style.font_color = Color.white
         end
 
         element.style.font_color = Color.orange
         data.selected_header = element
+        data.selected_id = element_id
 
-        -- pre-fill an expression that resolves to the define (editable in the box)
-        input_text_box.text = concat {'Gui.defines[', element_id, ']'}
-        input_text_box.style.font_color = Color.black
-
-        local content = dump(ExpGui.debug_info[element_id]) or 'nil'
-        right_panel.text = content
+        show_define(data, element_id)
     end
 )
 
--- Evaluate the expression in the input box (game.player resolves to this player, see Model.dump_text);
--- red font marks a failed evaluation
-local function update_dump(text_input, data, player)
-    local suc, ouput = dump_text(text_input.text, player)
-    if not suc then
-        text_input.style.font_color = Color.red
-    else
-        text_input.style.font_color = Color.black
-        data.right_panel.text = ouput
-    end
-end
-
--- Re-evaluate on every keystroke in the input box
-Gui.on_text_changed(
-    input_text_box_name,
-    function(event)
-        local element = event.element
-        local data = Gui.get_data(element)
-
-        update_dump(element, data, event.player)
-    end
-)
-
--- Re-evaluate the current input box content
+-- Re-dump the selected define
 Gui.on_click(
     refresh_name,
     function(event)
-        local element = event.element
-        local data = Gui.get_data(element)
-
-        local input_text_box = data.input_text_box
-
-        update_dump(input_text_box, data, event.player)
+        local data = Gui.get_data(event.element)
+        if data.selected_id ~= nil then
+            show_define(data, data.selected_id)
+        end
     end
 )
 

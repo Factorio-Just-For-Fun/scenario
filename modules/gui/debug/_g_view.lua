@@ -51,7 +51,7 @@ local ignore = {
 
 -- Browsing the Lua global environment.
 -- Thin browse_view variant: one entry per non-core _G global; values are read from _G by key
--- at click time and no expression is pre-filled
+-- at click time
 return browse_view('_G', function()
     local entries = {}
     for key in pairs(_G) do

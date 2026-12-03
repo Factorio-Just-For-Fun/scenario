@@ -1,4 +1,3 @@
-local Roles = require 'expcore.roles' --- @dep expcore.roles
 local Gui = require 'utils.gui' --- @dep utils.gui
 local table = require 'overrides.table' --- @dep overrides.table
 
@@ -135,39 +134,6 @@ function Public.dump_function(func)
     end
 
     return concat(res)
-end
-
---[[-- Evaluate a Lua expression and dump its result, for the free-text debug input boxes
-@tparam string text the expression to evaluate
-@tparam LuaPlayer player the player the expression should see as game.player
-@treturn boolean true when the expression evaluated
-@treturn string the dumped result (only when true)
-]]
-function Public.dump_text(text, player)
-    -- This evaluates arbitrary Lua: re-check the permission on every call, since the debug frame stays
-    -- open (and keeps firing text-changed events) after the player has lost the role that opened it
-    if not player or not player.valid or not Roles.player_allowed(player, 'command/debug') then
-        return false
-    end
-    -- Evaluate in an environment where game.player resolves to the given player,
-    -- without overwriting the real global game.player: the proxy shadows only 'player'
-    -- and falls through to the real game table for everything else
-    local game_proxy = setmetatable({player = player}, {__index = game})
-    local env = setmetatable({game = game_proxy}, {__index = _G})
-
-    -- 't' mode: text-only chunk; load() returns nil when the expression has a syntax error
-    local func = load('return ' .. text, 'dump_text', 't', env)
-    if not func then
-        return false
-    end
-
-    local suc, var = pcall(func)
-
-    if not suc then
-        return false
-    end
-
-    return true, dump(var)
 end
 
 return Public
