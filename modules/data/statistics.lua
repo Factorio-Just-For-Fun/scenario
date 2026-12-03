@@ -30,6 +30,13 @@ Statistics:on_load(function(player_name, player_statistics)
     if existing_data and existing_data.valid then return end
     local counters = config.counters
 
+    -- The stats come from the external data service: drop anything that is not a number so the merge
+    -- below and every later increment can rely on numeric values
+    if type(player_statistics) ~= 'table' then player_statistics = {} end
+    for key, value in pairs(player_statistics) do
+        if type(value) ~= 'number' then player_statistics[key] = nil end
+    end
+
     -- Merge all data from before you data loaded
     for key, value in pairs(Statistics:get(player_name, {})) do
         -- only real stat keys (a boolean config flag or a counters entry) are merged in

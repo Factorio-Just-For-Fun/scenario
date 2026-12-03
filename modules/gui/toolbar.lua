@@ -511,8 +511,13 @@ end
 @treturn table the rebuilt elements array (returned to become the new stored value)
 ]]
 ToolbarState:on_load(function(player_name, value)
-    -- If there is no value, do nothing
-    if value == nil then return end
+    -- If there is no value (or it is not a table, as the external data service could send), use the default state
+    if type(value) ~= 'table' then return end
+    -- Repair malformed parts rather than erroring half way and keeping the bad value
+    for i = 1, 3 do
+        if type(value[i]) ~= 'table' then value[i] = {} end
+    end
+    if type(value[4]) ~= 'boolean' then value[4] = true end
 
     -- Create a hash map of the favourites
     local favourites = {}
