@@ -11,8 +11,19 @@ local config = require 'config.popup_messages' --- @dep config.popup_messages
 Event.add(defines.events.on_entity_damaged, function(event)
     local entity = event.entity
     local cause = event.cause
-    local damage = math.floor(event.original_damage_amount)
-    local health = math.floor(entity.health)
+
+    -- Decide whether there is anything to show before doing any other work: this event fires for every
+    -- damaged entity on the map (turrets vs biters, worms, ...), and almost none of them involve a character
+    local message
+    if entity.name == 'character' then
+        if not config.show_player_health then return end
+        message = {'damage-popup.player-health', math.floor(entity.health)}
+    elseif cause and cause.valid and cause.name == 'character' and config.show_player_damage then
+        message = {'damage-popup.player-damage', math.floor(event.original_damage_amount)}
+    else
+        return
+    end
+
     local health_percentage = entity.get_health_ratio()
     -- Text colour runs red (empty) -> green (full) as health drops
     local text_colour = {r=1-health_percentage, g=health_percentage, b=0}
@@ -25,23 +36,13 @@ Event.add(defines.events.on_entity_damaged, function(event)
     local p = entity.position
     local position = {x=p.x+r, y=p.y-size}
 
-    -- Sets the message: a hit character shows its remaining health; a non-character
-    -- hit by a character shows the damage the player dealt
-    local message
-    if entity.name == 'character' and config.show_player_health then
-        message = {'damage-popup.player-health', health}
-    elseif entity.name ~= 'character' and cause and cause.name == 'character' and config.show_player_damage then
-        message = {'damage-popup.player-damage', damage}
-    end
-
-    -- Outputs the message as floating text
-    if message then
-        Game.print_floating_text(
-            entity.surface,
-            position,
-            message,
-            text_colour
-        )
-    end
+    -- Outputs the message as floating text: a hit character shows its remaining health;
+    -- a non-character hit by a character shows the damage the player dealt
+    Game.print_floating_text(
+        entity.surface,
+        position,
+        message,
+        text_colour
+    )
 
 end)
