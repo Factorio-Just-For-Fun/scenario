@@ -116,7 +116,7 @@ local found = string_contains(str, 'foo')
 
 ]]
 function Common.string_contains(s, contains)
-    return s and string.find(s, contains) ~= nil
+    return s and string.find(s, contains, 1, true) ~= nil -- plain find: callers pass raw player input
 end
 
 --[[-- Writes a table object to a file in json format
