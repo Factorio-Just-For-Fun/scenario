@@ -27,6 +27,8 @@ def recv_exact(sock, n):
     return data
 
 
+# Factorio answers each command with a single packet of the full length, even past the 4096 byte
+# Source RCON limit (checked with a 20000 character reply), so one recv per command is enough.
 def recv(sock):
     (length,) = struct.unpack('<i', recv_exact(sock, 4))
     packet = recv_exact(sock, length)
