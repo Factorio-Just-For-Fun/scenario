@@ -132,9 +132,10 @@ PlayerData:on_save(function(player_name, player_data)
         return player_data
     end
 
-    local saved_player_data = { PlayerRequired = player_data.PlayerRequired, DataSavingPreference = PreferenceEnum[dataPreference] }
-    if dataPreference <= PreferenceEnum.Settings then saved_player_data.PlayerSettings = player_data.PlayerSettings end
-    if dataPreference <= PreferenceEnum.Statistics then saved_player_data.PlayerStatistics = player_data.PlayerStatistics end
+    -- keys match the child datastores combined below (Required, Settings, Statistics)
+    local saved_player_data = { Required = player_data.Required, DataSavingPreference = PreferenceEnum[dataPreference] }
+    if dataPreference <= PreferenceEnum.Settings then saved_player_data.Settings = player_data.Settings end
+    if dataPreference <= PreferenceEnum.Statistics then saved_player_data.Statistics = player_data.Statistics end
 
     return saved_player_data
 end)
