@@ -380,17 +380,21 @@ function Roles.unassign_player(player, roles, by_player_name, skip_checks, silen
     if defer_changes then
         local assign_later = Roles.config.deferred_roles[valid_player.name] or {}
         for _, role in ipairs(role_objects) do
-            local role_change = assign_later[role.name]
-            if role_change then
-                role_change.count = role_change.count - 1
-                if role_change.count == -1 then
-                    role_change.by_player_name = _C.get_actor_name(by_player_name)
-                    role_change.silent = silent
+            -- roles carrying the defer flag are removed straight away below, so they are never queued
+            -- (queueing them too made the flush announce, log and raise the unassign a second time)
+            if not role:has_flag("defer_role_changes") then
+                local role_change = assign_later[role.name]
+                if role_change then
+                    role_change.count = role_change.count - 1
+                    if role_change.count == -1 then
+                        role_change.by_player_name = _C.get_actor_name(by_player_name)
+                        role_change.silent = silent
+                    end
+                else
+                    assign_later[role.name] = {
+                        count = -1, by_player_name = _C.get_actor_name(by_player_name), silent = silent
+                    }
                 end
-            else
-                assign_later[role.name] = {
-                    count = -1, by_player_name = _C.get_actor_name(by_player_name), silent = silent
-                }
             end
         end
         Roles.config.deferred_roles[valid_player.name] = assign_later
