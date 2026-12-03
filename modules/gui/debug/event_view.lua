@@ -1,3 +1,4 @@
+local Roles = require 'expcore.roles' --- @dep expcore.roles
 local Event = require 'utils.event'
 local table = require 'overrides.table'
 local Gui = require 'utils.gui'
@@ -69,7 +70,13 @@ local function event_callback(event)
     event.name = nil
 
     local str = format('%s (id = %s): %s', name, id, Model.dump(event))
-    game.print(str)
+    -- Only players who may use the debug view see captured events: events such as on_console_chat or
+    -- on_console_command carry other players' messages, including whispers
+    for _, player in pairs(game.connected_players) do
+        if Roles.player_allowed(player, 'command/debug') then
+            player.print(str)
+        end
+    end
     log(str)
 end
 
