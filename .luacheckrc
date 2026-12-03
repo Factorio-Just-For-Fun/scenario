@@ -55,4 +55,6 @@ max_line_length = false
 -- via overrides/table.lua.
 exclude_files = {
     'overrides/inspect.lua',
+    -- local smoke-test workspace (.github/scripts/smoke-test.sh): an extracted Factorio install
+    '.smoke/**',
 }

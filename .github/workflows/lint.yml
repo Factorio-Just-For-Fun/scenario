@@ -31,6 +31,9 @@ jobs:
 
       - name: Run smoke test
         run: .github/scripts/smoke-test.sh
+        env:
+          # Pinned so a new Factorio release can't break CI without a change here; bump deliberately
+          FACTORIO_VERSION: 2.1.25
 
       - name: Upload server logs
         if: always()
