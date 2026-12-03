@@ -42,13 +42,15 @@ function Jail.jail_player(player, by_player_name)
     if has_role(player, 'Jail') then return end
     local roles = get_roles(player) -- remember the player's current roles to restore on unjail
 
-    -- Freeze the player's in-progress actions so a jailed player stops walking/mining/shooting/picking/repairing
-    player.walking_state = { walking = false, direction = player.walking_state.direction }
-    player.riding_state = { acceleration = defines.riding.acceleration.nothing, direction = player.riding_state.direction }
-    player.mining_state = { mining = false }
-    player.shooting_state = { state = defines.shooting.not_shooting, position = player.shooting_state.position }
-    player.picking_state = false
-    player.repair_state = { repairing = false, position = player.repair_state.position }
+    -- Freeze the player's in-progress actions so a jailed player stops walking/mining/shooting/picking/repairing.
+    -- Some of these error for some controllers (mining_state needs character, god or editor, so a player in
+    -- map view or waiting to respawn would throw); each reset is best-effort so the jail itself always happens.
+    pcall(function() player.walking_state = { walking = false, direction = player.walking_state.direction } end)
+    pcall(function() player.riding_state = { acceleration = defines.riding.acceleration.nothing, direction = player.riding_state.direction } end)
+    pcall(function() player.mining_state = { mining = false } end)
+    pcall(function() player.shooting_state = { state = defines.shooting.not_shooting, position = player.shooting_state.position } end)
+    pcall(function() player.picking_state = false end)
+    pcall(function() player.repair_state = { repairing = false, position = player.repair_state.position } end)
 
     -- Drop their real roles, add Jail, then re-add their roles. Because the Jail role carries the
     -- defer_role_changes flag, that final re-add is deferred and only applied when they are unjailed.
