@@ -50,29 +50,34 @@ local verify_token_map -- defined below, must run before any queued work
 local function on_tick()
     verify_token_map()
     local queue = storage.task_queue
+    -- tasks that asked to run again: put back at the end of the queue after this tick's pass, so each
+    -- runs at most once per tick and the tasks behind it get their turn instead of waiting for it to finish
+    local run_again
     for _ = 1, get_task_per_tick() do
         local task = Queue.peek(queue)
-        if task ~= nil then
-            -- result is error if not success else result is a boolean for if the task should stay in the queue.
-            local success, result = pcall(Token.get(task.func_token), task.params)
-            if not success then
-                -- task threw: log it (or re-raise in _DEBUG), then drop it and account for its weight
-                if _DEBUG then
-                    error(result)
-                else
-                    log(result)
-                end
-                Queue.pop(queue)
-                storage.total_task_weight = storage.total_task_weight - task.weight
-            elseif not result then
-                -- task signalled it is done (returned false/nil): remove it and account for its weight
-                Queue.pop(queue)
-                storage.total_task_weight = storage.total_task_weight - task.weight
+        if task == nil then break end
+        -- result is error if not success else result is a boolean for if the task should stay in the queue.
+        local success, result = pcall(Token.get(task.func_token), task.params)
+        Queue.pop(queue)
+        if not success then
+            -- task threw: log it (or re-raise in _DEBUG), then drop it and account for its weight
+            storage.total_task_weight = storage.total_task_weight - task.weight
+            if _DEBUG then
+                error(result)
             else
-                -- task asked to run again: that is next tick (as documented on queue_task), not again
-                -- now, since it stays at the head of the queue and would otherwise use the whole budget
-                break
+                log(result)
             end
+        elseif not result then
+            -- task signalled it is done (returned false/nil): drop it and account for its weight
+            storage.total_task_weight = storage.total_task_weight - task.weight
+        else
+            run_again = run_again or {}
+            run_again[#run_again + 1] = task
+        end
+    end
+    if run_again then
+        for _, task in ipairs(run_again) do
+            Queue.push(queue, task)
         end
     end
 
@@ -116,7 +121,7 @@ end
 --- Queueing allows you to split up heavy tasks which don't need to be completed in the same tick.
 -- Queued tasks are generally run 1 per tick. If the queue backs up, more tasks will be processed per tick.
 -- @param func_token <number> a token for a function stored via the token system
--- If this function returns `true` it will run again the next tick, delaying other queued tasks (see weight)
+-- If this function returns `true` it will run again on a later tick, after the tasks queued behind it (see weight)
 -- @param params <any> the argument to send to the tokened function
 -- @param weight <number> (defaults to 1) weight is the number of ticks a task is expected to take.
 -- Ex. if the task is expected to repeat multiple times (ie. the function returns true and loops several ticks)
