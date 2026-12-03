@@ -44,6 +44,7 @@ end
 --- on_update (tag changed): re-apply the combined tag + current colour
 PlayerTags:on_update(function(player_name, player_tag)
     local player = game.players[player_name]
+    if not player then return end -- data for a name that has never joined this map
     local player_tag_color = PlayerTagColors:get(player)
 
     set_tag(player, player_tag, player_tag_color)
@@ -52,6 +53,7 @@ end)
 --- on_update (tag colour changed): re-apply the combined current tag + colour
 PlayerTagColors:on_update(function(player_name, player_tag_color)
     local player = game.players[player_name]
+    if not player then return end -- data for a name that has never joined this map
     local player_tag = PlayerTags:get(player)
 
     set_tag(player, player_tag, player_tag_color)

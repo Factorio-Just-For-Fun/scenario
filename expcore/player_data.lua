@@ -142,7 +142,9 @@ end)
 
 --- Display your data preference when your data loads
 DataSavingPreference:on_load(function(player_name, dataPreference)
-    game.players[player_name].print{'expcore-data.get-preference', dataPreference or DataSavingPreference.default}
+    local player = game.players[player_name]
+    if not player then return end -- data for a name that has never joined this map
+    player.print{'expcore-data.get-preference', dataPreference or DataSavingPreference.default}
 end)
 
 --- Load player data when they join

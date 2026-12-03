@@ -513,6 +513,8 @@ end
 ToolbarState:on_load(function(player_name, value)
     -- If there is no value (or it is not a table, as the external data service could send), use the default state
     if type(value) ~= 'table' then return end
+    local player = game.get_player(player_name)
+    if not player then return end -- data for a name that has never joined this map
     -- Repair malformed parts rather than erroring half way and keeping the bad value
     for i = 1, 3 do
         if type(value[i]) ~= 'table' then value[i] = {} end
@@ -557,7 +559,6 @@ ToolbarState:on_load(function(player_name, value)
     end
 
     -- Set the visible state of all left flows
-    local player = game.get_player(player_name)
     for _, left_element in ipairs(Gui.left_elements) do
         Gui.toggle_left_element(player, left_element, left_flows[left_element] or false)
     end
