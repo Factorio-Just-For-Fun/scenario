@@ -60,7 +60,10 @@ Gui.element{
     width = 48
 }:on_click(function(player, element, _)
     -- climb dropdown → table → scroll pane → camera_set flow, which holds the camera
-    element.parent.parent.parent.cctv_display.position = player.position
+    -- physical_*: where the player's character is, not where their map (remote) view is looking
+    local display = element.parent.parent.parent.cctv_display
+    display.position = player.physical_position
+    display.surface_index = player.physical_surface_index
 end)
 
 -- Zoom the camera in by 0.05, capped at 2.0
@@ -178,26 +181,29 @@ end
 Event.add(defines.events.on_player_joined_game, gui_update)
 Event.add(defines.events.on_player_left_game, gui_update)
 
--- Every tick: in 'follow player' (1) or 'loop players' (3) mode, move each camera to the selected player's position
+-- Every tick: in 'follow player' (1) or 'loop players' (3) mode, move each camera to the selected player's position.
+-- Only cameras that are on screen are updated: every player has the (hidden) panel, so updating all of them
+-- would cost two cameras' worth of work per connected player per tick for nothing.
 Event.add(defines.events.on_tick, function(_)
     for _, player in pairs(game.connected_players) do
         -- Skip players whose gui has not loaded, get_left_element would assert
         if Gui.left_flow_loaded(player, cctv_container) then
             local frame = Gui.get_left_element(player, cctv_container)
 
-            for i=1, 2 do
+            for i=1, frame.visible and 2 or 0 do
                 local scroll_table_name = 'cctv_st_' .. i
                 local current_camera_set = frame.container.scroll[scroll_table_name]
                 local switch_index = current_camera_set.buttons.table[cctv_type.name].selected_index
 
-                if (switch_index == 1) or (switch_index == 3) then
+                if current_camera_set['cctv_display'].visible and ((switch_index == 1) or (switch_index == 3)) then
                     local selected_index = current_camera_set.buttons.table[cctv_player.name].selected_index
 
                     local selected_name = current_camera_set.buttons.table[cctv_player.name].items[selected_index]
                     local selected_player = selected_name and game.players[selected_name]
                     if selected_player then
-                        current_camera_set['cctv_display'].position = selected_player.position
-                        current_camera_set['cctv_display'].surface_index = selected_player.surface_index
+                        -- physical_*: follow the player's character, not where their map (remote) view is looking
+                        current_camera_set['cctv_display'].position = selected_player.physical_position
+                        current_camera_set['cctv_display'].surface_index = selected_player.physical_surface_index
 
                     else
                         -- the selected player left: fall back to the origin on nauvis
