@@ -30,7 +30,8 @@ Gui._mt_element.__index = Gui._prototype_element
 --- Allows the define to be called to draw the element
 function Gui._mt_element.__call(self, parent, ...)
     local element, no_events = self._draw(self, parent, ...)
-    if self._style then self._style(element.style, element, ...) end
+    -- a define may return no element (the checks below handle that), so only style one that exists
+    if self._style and element then self._style(element.style, element, ...) end
 
     -- Asserts to catch common errors
     if element then

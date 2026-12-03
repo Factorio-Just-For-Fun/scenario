@@ -30,7 +30,9 @@ end
 -- @param key <boolean> to indicate whether to return the key or value
 -- @return <any> a random element of table t
 function table.get_random_dictionary_entry(t, key)
-    local target_index = random(1, table_size(t))
+    local size = table_size(t)
+    if size == 0 then return nil end -- random(1, 0) would error
+    local target_index = random(1, size)
     local count = 1
     for k, v in pairs(t) do
         if target_index == count then
@@ -53,10 +55,16 @@ local function sortFunc(x, y) --sorts tables with mixed index types.
     local tx = type(x)
     local ty = type(y)
     if tx == ty then
-        if type(x) == 'string' then
+        if tx == 'string' then
             return string.lower(x) < string.lower(y)
-        else
+        elseif tx == 'number' then
             return x < y
+        elseif tx == 'boolean' then
+            return not x and y -- false before true
+        else
+            -- tables, userdata... have no '<'. Treat them as equal rather than erroring; their tostring is a
+            -- memory address, which can differ between peers, so ordering by it would not be deterministic
+            return false
         end
     elseif tx == 'number' then
         return true --only x is a number and goes first
