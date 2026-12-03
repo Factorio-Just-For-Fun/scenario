@@ -9,6 +9,7 @@ local Roles = require 'expcore.roles' --- @dep expcore.roles
 local Datastore = require 'expcore.datastore' --- @dep expcore.datastore
 local Event = require 'utils.event' --- @dep utils.event
 local Global = require 'utils.global' --- @dep utils.global
+local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 local format_time = _C.format_time --- @dep expcore.common
 
 -- Per-player datastore for the player list (name-serialized); declared for per-row data but not currently read or written by this view
@@ -251,3 +252,15 @@ end)
 Event.add(defines.events.on_player_joined_game, queue_redraw)
 Event.add(Roles.events.on_role_assigned, queue_redraw)
 Event.add(Roles.events.on_role_unassigned, queue_redraw)
+
+-- Rows show each player's tag and chat colour, which change outside the events above: listen to the
+-- datastores that set them (made by modules/data/tag.lua and player-colours.lua, which load first; looked up
+-- rather than combined again, since combine would reset them). The handlers return nothing, so they never
+-- change the stored value. A datastore is missing only if its module is not loaded.
+for _, name in ipairs{'Tag', 'TagColor', 'Colour'} do
+    local datastore = PlayerData.Settings.children[name]
+    if datastore then
+        datastore:on_update(queue_redraw)
+        datastore:on_load(queue_redraw)
+    end
+end
