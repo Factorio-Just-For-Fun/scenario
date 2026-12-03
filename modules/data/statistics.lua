@@ -120,22 +120,37 @@ if config.MachinesRemoved or config.TreesDestroyed or config.OreMined then
     if config.MachinesRemoved then machines = Statistics:combine('MachinesRemoved') end
     if config.TreesDestroyed then trees = Statistics:combine('TreesDestroyed') end
     if config.OreMined then ore = Statistics:combine('OreMined') end
-    -- shared handler for on_marked_for_deconstruction (decon planner) and on_player_mined_entity (manual mine)
+    -- Which stat (if any) a removal of this entity by this player counts toward
+    local function stat_for(player, entity)
+        if ore and entity.type == 'resource' then
+            return ore
+        elseif trees and entity.type == 'tree' then
+            return trees
+        elseif machines and entity.force == player.force then
+            return machines
+        end
+    end
+
+    -- Each removal counts once. A decon-planner mark counts when it is made; mining an entity that is
+    -- already marked does not count again; cancelling a mark takes the point back from the canceller,
+    -- so marking, cancelling and re-marking an area can't inflate the stat.
     local function on_event(event)
         if not event.player_index then return end  -- Check player is valid
         local player = game.players[event.player_index]
         if not player.valid or not player.connected then return end
         local entity = event.entity -- Check entity is valid
         if not entity.valid then return end
-        if ore and entity.type == 'resource' then
-            ore:increment(player)
-        elseif trees and entity.type == 'tree' then
-            trees:increment(player)
-        elseif machines and entity.force == player.force then
-            machines:increment(player)
+        if event.name == defines.events.on_player_mined_entity and entity.to_be_deconstructed() then return end
+        local stat = stat_for(player, entity)
+        if not stat then return end
+        if event.name == defines.events.on_cancelled_deconstruction then
+            if (stat:get(player) or 0) > 0 then stat:increment(player, -1) end
+        else
+            stat:increment(player)
         end
     end
     Event.add(defines.events.on_marked_for_deconstruction, on_event)
+    Event.add(defines.events.on_cancelled_deconstruction, on_event)
     Event.add(defines.events.on_player_mined_entity, on_event)
 end
 
