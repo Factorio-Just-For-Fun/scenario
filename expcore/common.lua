@@ -310,7 +310,7 @@ function Common.player_return(value, colour, player)
         if not player then error('Invalid Player given to player_return', 2) end
         -- plays a nice sound that is different to normal message sound
         player.play_sound{path='utility/scenario_message'}
-        player.print(returnAsString, colour)
+        player.print(returnAsString, {color = colour}) -- 2.x takes PrintSettings, not a bare colour
     else rcon.print(returnAsString) end
 end
 

@@ -11,17 +11,38 @@ local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 local CustomMessages = PlayerData.Settings:combine('JoinMessage')
 
 local sanitize_chat_string = _C.sanitize_chat_string --- @dep expcore.common
+local Event = require 'utils.event' --- @dep utils.event
+local Global = require 'utils.global' --- @dep utils.global
+
+--- Players greeted this session: player data can load twice (the timed-out placeholder, then the real data)
+--- or arrive after the player has left, and each of those must not greet again
+local greeted = {}
+Global.register(greeted, function(tbl)
+    greeted = tbl
+end)
+
+Event.add(defines.events.on_player_joined_game, function(event)
+    greeted[game.players[event.player_index].name] = nil
+end)
 
 --- When a player's data loads, show their join message: their custom one, falling back to a
 --- per-player message from config.join_messages, then a default welcome if there is none at all.
 CustomMessages:on_load(function(player_name, player_message)
     local player = game.players[player_name]
-    if not player then
+    if not player or not player.connected or greeted[player_name] then
         return
+    end
+    greeted[player_name] = true
+    -- the stored message comes from the external data service: apply the /join-message rules again
+    if type(player_message) == 'string' then
+        player_message = sanitize_chat_string(player_message):sub(1, 255)
+        if player_message == '' then player_message = nil end
+    else
+        player_message = nil
     end
     local custom_message = player_message or config[player_name]
     if custom_message then
-        game.print(custom_message, player.color) -- broadcast to everyone, in the joining player's colour
+        game.print(custom_message, {color = player.color}) -- broadcast to everyone, in the joining player's colour
     else
         player.print{'join-message.greet', {'links.discord'}} -- no custom message: only they see the default welcome
     end
