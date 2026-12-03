@@ -49,6 +49,13 @@ When the service is present:
 * Player data (settings and statistics) is requested from the external source when a player joins and saved when they leave. If the service does not answer within 5 seconds the player is shown a data load failure message; the data is not lost, it is marked as a failed load and restored on the next successful load.
 * The server list, server status and UPS data is injected into `storage.ext` by the service and used by the server UPS display and server connection features.
 
+## Moderation
+
+* **Jail** (`/jail`, `/unjail`): a jailed player loses their roles until unjailed and is moved to the `Restricted` permission group, so they can chat but not act in the world. Of the commands, they keep only `/list-roles`, `/server-ups` and the data preference commands (`/preference`, `/set-preference`, `/save-data`), plus the player list. The list is the Jail role's `allow{}` in `config/expcore/roles.lua`.
+* **Report jail**: a player is jailed automatically when at least two reports against them have not yet been acted on, and the combined playtime of the reporters who are online exceeds both twice the reported player's playtime and 30 minutes. Reports that led to a jail stop counting once the player is unjailed; they stay listed for staff in `/get-reports`.
+* **Protection jail**: removing protected entities repeatedly jails a player on the third repeat violation. Leaving and rejoining does not reset the count.
+* **AFK kick**: every 5 minutes the server checks for an active player (input within the last 10 minutes). If none has been seen for 30 minutes, everyone is kicked. The timings are in `config/afk_kick.lua`.
+
 ## Contributing
 
 All are welcome to make bug reports, feature requests, and pull requests for our scenario. We do not require you to have any lua or coding knowledge to make bug reports and feature requests. If you have any questions ask us in our [discord].
@@ -68,7 +75,7 @@ For developers wanting to add features please follow these guidelines:
 
 All Lua code is checked with [luacheck](https://luacheck.readthedocs.io/). The configuration lives in [.luacheckrc](.luacheckrc) and declares the Factorio scenario globals this codebase relies on.
 
-* **CI** runs `luacheck` on every push and pull request (`.github/workflows/lint.yml`).
+* **CI** runs `luacheck` on every push and pull request (`.github/workflows/lint.yml`). It also runs a smoke test (`.github/scripts/smoke-test.sh`) that starts the scenario on a headless Factorio server, pinned to 2.1.25, and fails on any Lua error. It creates a map, loads its save and reloads it, running a set of console commands. Run it locally with the same script; it downloads the server into `.smoke/`.
 * **Pre-commit hook** — to check your work locally before pushing, point git at the repository hooks:
 
   ```sh
