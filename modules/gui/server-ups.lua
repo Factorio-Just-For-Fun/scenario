@@ -30,6 +30,33 @@ Gui.element{
     font = 'default-game'
 }
 
+--[[-- Reposition the label to the top-right corner, below the UPS and clock
+@tparam LuaPlayer player the player whose label to place
+]]
+-- 1920x1080: x=1455, y=30 (ui scale 100%)
+local function place_label(player, label)
+    local res = player.display_resolution
+    local uis = player.display_scale
+    -- below ups and clock
+    -- label.location = {x=res.width-423*uis, y=50*uis}
+    label.location = {x=res.width-363*uis, y=31*uis}
+end
+
+--[[-- Get the player's label, drawing it (hidden) if it does not exist: players created before this module
+was added to a save never got one from on_player_created
+@tparam LuaPlayer player the player to get the label for
+@treturn LuaGuiElement the label
+]]
+local function get_label(player)
+    local label = player.gui.screen[server_ups.name]
+    if not label then
+        label = server_ups(player.gui.screen)
+        label.visible = false
+        place_label(player, label)
+    end
+    return label
+end
+
 --[[-- Apply the saved visibility when the player's data loads; force hidden if the external service is not providing server UPS
 @tparam string player_name the player to apply the setting for
 @tparam boolean visible the saved preference
@@ -37,8 +64,7 @@ Gui.element{
 UsesServerUps:on_load(function(player_name, visible)
     local player = game.players[player_name]
     if not player then return end
-    local label = player.gui.screen[server_ups.name]
-    if not label then return end
+    local label = get_label(player)
     -- External.valid() is false when storage.ext is nil, so the short-circuit also protects the storage.ext.var read below
     if not External.valid() or not storage.ext.var.server_ups then visible = false end
     -- visible is nil when the player has never saved this setting
@@ -50,7 +76,8 @@ end)
 Commands.new_command('server-ups', 'Toggle the server UPS display')
 :add_alias('sups', 'ups')
 :register(function(player)
-    local label = player.gui.screen[server_ups.name]
+    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
+    local label = get_label(player)
     -- Without an external UPS source there is nothing to show, so force it hidden
     -- Same check as on_load, so a missing server_ups value does not show a stale caption
     if not External.valid() or not storage.ext.var.server_ups then
@@ -61,27 +88,15 @@ Commands.new_command('server-ups', 'Toggle the server UPS display')
     UsesServerUps:set(player, label.visible)
 end)
 
---[[-- Reposition the label to the top-right corner, below the UPS and clock
-@tparam table event the event carrying player_index
-]]
--- Set the location of the label
--- 1920x1080: x=1455, y=30 (ui scale 100%)
+-- Re-place the label when the display changes
 local function set_location(event)
     local player = game.players[event.player_index]
-    local label = player.gui.screen[server_ups.name]
-    local res = player.display_resolution
-    local uis = player.display_scale
-    -- below ups and clock
-    -- label.location = {x=res.width-423*uis, y=50*uis}
-    label.location = {x=res.width-363*uis, y=31*uis}
+    place_label(player, get_label(player))
 end
 
 -- Draw the label (hidden) when the player joins and place it
 Event.add(defines.events.on_player_created, function(event)
-    local player = game.players[event.player_index]
-    local label = server_ups(player.gui.screen)
-    label.visible = false
-    set_location(event)
+    get_label(game.players[event.player_index])
 end)
 
 -- Update the caption for all online players
@@ -92,7 +107,7 @@ Event.on_nth_tick(60, function()
     if ok then
         local caption = ups .. ' (' .. string.format('%.1f', ups * 5 / 3) .. '%)'
         for _, player in pairs(game.connected_players) do
-            player.gui.screen[server_ups.name].caption = caption
+            get_label(player).caption = caption
         end
     end
 end)
