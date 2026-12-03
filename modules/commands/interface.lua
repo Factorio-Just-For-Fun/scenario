@@ -63,7 +63,7 @@ local function get_index(_, key)
     end
 end
 
---- Returns the first non-serializable value type found in value (function or thread), or nil
+--- Returns the first non-serializable value type found in value (function, thread or table with a metatable), or nil
 -- interface_env lives in storage, which can't save functions or coroutines (save would fail);
 -- tables are checked recursively, LuaObjects (userdata) are fine
 -- @tparam any value the value to check
@@ -76,6 +76,9 @@ local function find_unserializable(value, seen)
     seen = seen or {}
     if seen[value] then return end
     seen[value] = true
+    -- metatables are not saved (unless registered with script.register_metatable, which the sandbox can't do),
+    -- so a later joiner would get the plain table while the server kept the metatable: a desync
+    if getmetatable(value) ~= nil then return 'table with a metatable' end
     for k, v in pairs(value) do
         local bad = find_unserializable(k, seen) or find_unserializable(v, seen)
         if bad then return bad end
