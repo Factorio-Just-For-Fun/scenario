@@ -89,3 +89,8 @@ Event.add(defines.events.on_player_created, function(event)
     hide_left.visible = false
     Gui.draw_left_flow(player)
 end)
+
+--- Draw left elements added since the player was created (e.g. by a scenario update)
+Event.add(defines.events.on_player_joined_game, function(event)
+    Gui.draw_missing_left_elements(game.players[event.player_index])
+end)

@@ -156,6 +156,29 @@ function Gui.draw_left_flow(player)
     hide_button.visible = show_hide_button
 end
 
+--[[-- Draw any left elements the player does not have yet, hidden. draw_left_flow only runs when a player is
+created, so elements added by a scenario update would otherwise never exist for players created before it
+@tparam LuaPlayer player the player that you want to draw the missing elements for
+]]
+function Gui.draw_missing_left_elements(player)
+    local left_flow = Gui.get_left_flow(player)
+    if not left_flow.gui_core_buttons then return end -- core elements not drawn yet; draw_left_flow will run on creation
+    -- New elements are appended hidden (their toolbar buttons are drawn untoggled); the toolbar reorders the
+    -- left flow once the player's saved toolbar state loads
+    for _, element_define in ipairs(Gui.left_elements) do
+        if not left_flow[element_define.name] then
+            local draw_success, left_element = xpcall(function()
+                return element_define(left_flow)
+            end, debug.traceback)
+            if draw_success then
+                left_element.visible = false
+            else
+                log('There as been an error with an element draw function: '..element_define.defined_at..'\n\t'..left_element)
+            end
+        end
+    end
+end
+
 --- Reorder the left flow elements to match that returned by the provider, uses a method equivalent to insert sort
 function Gui.reorder_left_flow(player)
     local left_flow = Gui.get_left_flow(player)
@@ -171,7 +194,8 @@ function Gui.reorder_left_flow(player)
     -- Reorder the elements, index 1 is the core ui buttons so +1 is required
     for index, element_define in ipairs(flow_order) do
         local element = left_flow[element_define.name]
-        left_flow.swap_children(index+1, element.get_index_in_parent())
+        -- an element whose draw function failed is missing; leave the rest in order around it
+        if element then left_flow.swap_children(index+1, element.get_index_in_parent()) end
     end
 end
 
@@ -272,6 +296,13 @@ function Gui.toggle_left_element(player, element_define, state)
     -- Set the visible state
     local element = Gui.get_left_element(player, element_define)
     if state == nil then state = not element.visible end
+    -- Never open an element whose toolbar button the player may not use (e.g. a panel restored from saved
+    -- toolbar state after the player lost the role that allowed it)
+    if state and element_define.toolbar_button then
+        local allowed = element_define.toolbar_button.authenticator
+        if type(allowed) == 'function' then allowed = allowed(player) end
+        if not allowed then state = false end
+    end
     element.visible = state
     Gui.update_left_flow(player)
 
