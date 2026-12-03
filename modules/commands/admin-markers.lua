@@ -74,10 +74,13 @@ local function maintain_tag(event)
         end
         Commands.print({'expcom-admin-marker.edit'}, nil, player)
     elseif event.name == defines.events.on_chart_tag_modified then
-        -- Tag was modified, revert the changes
+        -- Tag was modified, revert every change: text, author, icon (writing nil removes an icon the
+        -- non-admin added), and where the tag is (a non-admin could otherwise move it anywhere)
         tag.text = event.old_text
-        tag.last_user = event.old_player
-        if event.old_icon then tag.icon = event.old_icon end
+        if event.old_player_index then tag.last_user = event.old_player_index end
+        tag.icon = event.old_icon
+        if event.old_surface and event.old_surface.valid then tag.surface = event.old_surface end
+        if event.old_position then tag.position = event.old_position end
         player.play_sound{path='utility/wire_pickup'}
         Commands.print({'expcom-admin-marker.revert'}, nil, player)
     else
