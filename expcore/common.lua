@@ -79,7 +79,9 @@ end
 function Common.get_defined_at(source)
     local debug_info = debug.getinfo(source, 'Sn')
     local func_name = debug_info.name or ('<anonymous:'..tostring(debug_info.linedefined)..'>')
-    return Common.caller_file(source)..':'..func_name
+    -- a stack level counts from the function reading it: caller_file runs one frame deeper than this function
+    local file_source = type(source) == 'number' and source + 1 or source
+    return Common.caller_file(file_source)..':'..func_name
 end
 
 --- Print a message to all connected players whose admin state matches
