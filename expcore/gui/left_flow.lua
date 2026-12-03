@@ -192,10 +192,14 @@ function Gui.reorder_left_flow(player)
     end
 
     -- Reorder the elements, index 1 is the core ui buttons so +1 is required
-    for index, element_define in ipairs(flow_order) do
+    -- an element whose draw function failed is missing, so count positions only for elements that exist
+    local position = 1
+    for _, element_define in ipairs(flow_order) do
         local element = left_flow[element_define.name]
-        -- an element whose draw function failed is missing; leave the rest in order around it
-        if element then left_flow.swap_children(index+1, element.get_index_in_parent()) end
+        if element then
+            position = position + 1
+            left_flow.swap_children(position, element.get_index_in_parent())
+        end
     end
 end
 
