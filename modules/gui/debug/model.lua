@@ -1,3 +1,4 @@
+local Roles = require 'expcore.roles' --- @dep expcore.roles
 local Gui = require 'utils.gui' --- @dep utils.gui
 local table = require 'overrides.table' --- @dep overrides.table
 
@@ -143,6 +144,11 @@ end
 @treturn string the dumped result (only when true)
 ]]
 function Public.dump_text(text, player)
+    -- This evaluates arbitrary Lua: re-check the permission on every call, since the debug frame stays
+    -- open (and keeps firing text-changed events) after the player has lost the role that opened it
+    if not player or not player.valid or not Roles.player_allowed(player, 'command/debug') then
+        return false
+    end
     -- Evaluate in an environment where game.player resolves to the given player,
     -- without overwriting the real global game.player: the proxy shadows only 'player'
     -- and falls through to the real game table for everything else

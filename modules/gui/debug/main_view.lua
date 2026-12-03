@@ -1,5 +1,7 @@
 local Gui = require 'utils.gui' --- @dep utils.gui
 local Color = require 'utils.color_presets' --- @dep utils.color_presets
+local Event = require 'utils.event' --- @dep utils.event
+local Roles = require 'expcore.roles' --- @dep expcore.roles
 
 -- A debug page container: opened by the /debug command (modules.commands.debug)
 local Public = {}
@@ -68,11 +70,35 @@ function Public.open_debug(player)
     frame.add {type = 'button', name = close_name, caption = 'Close'}
 end
 
+--[[-- Close the debug frame if the player is no longer allowed to use it: the frame lives in
+player.gui.center, so it outlives a demotion and a rejoin unless it is closed here
+@tparam LuaPlayer player the player to check
+]]
+local function close_if_not_allowed(player)
+    if not player or not player.valid then return end
+    local frame = player.gui.center[main_frame_name]
+    if frame and not Roles.player_allowed(player, 'command/debug') then
+        Gui.destroy(frame)
+    end
+end
+
+Event.add(Roles.events.on_role_unassigned, function(event)
+    close_if_not_allowed(game.get_player(event.player_index))
+end)
+
+Event.add(defines.events.on_player_joined_game, function(event)
+    close_if_not_allowed(game.get_player(event.player_index))
+end)
+
 -- Switching tabs: re-color the buttons, clear the container and re-draw the target page
 Gui.on_click(
     tab_name,
     function(event)
         local element = event.element
+        if not Roles.player_allowed(event.player, 'command/debug') then
+            close_if_not_allowed(event.player)
+            return
+        end
         local data = Gui.get_data(element)
 
         local index = data.index
