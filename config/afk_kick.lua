@@ -7,5 +7,5 @@ return {
     afk_time = 3600*10, --- @setting afk_time Threshold for Factorio's built-in player.afk_time (ticks since last input) above which the player counts as afk
     kick_time = 3600*30, --- @setting kick_time Ticks since the last seen active player after which all players are kicked
     trust_time = 3600*60*10, --- @setting trust_time Minimum player.online_time in ticks (all sessions combined) to count as trusted
-    update_time = 3600*30, --- @setting update_time How often in ticks the script checks for active players
+    update_time = 3600*5, --- @setting update_time How often in ticks the script checks for active players; must be well below kick_time, since last_active only advances at a check
 }

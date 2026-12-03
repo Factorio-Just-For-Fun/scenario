@@ -28,11 +28,15 @@ the disconnect lands.
 ]]
 local kick_player =
 Async.register(function(player)
-    if game.tick - primitives.last_active < config.kick_time then return end -- Safety catch: skip if an active player appeared while the kick was queued
+    -- Safety catch: the player may have left or become active again while the kick was queued
+    if not player.valid or not player.connected or player.afk_time < config.afk_time then
+        if player.valid and player.gui.screen['afk-kick'] then player.gui.screen['afk-kick'].destroy() end
+        return
+    end
     game.kick_player(player, 'AFK while no active players on the server')
 end)
 
---- Runs the AFK sweep every config.update_time ticks (default 30 min): if any connected
+--- Runs the AFK sweep every config.update_time ticks (default 5 min): if any connected
 --- player is "active" reset last_active; otherwise, once everyone has been idle for
 --- kick_time, show a "you were kicked" frame and kick every player
 Event.on_nth_tick(config.update_time, function()
@@ -40,7 +44,7 @@ Event.on_nth_tick(config.update_time, function()
     for _, player in ipairs(game.connected_players) do
         -- A player counts as active if idle for less than afk_time, or via one of the
         -- opt-in overrides (config.admin_as_active / trust_as_active / active_role).
-        -- player.afk_time and player.online_time are per-session ticks, not cumulative.
+        -- player.afk_time is ticks since the player's last input; player.online_time is total ticks played on this save.
         -- Role index: lower = higher role, so "active_role or higher" is index <= active_role.index.
         if player.afk_time < config.afk_time
         or config.admin_as_active and player.admin
@@ -60,6 +64,7 @@ Event.on_nth_tick(config.update_time, function()
         -- Add a frame to say why the player was kicked
         local res = player.display_resolution
         local uis = player.display_scale
+        if player.gui.screen['afk-kick'] then player.gui.screen['afk-kick'].destroy() end
         player.gui.screen.add{
             type = 'frame',
             name = 'afk-kick',
