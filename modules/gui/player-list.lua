@@ -8,6 +8,7 @@ local Gui = require 'expcore.gui' --- @dep expcore.gui
 local Roles = require 'expcore.roles' --- @dep expcore.roles
 local Datastore = require 'expcore.datastore' --- @dep expcore.datastore
 local Event = require 'utils.event' --- @dep utils.event
+local Global = require 'utils.global' --- @dep utils.global
 local format_time = _C.format_time --- @dep expcore.common
 
 -- Per-player datastore for the player list (name-serialized); declared for per-row data but not currently read or written by this view
@@ -228,6 +229,25 @@ local function redraw_player_list()
     end
 end
 
-Event.add(defines.events.on_player_joined_game, redraw_player_list)
-Event.add(Roles.events.on_role_assigned, redraw_player_list)
-Event.add(Roles.events.on_role_unassigned, redraw_player_list)
+-- A join usually raises several role events in the same tick, and each full redraw costs (players x players)
+-- rows: collect them into one redraw on the next tick. The flag is kept in storage so a save taken between
+-- the two ticks carries it to joining clients.
+local pending = { redraw = false }
+Global.register(pending, function(tbl)
+    pending = tbl
+end)
+
+local function queue_redraw()
+    pending.redraw = true
+end
+
+Event.add(defines.events.on_tick, function()
+    if pending.redraw then
+        pending.redraw = false
+        redraw_player_list()
+    end
+end)
+
+Event.add(defines.events.on_player_joined_game, queue_redraw)
+Event.add(Roles.events.on_role_assigned, queue_redraw)
+Event.add(Roles.events.on_role_unassigned, queue_redraw)
