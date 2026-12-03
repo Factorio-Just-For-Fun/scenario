@@ -36,6 +36,8 @@ local Permissions_Groups = {
 -- Async function to add players to permission groups
 local add_to_permission_group =
 Async.register(function(permission_group, player)
+    -- runs on a later tick: the group may have been deleted in-game, or the player removed, meanwhile
+    if not permission_group.valid or not player.valid then return end
     permission_group.add_player(player)
 end)
 Permissions_Groups.async_token_add_to_permission_group = add_to_permission_group
@@ -43,6 +45,7 @@ Permissions_Groups.async_token_add_to_permission_group = add_to_permission_group
 -- Async function to remove players from permission groups
 local remove_from_permission_group =
 Async.register(function(permission_group, player)
+    if not permission_group.valid or not player.valid then return end
     permission_group.remove_player(player)
 end)
 
