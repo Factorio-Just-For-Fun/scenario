@@ -39,6 +39,9 @@ local function get_task_per_tick()
     return storage.tpt
 end
 
+-- True only while on_tick is firing due timeouts (set and cleared within one tick, never saved)
+local firing_timeouts = false
+
 -- Set once the token map has been verified for this run (see verify_token_map below)
 local token_map_checked = false
 local verify_token_map -- defined below, must run before any queued work
@@ -65,12 +68,17 @@ local function on_tick()
                 -- task signalled it is done (returned false/nil): remove it and account for its weight
                 Queue.pop(queue)
                 storage.total_task_weight = storage.total_task_weight - task.weight
+            else
+                -- task asked to run again: that is next tick (as documented on queue_task), not again
+                -- now, since it stays at the head of the queue and would otherwise use the whole budget
+                break
             end
         end
     end
 
     local callbacks = storage.callbacks
     local callback = PriorityQueue.peek(callbacks)
+    firing_timeouts = true
     while callback ~= nil and game.tick >= callback.time do
         -- timeouts are one-shot: fire each that is due, then pop it off the heap
         local success, result = pcall(Token.get(callback.func_token), callback.params)
@@ -84,6 +92,7 @@ local function on_tick()
         PriorityQueue.pop(callbacks, comp)
         callback = PriorityQueue.peek(callbacks)
     end
+    firing_timeouts = false
 end
 
 --- Allows you to set a timer (in ticks) after which the tokened function will be run with params given as an argument
@@ -96,6 +105,9 @@ function Task.set_timeout_in_ticks(ticks, func_token, params)
         error('cannot call when game is not available', 2)
     end
     verify_token_map()
+    -- a timeout set while timeouts are firing must wait at least a tick: one due now would be picked up by
+    -- the same loop, and a callback that re-arms itself with 0 ticks would never let the tick finish
+    if firing_timeouts and ticks < 1 then ticks = 1 end
     local time = game.tick + ticks
     local callback = {time = time, func_token = func_token, params = params}
     PriorityQueue.push(storage.callbacks, callback, comp)

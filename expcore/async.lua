@@ -38,7 +38,9 @@ local Async = {}
 local internal_run =
 Token.register(function(params)
     local func = Token.get(params.token)
-    return func(table.unpack(params.params))
+    -- async functions are one-shot: never pass their return value on, since the task queue treats a
+    -- truthy result as "run me again" (e.g. a function returning permission_group.add_player's boolean)
+    func(table.unpack(params.params))
 end)
 
 --[[-- Register a new async function, must be called while the file is being loaded (control stage);
