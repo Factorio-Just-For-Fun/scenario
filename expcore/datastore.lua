@@ -261,7 +261,11 @@ function DatastoreManager.ingest(action, datastoreName, key, valueJson)
     assert(type(key) == 'string', 'Datastore ingest error, Key is not a string got: '..type(key))
 
     if action == 'remove' then
+        -- like Datastore:remove, tell listeners the value is gone, but don't write the removal back to the
+        -- external source it came from
+        local old_value = datastore:raw_get(key)
         datastore:raw_set(key)
+        datastore:raise_event('on_update', key, nil, old_value)
 
     elseif action == 'message' then
         local success, value = pcall(helpers.json_to_table, valueJson)
