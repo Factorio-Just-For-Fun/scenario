@@ -46,10 +46,19 @@ if config.decon_area then
 			return
 		end
 
-		local items = e.surface.find_entities_filtered{area=e.area, force=player.force} -- count the force's entities in the area to size the deconstruction
+		-- alt-selection cancels deconstruction: log it as such and never warn admins about it
+		if e.alt then
+			add_log(get_secs() .. ',' .. player.name .. ',cancel_decon_area,' .. e.surface.name .. ',' .. pos_to_string(e.area.left_top) .. ',' .. pos_to_string(e.area.right_bottom))
+			return
+		end
 
-		if #items > 250 then -- large deconstruction (over 250 entities): also warn admins in chat
-			print_to_players(true, {'deconlog.decon', player.name, e.surface.name, pos_to_gps_string(e.area.left_top, e.surface), pos_to_gps_string(e.area.right_bottom, e.surface), format_number(#items)})
+		-- Size the deconstruction by counting the force's entities in the area. Count (no table is built) and stop at
+		-- the warning threshold, so a huge planner drag from map view can't make every peer scan the whole area.
+		local warn_threshold = 250
+		local count = e.surface.count_entities_filtered{area=e.area, force=player.force, limit=warn_threshold + 1}
+
+		if count > warn_threshold then -- large deconstruction (over 250 entities): also warn admins in chat
+			print_to_players(true, {'deconlog.decon', player.name, e.surface.name, pos_to_gps_string(e.area.left_top, e.surface), pos_to_gps_string(e.area.right_bottom, e.surface), format_number(warn_threshold) .. '+'})
 		end
 
 		add_log(get_secs() .. ',' .. player.name .. ',decon_area,' .. e.surface.name .. ',' .. pos_to_string(e.area.left_top) .. ',' .. pos_to_string(e.area.right_bottom))
