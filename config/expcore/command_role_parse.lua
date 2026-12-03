@@ -31,11 +31,14 @@ Commands.add_parse('role',function(input, player, reject)
     end
 end)
 
---- Resolves a player that the acting player is ranked above (lower index = higher role)
+--- Resolves the acting player themselves, or a player they are ranked above (lower index = higher role)
 -- The server console (player == nil) acts with the root role, so it can target anyone
 Commands.add_parse('player-role',function(input, player, reject)
     local input_player = Commands.parse('player',input, player, reject)
     if not input_player then return end -- nil check
+    -- yourself is always a valid target (e.g. /kill <own name>); what you can do to yourself is still
+    -- limited by each command (assign-role only grants roles below your own highest role)
+    if player and input_player == player then return input_player end
     local player_highest = Roles.get_player_highest_role(player)
     local input_player_highest = Roles.get_player_highest_role(input_player)
     if player_highest.index < input_player_highest.index then
