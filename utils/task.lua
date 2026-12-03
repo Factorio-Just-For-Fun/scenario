@@ -144,7 +144,12 @@ function verify_token_map()
     if token_map_checked then return end
     token_map_checked = true
     local signature = Token.signature()
-    if storage.token_signature ~= signature then
+    if storage.token_signature == nil and game and game.tick == 0 then
+        -- New game, and work is being queued by an on_init handler that runs before this module's own
+        -- on_init: nothing was queued by another run, so just record the signature and keep the work
+        -- (an older save that predates the signature has no signature either, but is past tick 0)
+        storage.token_signature = signature
+    elseif storage.token_signature ~= signature then
         log('[ERROR] Async token map changed since the work was queued; dropping the queued tasks and timeouts instead of calling the wrong functions')
         storage.task_queue = Queue.new()
         storage.callbacks = PriorityQueue.new()
