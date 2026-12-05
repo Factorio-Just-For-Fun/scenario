@@ -63,10 +63,10 @@ end)
 -- @command tag
 -- @tparam string tag the tag that will be after the name, max 20 chars
 Commands.new_command('tag', {'expcom-tag.description'}, 'Sets your player tag.')
+:set_flag('player_only') -- refused from the server console (rcon has no player)
 :add_param('tag', false, 'string-max-length', 20)
 :enable_auto_concat()
 :register(function(player, tag)
-    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     PlayerTags:set(player, sanitize_chat_string(tag)) -- strip chat tags so the tag can't inject styled chat
 end)
 
@@ -74,10 +74,10 @@ end)
 -- @command tag-color
 -- @tparam string color the preset colour name
 Commands.new_command('tag-color', 'Sets your player tag color.')
+:set_flag('player_only') -- refused from the server console (rcon has no player)
 :add_param('color', false, 'color')
 :enable_auto_concat()
 :register(function(player, color)
-    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     PlayerTagColors:set(player, color)
 end)
 

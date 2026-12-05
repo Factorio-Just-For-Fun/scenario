@@ -74,9 +74,9 @@ end)
 -- Toggles if the server ups is visible
 -- @command server-ups
 Commands.new_command('server-ups', 'Toggle the server UPS display')
+:set_flag('player_only') -- refused from the server console (rcon has no player)
 :add_alias('sups', 'ups')
 :register(function(player)
-    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     local label = get_label(player)
     -- Without an external UPS source there is nothing to show, so force it hidden
     -- Same check as on_load, so a missing server_ups value does not show a stale caption

@@ -81,10 +81,10 @@ end)
 -- @tparam LuaPlayer player the player that will be teleported, must be alive and ranked below you
 -- nb: admin only (admin_only flag) and requires the command/bring role permission
 Commands.new_command('bring', {'expcom-tp.description-bring'}, 'Teleports a player to you.')
+:set_flag('player_only') -- refused from the server console (rcon has no player)
 :add_param('player', false, moved_player_parse)
 :set_flag('admin_only')
 :register(function(player, from_player)
-    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     if from_player.index == player.index then
         -- return if attempting to teleport to self
         return Commands.error{'expcom-tp.to-self'}

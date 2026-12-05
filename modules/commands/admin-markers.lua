@@ -24,10 +24,10 @@ end)
 -- nb: admin only (admin_only flag) and requires the command/admin-marker role permission
 -- nb: while active, chart tags YOU place are recorded as admin markers and protected afterwards
 Commands.new_command('admin-marker', {'expcom-admin-marker.description'}, 'Toggles admin marker mode, new markers can only be edited by admins')
+:set_flag('player_only') -- refused from the server console (rcon has no player)
 :set_flag('admin_only')
 :add_alias('am', 'admin-markers')
 :register(function(player)
-    if not player then return Commands.error('This command can only be used by an in-game player') end -- rcon has no player
     if admins[player.name] then
         -- Exit admin mode
         admins[player.name] = nil

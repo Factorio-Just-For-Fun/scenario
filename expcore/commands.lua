@@ -455,6 +455,9 @@ command:set_flag('admin_only', true)
 @usage-- When value is true it does not need to be given
 command:set_flag('admin_only')
 
+@usage-- Refuse the command from the server console (rcon), which has no player
+command:set_flag('player_only')
+
 ]]
 function Commands._prototype:set_flag(name, value)
     self.flags[name] = value or true
@@ -645,6 +648,13 @@ function Commands.run_command(command_event)
     if not authorized then
         command_log(player, command_data, 'Failed Auth', {}, command_event.parameter)
         Commands.error(auth_fail, 'utility/cannot_build')
+        return
+    end
+
+    -- Commands flagged player_only need an in-game player; the server console (rcon) has none
+    if command_data.flags.player_only and not player then
+        command_log(player, command_data, 'Player Only', {}, command_event.parameter)
+        Commands.error('This command can only be used by an in-game player')
         return
     end
 

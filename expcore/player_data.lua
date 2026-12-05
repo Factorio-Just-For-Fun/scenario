@@ -66,6 +66,7 @@ DataSavingPreference:set_metadata{
 --- Sets your data saving preference
 -- @command set-data-preference
 Commands.new_command('set-preference', 'Allows you to set your data saving preference')
+:set_flag('player_only') -- refused from the server console (rcon has no player)
 :add_param('option', false, 'string-options', PreferenceEnum)
 :register(function(player, option)
     DataSavingPreference:set(player, option)
@@ -75,12 +76,14 @@ end)
 --- Gets your data saving preference
 -- @command data-preference
 Commands.new_command('preference', 'Shows you what your current data saving preference is')
+:set_flag('player_only') -- refused from the server console (rcon has no player)
 :register(function(player)
     return {'expcore-data.get-preference', DataSavingPreference:get(player)}
 end)
 
 --- Gets your data and writes it to a file
 Commands.new_command('save-data', 'Writes all your player data to a file on your computer')
+:set_flag('player_only') -- refused from the server console (rcon has no player)
 :register(function(player)
     player.print{'expcore-data.get-data'}
     -- false = overwrite; player.index routes the file to that player's local directory
