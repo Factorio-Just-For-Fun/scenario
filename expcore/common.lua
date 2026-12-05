@@ -229,6 +229,22 @@ function Common.sanitize_chat_string(text)
     return text
 end
 
+--- Describes where a surface is, for planets, space platforms and any other surface
+-- @tparam LuaSurface surface the surface to describe
+-- @treturn string a rich text icon for the location
+-- @treturn LocalisedString the location's name, e.g. "Vulcanus" or "the space platform Alpha"
+function Common.surface_location(surface)
+    local platform = surface.platform
+    if platform then
+        return '[img=entity/space-platform-hub]', {'location.platform', platform.name}
+    end
+    local planet = surface.planet
+    if planet then
+        return '[planet='..planet.name..']', {'location.planet', planet.prototype.localised_name}
+    end
+    return '[img=utility/surface_editor_icon]', {'location.surface', surface.name}
+end
+
 --- Returns the display name of the actor who performed an action, or '<Server>' when the
 -- action has no player (rcon / server-triggered)
 -- @tparam[opt] LuaPlayer|string player the acting player or their name

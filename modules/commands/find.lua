@@ -19,5 +19,8 @@ Commands.new_command('find-on-map', {'expcom-find.description'})
     local surface = action_player.physical_surface
     -- move the caller's remote view controller to the target's position/surface (zooms the map there)
     player.set_controller({type=defines.controllers.remote, position=position, surface=surface})
+    -- say where they are: with several planets and platforms the map alone may not make it obvious
+    local icon, location = _C.surface_location(surface)
+    player.print{'expcom-find.location', _C.format_chat_player_name(action_player), icon, location}
     return Commands.defines.success -- already handled: prevents the command complete message from showing
 end)

@@ -25,6 +25,14 @@ Gui.element(function(_, parent, player_data)
     player_name.style.padding = {0, 2,0, 0}
     player_name.style.font_color = player_data.chat_color
 
+    -- Add the location icon (planet, space platform or other surface), named in the tooltip
+    parent.add{
+        type = 'label',
+        name = 'player-location-'..player_data.index,
+        caption = player_data.location_icon,
+        tooltip = {'player-list.location', player_data.location}
+    }
+
     -- Add the time played label (in a right-aligned flow)
     local alignment = Gui.alignment(parent, 'player-time-'..player_data.index)
     local time_label = alignment.add{
@@ -58,6 +66,7 @@ end)
 local function remove_player_base(parent, player)
     Gui.destroy_if_valid(parent[player.name])
     Gui.destroy_if_valid(parent['player-name-'..player.index])
+    Gui.destroy_if_valid(parent['player-location-'..player.index])
     Gui.destroy_if_valid(parent['player-time-'..player.index])
 end
 
@@ -84,7 +93,7 @@ Gui.element(function(definition, parent)
     local container = Gui.container(parent, definition.name, 200)
 
     -- Draw the scroll table for the players
-    local scroll_table = Gui.scroll_table(container, 184, 2)
+    local scroll_table = Gui.scroll_table(container, 184, 3)
 
     -- Change the style of the scroll table
     local scroll_table_style = scroll_table.style
@@ -164,7 +173,10 @@ local function get_player_list_order()
                 ctn = ctn + 1
                 -- Add the player data to the array
                 local caption, tooltip = get_time_formats(player.online_time, player.afk_time)
+                local location_icon, location = _C.surface_location(player.physical_surface)
                 player_list_order[ctn] = {
+                    location_icon = location_icon,
+                    location = location,
                     name = player.name,
                     index = player.index,
                     tag = player.tag,
@@ -245,6 +257,21 @@ Event.add(defines.events.on_tick, function()
 end)
 
 Event.add(defines.events.on_player_joined_game, queue_redraw)
+
+-- A player moved to another planet or platform: update just their location cell in every list
+Event.add(defines.events.on_player_changed_surface, function(event)
+    local moved = game.players[event.player_index]
+    local icon, location = _C.surface_location(moved.physical_surface)
+    for _, player in pairs(game.connected_players) do
+        if Gui.left_flow_loaded(player, player_list_container) then
+            local cell = Gui.get_left_element(player, player_list_container).container.scroll.table['player-location-'..moved.index]
+            if cell and cell.valid then
+                cell.caption = icon
+                cell.tooltip = {'player-list.location', location}
+            end
+        end
+    end
+end)
 Event.add(Roles.events.on_role_assigned, queue_redraw)
 Event.add(Roles.events.on_role_unassigned, queue_redraw)
 
