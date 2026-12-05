@@ -1,0 +1,78 @@
+# FJFF scenario
+
+The Factorio Just For Fun (FJFF) scenario: a Lua softmod for Factorio, forked
+from the Explosive Gaming scenario. Shared repo of the Factorio-Just-For-Fun
+GitHub org; `hard-fork` is the main line and the PR target. README.md covers
+installation, moderation behavior and contribution rules.
+
+## Target and API
+
+- Factorio 2.1. Check API usage against https://lua-api.factorio.com/stable/,
+  not 2.0 docs or memory; don't flag 2.1-valid APIs or suggest 2.0-only behavior.
+- Runtime globals the code relies on are declared in `.luacheckrc`.
+
+## Layout
+
+- `control.lua`: entry point; loads `overrides/`, then every file listed in
+  `config/_file_loader.lua`. A module that fails to load aborts startup.
+- `config/`: settings, one commented file per feature; `config/expcore/` holds
+  roles, permission groups and command auth/parse rules.
+- `expcore/`: framework (commands, roles, permission groups, datastore,
+  player data, GUI, async).
+- `modules/`: features: `commands/`, `addons/`, `control/` (jail, reports,
+  protection), `data/` (per-player data), `gui/`.
+- `utils/`, `overrides/`: event/task/token core and stdlib extensions.
+- `locale/`: translations; `locale/en/` is the source.
+
+## Lint and test
+
+```sh
+luacheck .                          # what CI runs (luacheck 1.2.0-1)
+git config core.hooksPath .githooks # enable the pre-commit hook (lints staged Lua)
+FACTORIO_VERSION=2.1.25 .github/scripts/smoke-test.sh
+```
+
+The smoke test (needs bash, curl, python3) downloads the headless server into
+`.smoke/` (gitignored) unless `.smoke/factorio/bin/x64/factorio` already exists,
+in which case `FACTORIO_VERSION` is ignored. It starts a new map from the
+scenario, runs the console commands in `console_commands` in the script, saves,
+loads the save, repeats, and reloads once more. Any Lua error, "Internal Error"
+reply, early exit or missing save fails it. No player joins, so new commands
+must refuse cleanly when `player` is nil; add commands worth exercising to that
+list. Logs go to `.smoke/logs/`. CI (`.github/workflows/lint.yml`) runs luacheck
+and the smoke test, pinned to 2.1.25, on every push and PR.
+
+## Owner decisions (not bugs)
+
+- A world keeps the scenario version it was created with; scripts are never
+  updated mid-world. Don't add migrations or `on_configuration_changed`
+  upgrade paths, and don't treat code-position-dependent ids (GUI uids, token
+  order, Global keys) as bugs. Desync and save/load within one version still
+  matter.
+- Moderators are fully trusted, same as Administrators (admin flag, Lua console,
+  map editor, permission-group edits). The trust boundary worth checking is
+  Veteran/Regular/Guest/Jail versus Moderator and up.
+- Supporters may `/jail` and `/unjail` anyone, including moderator, report and
+  protection jails. This is by design.
+
+## Working with Control
+
+The Discord/RCON bot lives in `../Control` (repo Factorio-Just-For-Fun/Control)
+and talks to the scenario through files and RCON:
+
+- `ext/datastore.out` (script-output): datastore `request`/`save` lines. The bot
+  answers via `/interface Datastore.ingest('request', ...)`. A player whose data
+  doesn't arrive within 5 seconds gets a load-failure message.
+- `ext/moderation.out`: one JSON object per line (`event`, `player`, `by`,
+  `reason`, `tick`) for reports, jails and unjails.
+- Discord chat is sent with `/sc game.print(...)`; the bot's string escaping is
+  written against the scenario's command parsing and `sanitize_chat_string`.
+
+Changing any of these formats needs a matching change in Control. Only servers
+marked `scenario` in the bot's settings use them.
+
+## Conventions
+
+- Code is documented with ldoc comments; keep them up to date.
+- Branches `feature/<name>` and `fix/<name>`; one feature or a few fixes per PR.
+- Commit subjects are short imperatives describing the change.
