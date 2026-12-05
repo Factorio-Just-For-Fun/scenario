@@ -12,12 +12,18 @@ end
 
 ]]
 
--- cached references to storage.ext and its var field, set by External.valid()
-local ext, var
-
 local External = {}
 
---[[-- Checks that local links are valid, will try to add the links if invalid
+-- Always read through storage: a module-local cache of storage.ext would be set on the server and
+-- unset on a client that joined later, and any game state written based on it would desync
+
+--- Returns storage.ext.var, or nil when the external service has not set it
+local function get_var()
+    local ext = storage.ext
+    return ext and ext.var
+end
+
+--[[-- Checks that the external data is present
 @treturn boolean If the external data is valid, if false you should not call any other methods from External
 
 @usage-- Check that external data is valid
@@ -27,14 +33,7 @@ end
 
 ]]
 function External.valid()
-    if storage.ext == nil then return false end
-    if ext == storage.ext and var == ext.var then
-        return var ~= nil
-    else
-        ext = storage.ext
-        var = ext.var
-        return var ~= nil
-    end
+    return get_var() ~= nil
 end
 
 --[[-- Gets the ups of the current server
@@ -43,9 +42,8 @@ local server_ups = External.get_server_ups()
 
 ]]
 function External.get_server_ups()
-    assert(var, 'No external data was found, use External.valid() to ensure external data exists.')
+    local var = assert(get_var(), 'No external data was found, use External.valid() to ensure external data exists.')
     return assert(var.server_ups, 'No server ups was found, please ensure that the external service is running')
 end
 
---- Module return
 return External
