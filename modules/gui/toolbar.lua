@@ -39,6 +39,24 @@ end
 -- Forward-declared upvalues so the handlers below can reference elements that are defined further down this file
 local toolbar_container, move_up, move_down, toggle_toolbar
 
+--[[-- Enable each row's move buttons by its place among the rows the player can see,
+so the first visible row cannot move up and the last visible row cannot move down
+@tparam LuaGuiElement list the toolbar list holding the toolbar_list_item rows
+]]
+local function update_move_buttons(list)
+    local first, last
+    for index, item in ipairs(list.children) do
+        if item.visible then
+            first = first or index
+            last = index
+        end
+    end
+    for index, item in ipairs(list.children) do
+        item.move[move_up.name].enabled = index ~= first
+        item.move[move_down.name].enabled = index ~= last
+    end
+end
+
 --[[-- Move one toolbar list button up or down by one position, keeping the top flow, the left flows and the datastore in sync
 @tparam LuaPlayer player the player whose toolbar is being reordered
 @tparam LuaGuiElement item the toolbar_list_item row being moved
@@ -46,12 +64,20 @@ local toolbar_container, move_up, move_down, toggle_toolbar
 ]]
 local function move_toolbar_button(player, item, offset)
     local old_index = item.get_index_in_parent()
+    local list = item.parent
+    local children = list.children
+
+    -- Swap with the nearest row the player can see; rows of buttons their role does not allow are
+    -- hidden, and swapping with one of those would change nothing on screen
     local new_index = old_index + offset
+    while children[new_index] and not children[new_index].visible do
+        new_index = new_index + offset
+    end
+    local other_item = children[new_index]
+    if not other_item then return end -- already first or last visible row
 
     -- Ideally the following would all happen in on_update but this had too much latency
     -- Swap the position in the list
-    local list = item.parent
-    local other_item = list.children[new_index]
     list.swap_children(old_index, new_index)
 
     -- Swap the position in the top flow, offset by 1 because index 1 is the core hide button
@@ -72,21 +98,8 @@ local function move_toolbar_button(player, item, offset)
         left_element.parent.swap_children(left_index, other_index)
     end
 
-    -- If we are moving in/out of first/last place we need to update the move buttons
-    local last_index = #list.children
-    if old_index == 1 then -- Moving out of index 1
-        other_item.move[move_up.name].enabled = false
-        item.move[move_up.name].enabled = true
-    elseif new_index == 1 then -- Moving into index 1
-        other_item.move[move_up.name].enabled = true
-        item.move[move_up.name].enabled = false
-    elseif old_index == last_index then -- Moving out of the last index
-        other_item.move[move_down.name].enabled = false
-        item.move[move_down.name].enabled = true
-    elseif new_index == last_index then -- Moving into the last index
-        other_item.move[move_down.name].enabled = true
-        item.move[move_down.name].enabled = false
-    end
+    -- The moved rows may now be first or last among the visible rows
+    update_move_buttons(list)
 
     -- Persist the new order (update() mutates the stored table in place, then fires on_update)
     ToolbarState:update(player, function(_, order)
@@ -103,7 +116,6 @@ local function reorder_toolbar_menu(player)
     local frame = Gui.get_left_element(player, toolbar_container)
     local list = frame.container.scroll.list
     local order = ToolbarState:get(player)
-    local last_index = #order
 
     -- Reorder the buttons
     for index, state in ipairs(order) do
@@ -122,11 +134,10 @@ local function reorder_toolbar_menu(player)
         toolbar_button.visible = allowed and state.favourite or false
         item.checkbox.state = state.favourite
         item.visible = allowed or false
-
-        -- Update the state of the move buttons
-        item.move[move_up.name].enabled = index ~= 1
-        item.move[move_down.name].enabled = index ~= last_index
     end
+
+    -- Update the state of the move buttons, now that every row's visibility is known
+    update_move_buttons(list)
 
     -- Update the state of the toggle button: enabled only when some button is visible, toggled mirrors the top flow
     local button = frame.container.header.alignment[toggle_toolbar.name]
@@ -146,9 +157,12 @@ Gui.element {
 }
 :style(Gui.sprite_style(Styles.header.width, -1))
 :on_click(function(player)
-    -- Clear the saved state (falls back to the default state), re-open the top flow and redraw the list
+    -- Clear the saved state (falls back to the default state), re-open the top flow, then put the
+    -- top flow, the left flow and the list back in the default order
     ToolbarState:set(player, nil)
     Gui.toggle_top_flow(player, true)
+    Gui.reorder_top_flow(player)
+    Gui.reorder_left_flow(player)
     reorder_toolbar_menu(player)
 end)
 
