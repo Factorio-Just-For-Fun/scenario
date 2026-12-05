@@ -10,12 +10,15 @@ return {
 
     },
     always_protected_types = { --- @setting always_protected_types Entity types (entity.type) which are always protected
-        'boiler', 'generator', 'offshore-pump', 'power-switch', 'reactor', 'rocket-silo'
+        -- 'reactor' also covers the Space Age heating tower; 'fusion-*' are Space Age only (absent types are harmless)
+        'boiler', 'generator', 'offshore-pump', 'power-switch', 'reactor', 'rocket-silo',
+        'fusion-reactor', 'fusion-generator'
     },
     always_trigger_repeat_names = { --- @setting always_trigger_repeat_names Entity names (entity.name) which always trigger repeated removal protection on first removal
-
+        -- by name, not the 'reactor' type, so removing someone's heating tower counts towards repeat_count instead
+        'nuclear-reactor'
     },
     always_trigger_repeat_types = { --- @setting always_trigger_repeat_types Entity types (entity.type) which always trigger repeated removal protection on first removal
-        'reactor', 'rocket-silo'
+        'rocket-silo', 'fusion-reactor'
     }
 }
