@@ -6,15 +6,10 @@
 
 local Gui = require 'expcore.gui' --- @dep expcore.gui
 local Roles = require 'expcore.roles' --- @dep expcore.roles
-local Datastore = require 'expcore.datastore' --- @dep expcore.datastore
 local Event = require 'utils.event' --- @dep utils.event
 local Global = require 'utils.global' --- @dep utils.global
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 local format_time = _C.format_time --- @dep expcore.common
-
--- Per-player datastore for the player list (name-serialized); declared for per-row data but not currently read or written by this view
-local PlayerListData = Datastore.connect('PlayerListData')
-PlayerListData:set_serializer(Datastore.name_serializer)
 
 --- One row of the player table: the player's name (coloured, clickable) and their online time
 -- @element add_player_base

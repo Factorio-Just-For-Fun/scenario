@@ -45,7 +45,7 @@ The scenario is designed to run alongside an external data service that is **not
 
 When the service is present:
 
-* Datastore `request`, `save`, `remove`, `message` and `propagate` actions are appended as lines to `ext/datastore.out`; the service reads them and replies by calling `Datastore.ingest(action, datastoreName, key, valueJson)` on the server through the rcon interface.
+* Datastore `request` and `save` actions are appended as lines to `ext/datastore.out`; the service reads them and answers each request by calling `Datastore.ingest('request', datastoreName, key, valueJson)` on the server through the rcon interface.
 * Player data (settings and statistics) is requested from the external source when a player joins and saved when they leave. If the service does not answer within 5 seconds the player is shown a data load failure message; the data is not lost, it is marked as a failed load and restored on the next successful load.
 * The server list, server status and UPS data is injected into `storage.ext` by the service and used by the server UPS display and server connection features.
 

@@ -9,20 +9,8 @@
 local LocalDatastore = Datastore.connect('LocalDatastore')
 
 -- This datastore will allow you to use the save and request method, this allows you to have persistent data
--- Should be used over auto save as it creates less save requests, but this means you need to tell the data to be saved
--- We use this type for player data as we know the data only needs to be saved when the player leaves
+-- The data is only saved when you tell it to; we use this type for player data, saved when the player leaves
 local PersistentDatastore = Datastore.connect('PersistentDatastore', true) -- save_to_disk
-
--- This datastore is the same as above but the save method will be called automatically when ever you change a value
--- An auto save datastore should be used if the data does not change often, this can be global settings and things of that sort
--- If it is at all possible to setup events to unload and/or save the data then this is preferable
-local AutosaveDatastore = Datastore.connect('AutosaveDatastore', true, true) -- save_to_disk, auto_save
-
--- Finally you can have a datastore that propagates its changes to all other connected servers, this means request does not need to be used
--- This should be used when you might have data conflicts while saving, this is done by pushing the saved value to all active servers
--- The request method has little use after server start as any external changes to the value will be pushed automatically
--- Auto save can also be used with this type and you should follow the same guidelines above for when this should be avoided
-local PropagateDatastore = Datastore.connect('PropagateDatastore', true, false, true) -- save_to_disk, propagate_changes
 
 @usage-- Using Datastores Locally
 -- Once you have your datastore connection setup, any further requests with connect will return the same datastore
@@ -58,7 +46,7 @@ ExampleData:on_update(function(player_name, value)
 end)
 
 @usage-- Using Datastore Externally
--- If save_to_disk is used then this opens up the option for persistent data which you can request, save, and remove
+-- If save_to_disk is used then this opens up the option for persistent data which you can request and save
 -- All of the local methods are still usable put now there is the option for extra events
 -- In order for this to work there must be an external script to read datastore.pipe and inject with Datastore.ingest
 
@@ -76,21 +64,8 @@ ExampleData:on_save(function(player_name, value)
     -- A value can be returned here to overwrite the value which is saved
 end)
 
--- To remove data locally but not externally, like if a player logs off, you would use unload and on_unload
+-- To save data and then remove it locally, like when a player logs off, you would use unload
 ExampleData:unload(player)
-ExampleData:on_unload(function(player_name, value)
-    game.print('Unloaded example data for '..player_name)
-    -- Any return is ignored, this is event is for cleaning up other data
-end)
-
-@usage-- Using Datastore Messaging
--- The message action can be used regardless of save_to_disk being set as no data is saved, but an external script is still required
--- These messages can be used to send data to other servers which doesnt need to be saved such as shouts or commands
--- Using messages is quite simple only using message and on_message
-ExampleData:message(key, message)
-ExampleData:on_message(function(key, message)
-    game.print('Received message '..message)
-end)
 
 @usage-- Combined Datastores
 -- A combined datastore is a datastore which stores its data inside of another datastore
@@ -196,16 +171,14 @@ DatastoreManager.metatable = {
 
 --[[-- Make a new datastore connection, if a connection already exists then it is returned
 @tparam string datastoreName The name that you want the new datastore to have, this can not have any whitespace
-@tparam[opt=false] boolean saveToDisk When set to true, using the save method with write the data to datastore.pipe
-@tparam[opt=false] boolean autoSave When set to true, using any method which modifies data will cause the data to be saved
-@tparam[opt=false] boolean propagateChanges When set to true, using the save method will send the data to all other connected servers
+@tparam[opt=false] boolean saveToDisk When set to true, the save and request methods write to ext/datastore.out
 @treturn table The new datastore connection that can be used to access and modify data in the datastore
 
 @usage-- Connecting to the test datastore which will allow saving to disk
 local ExampleData = Datastore.connect('ExampleData', true) -- saveToDisk
 
 ]]
-function DatastoreManager.connect(datastoreName, saveToDisk, autoSave, propagateChanges)
+function DatastoreManager.connect(datastoreName, saveToDisk)
     if Datastores[datastoreName] then return Datastores[datastoreName] end
     if _LIFECYCLE ~= _STAGE.control then
         -- Only allow this function to be called during the control stage
@@ -215,9 +188,7 @@ function DatastoreManager.connect(datastoreName, saveToDisk, autoSave, propagate
     local new_datastore = {
         name = datastoreName,
         value_name = datastoreName,
-        auto_save = autoSave or false,
         save_to_disk = saveToDisk or false,
-        propagate_changes = propagateChanges or false,
         serializer = false,
         parent = false,
         children = {},
@@ -231,25 +202,11 @@ function DatastoreManager.connect(datastoreName, saveToDisk, autoSave, propagate
     return setmetatable(new_datastore, DatastoreManager.metatable)
 end
 
---[[-- Make a new datastore that stores its data inside of another one
-@tparam string datastoreName The name of the datastore that will contain the data for the new datastore
-@tparam string subDatastoreName The name of the new datastore, this name will also be used as the key inside the parent datastore
-@treturn table The new datastore connection that can be used to access and modify data in the datastore
-
-@usage-- Setting up a datastore which stores its data inside of another datastore
-local BarData = Datastore.combine('ExampleData', 'Bar')
-
-]]
-function DatastoreManager.combine(datastoreName, subDatastoreName)
-    local datastore = assert(Datastores[datastoreName], 'Datastore not found '..tostring(datastoreName))
-    return datastore:combine(subDatastoreName)
-end
-
 --[[-- Ingest the result from a request, this is used through a rcon interface to sync data
-@tparam string action The action that should be done, can be: remove, message, propagate, or request
+@tparam string action The action that should be done, only 'request' (the reply to Datastore:request)
 @tparam string datastoreName The name of the datastore that should have the action done to it
 @tparam string key The key of that datastore that is having the action done to it
-@tparam string valueJson The json string for the value being ingested, remove does not require a value
+@tparam string valueJson The json string for the value being ingested
 
 @usage-- Replying to a data request
 Datastore.ingest('request', 'ExampleData', 'TestKey', 'Foo')
@@ -260,19 +217,7 @@ function DatastoreManager.ingest(action, datastoreName, key, valueJson)
     assert(type(action) == 'string', 'Datastore ingest error, Action is not a string got: '..type(action))
     assert(type(key) == 'string', 'Datastore ingest error, Key is not a string got: '..type(key))
 
-    if action == 'remove' then
-        -- like Datastore:remove, tell listeners the value is gone, but don't write the removal back to the
-        -- external source it came from
-        local old_value = datastore:raw_get(key)
-        datastore:raw_set(key)
-        datastore:raise_event('on_update', key, nil, old_value)
-
-    elseif action == 'message' then
-        local success, value = pcall(helpers.json_to_table, valueJson)
-        if not success or value == nil then value = tonumber(valueJson) or valueJson end
-        datastore:raise_event('on_message', key, value)
-
-    elseif action == 'propagate' or action == 'request' then
+    if action == 'request' then
         local success, value = pcall(helpers.json_to_table, valueJson)
         if not success or value == nil then value = tonumber(valueJson) or valueJson end
         -- A datastore with children (e.g. PlayerData) keeps each child's data in a field of its value, so its
@@ -339,7 +284,7 @@ function Datastore:debug()
     if self.parent then
         debug_info.parent = self.parent.name
     else
-        debug_info.settings = { auto_save = self.auto_save, save_to_disk = self.save_to_disk, propagate_changes = self.propagate_changes, serializer = not not self.serializer }
+        debug_info.settings = { save_to_disk = self.save_to_disk, serializer = not not self.serializer }
     end
 
     local children = {}
@@ -440,8 +385,8 @@ function Datastore:serialize(rawKey)
     return success and key or nil
 end
 
---[[-- Internal, Writes an event to the output file to be saved and/or propagated
-@tparam string action The action that should be wrote to datastore.pipe, can be request, remove, message, save, propagate
+--[[-- Internal, Writes an action to ext/datastore.out for the external data service
+@tparam string action The action that should be written, request or save
 @tparam string key The key that the action is being preformed on
 @tparam any value The value that should be used with the action
 
@@ -476,7 +421,6 @@ function Datastore:combine(subDatastoreName)
     local new_datastore = DatastoreManager.connect(self.name..'.'..subDatastoreName)
     self.children[subDatastoreName] = new_datastore
     rawset(new_datastore, 'value_name', subDatastoreName)
-    rawset(new_datastore, 'auto_save', self.auto_save)
     rawset(new_datastore, 'parent', self)
     Data[new_datastore.name] = nil
     rawset(new_datastore, 'data', nil)
@@ -547,11 +491,11 @@ function Datastore:get(key, default)
     return copy(default or self.default)
 end
 
---[[-- Set a value in local storage, will trigger on_update then on_save, save_to_disk and auto_save is required for on_save
+--[[-- Set a value in local storage, will trigger on_update
 @tparam any key The key that you want to set the value of, must be a string unless a serializer is set
 @tparam any value The value that you want to set for this key
 
-@usage-- Set a value in the datastore, this will trigger on_update, if auto_save is true then will trigger save
+@usage-- Set a value in the datastore, this will trigger on_update
 local ExampleData = Datastore.connect('ExampleData')
 ExampleData:set('TestKey', 'Foo')
 
@@ -565,11 +509,10 @@ function Datastore:set(key, value)
         self:raw_set(key, value)
     end
     self:raise_event('on_update', key, value, old_value)
-    if self.auto_save then self:save(key) end
     return value
 end
 
---[[-- Increment the value in local storage, only works for number values, will trigger on_update then on_save, save_to_disk and auto_save is required for on_save
+--[[-- Increment the value in local storage, only works for number values, will trigger on_update
 @tparam any key The key that you want to increment the value of, must be a string unless a serializer is set
 @tparam[opt=1] number delta The amount that you want to increment the value by, can be negative or a decimal
 
@@ -585,7 +528,7 @@ function Datastore:increment(key, delta)
 end
 
 local update_error = logging_handler('update')
---[[-- Use a function to update the value locally, will trigger on_update then on_save, save_to_disk and auto_save is required for on_save
+--[[-- Use a function to update the value locally, will trigger on_update
 @tparam any key The key that you want to apply the update to, must be a string unless a serializer is set
 @tparam function callback The function that will be used to update the value at this key
 
@@ -610,14 +553,13 @@ function Datastore:update(key, callback)
         self:set(key, value)
     else
         self:raise_event('on_update', key, value, old_value)
-        if self.auto_save then self:save(key) end
     end
 end
 
---[[-- Remove a value locally and on the external source, works regardless of propagateChanges, requires save_to_disk for external changes
-@tparam any key The key that you want to remove locally and externally, must be a string unless a serializer is set
+--[[-- Remove a value locally, will trigger on_update
+@tparam any key The key that you want to remove, must be a string unless a serializer is set
 
-@usage-- Remove a key locally and externally
+@usage-- Remove a key
 local ExampleData = Datastore.connect('ExampleData')
 ExampleData:remove('TestKey')
 
@@ -627,8 +569,6 @@ function Datastore:remove(key)
     local old_value = self:raw_get(key)
     self:raw_set(key)
     self:raise_event('on_update', key, nil, old_value)
-    if self.save_to_disk then self:write_action('remove', key) end
-    if self.parent and self.parent.auto_save then return self.parent:save(key) end
 end
 
 local filter_error = logging_handler('filter')
@@ -699,7 +639,6 @@ function Datastore:update_all(callback)
             self:set(key, new_value)
         else
             self:raise_event('on_update', key, value, old_value)
-            if self.auto_save then self:save(key) end
         end
     end
 end
@@ -733,12 +672,11 @@ function Datastore:save(key)
     if self.parent then return self.parent:save(key) end
     if not self.save_to_disk then return end
     key = self:serialize(key)
-    local value  = self:raise_event('on_save', key, copy(self:raw_get(key)))
-    local action = self.propagate_changes and 'propagate' or 'save'
-    self:write_action(action, key, value)
+    local value = self:raise_event('on_save', key, copy(self:raw_get(key)))
+    self:write_action('save', key, value)
 end
 
---[[-- Save a value to an external source and remove locally, will trigger on_unload then on_save, save_to_disk is not required for on_unload
+--[[-- Save a value to an external source and remove it locally, will trigger on_save (save_to_disk must be set for the save)
 @tparam any key The key that you want to unload from the datastore, must be a string unless a serializer is set
 
 @usage-- Unload a key from the datastore, get will now return nil and value will be saved externally if save_to_disk is set to true
@@ -749,61 +687,8 @@ ExampleData:unload('TestKey')
 function Datastore:unload(key)
     if self.parent then return self.parent:unload(key) end
     key = self:serialize(key)
-    self:raise_event('on_unload', key, copy(self:raw_get(key)))
     self:save(key)
     self:raw_set(key)
-end
-
---[[-- Use to send a message over the connection, works regardless of saveToDisk and propagateChanges
-@tparam any key The key that you want to send a message over, must be a string unless a serializer is set
-@tparam any message The message that you want to send to other connected servers, or external source
-
-@usage-- Send a message to other servers on this key, can listen for messages with on_message
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:message('TestKey', 'Foo')
-
-]]
-function Datastore:message(key, message)
-    key = self:serialize(key)
-    self:write_action('message', key, message)
-end
-
---[[-- Save all the keys in the datastore, optional filter callback
-@tparam[opt] function callback The filter function that can be used to filter the keys saved
-
-@usage-- Save all the data in this datastore
-local ExampleData = Datastore.connect('ExampleData')
-local data = ExampleData:save_all()
-
-@usage-- Save all the data in this datastore, with a filter
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:save_all(function(key, value)
-    return type(value) == 'string'
-end)
-
-]]
-function Datastore:save_all(callback)
-    local data = self:get_all(callback)
-    for key in pairs(data) do self:save(key) end
-end
-
---[[-- Unload all the keys in the datastore, optional filter callback
-@tparam[opt] function callback The filter function that can be used to filter the keys unloaded
-
-@usage-- Unload all the data in this datastore
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:unload_all()
-
-@usage-- Unload all the data in this datastore, with a filter
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:unload_all(function(key, value)
-    return type(value) == 'string'
-end)
-
-]]
-function Datastore:unload_all(callback)
-    local data = self:get_all(callback)
-    for key in pairs(data) do self:unload(key) end
 end
 
 ----- Events
@@ -892,26 +777,6 @@ ExampleData:on_save(function(key, value)
 end)
 ]]
 Datastore.on_save = event_factory('on_save')
-
---[[-- Register a callback that triggers before data is unloaded, returned value is ignored
-@tparam function callback The handler that will be registered to the on_unload event
-@usage-- Adding a handler to on_unload, returned value is ignored, can be used to clean up guis or local values related to this data
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:on_unload(function(key, value)
-    game.print('Test data unloaded for: '..key)
-end)
-]]
-Datastore.on_unload = event_factory('on_unload')
-
---[[-- Register a callback that triggers when a message is received, returned value is ignored
-@tparam function callback The handler that will be registered to the on_message event
-@usage-- Adding a handler to on_message, returned value is ignored, can be used to receive messages from other connected servers without saving data
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:on_message(function(key, value)
-    game.print('Test data message for: '..key)
-end)
-]]
-Datastore.on_message = event_factory('on_message')
 
 --[[-- Register a callback that triggers any time a value is changed, returned value is ignored
 @tparam function callback The handler that will be registered to the on_update event
