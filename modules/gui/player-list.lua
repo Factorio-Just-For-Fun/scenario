@@ -62,9 +62,8 @@ end)
 @tparam LuaGuiElement parent the table element
 @tparam LuaPlayer player the leaving player
 ]]
--- Removes the elements that are added as part of the base (parent[player.name] is a defensive leftover; rows are named by index)
+-- Removes the elements that are added as part of the base (rows are named by player index)
 local function remove_player_base(parent, player)
-    Gui.destroy_if_valid(parent[player.name])
     Gui.destroy_if_valid(parent['player-name-'..player.index])
     Gui.destroy_if_valid(parent['player-location-'..player.index])
     Gui.destroy_if_valid(parent['player-time-'..player.index])

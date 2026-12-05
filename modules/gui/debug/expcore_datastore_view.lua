@@ -28,8 +28,11 @@ function Public.show(container)
     local left_panel_style = left_panel.style
     left_panel_style.width = 300
 
-    -- One label per connected datastore (Datastore.debug() with no name returns them all), in key order
-    for name in pairs(table.keysort(Datastore.debug())) do
+    -- One label per connected datastore (Datastore.debug() with no name returns them all), sorted by name
+    local names = {}
+    for name in pairs(Datastore.debug()) do names[#names + 1] = name end
+    table.sort(names)
+    for _, name in ipairs(names) do
         local header = left_panel.add({type = 'flow'}).add {type = 'label', name = header_name, caption = name}
         -- Attach the datastore name to its label so the click handler can find it
         Gui.set_data(header, name)

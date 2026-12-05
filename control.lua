@@ -11,7 +11,7 @@ log('[INFO] Setting up lua environment')
 require 'overrides.stages' -- defines the _STAGE ids and the initial _LIFECYCLE; registration guards check _LIFECYCLE
 require 'overrides.print' -- re-routes print() through log() so it reaches the server log (built-in print() only writes to stdout)
 require 'overrides.math' -- adds math.round
-require 'overrides.table' -- adds a lot of utility functions to the table module (get_index, keysort, deep_copy, ...)
+require 'overrides.table' -- adds a lot of utility functions to the table module (get_index, deep_copy, inspect, ...)
 inspect = require 'overrides.inspect' -- vendored inspect.lua: human-readable rendering of values/tables (also exposed as table.inspect by overrides.table)
 _C = require 'expcore.common' -- shared helper library (type checks, runtime guards, print helpers) used across modules
 -- debug switch: when true, event/task handler errors are re-raised as hard errors instead of being caught and logged (utils/event_core.lua, utils/task.lua)

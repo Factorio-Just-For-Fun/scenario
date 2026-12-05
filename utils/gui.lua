@@ -76,6 +76,15 @@ function Gui.clear(element)
     element.clear()
 end
 
+-- A removed player's GUI is gone with them: drop the data of any of their elements that was never cleared
+-- (e.g. a debug frame left open). Keys are player_index * 2^32 + element.index, see set_data.
+Event.add(defines.events.on_player_removed, function(event)
+    local low, high = event.player_index * 0x100000000, (event.player_index + 1) * 0x100000000
+    for key in pairs(data) do
+        if key >= low and key < high then data[key] = nil end
+    end
+end)
+
 -- Build a handler-registration function for one GUI event, filtered by element name.
 -- Each returned function takes (element_name, handler) and subscribes handler to the event, but
 -- only fires it when event.element is valid and its name matches element_name; it also sets
