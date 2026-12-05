@@ -42,10 +42,12 @@ Event.add(defines.events.on_player_created, function(event)
   player.force.chart(player.surface, {{player.position.x - r, player.position.y - r}, {player.position.x + r, player.position.y + r}})
 
   if not storage.skip_intro then
+    -- keys live in locale/*/freeplay.cfg; Space Age has its own intro, as in base freeplay
+    local intro = script.active_mods["space-age"] and {"msg-intro-space-age"} or {"msg-intro"}
     if game.is_multiplayer() then
-      player.print({"msg-intro"}) -- multiplayer: show the intro as a chat message
+      player.print(intro) -- multiplayer: show the intro as a chat message
     else
-      game.show_message_dialog{text = {"msg-intro"}} -- singleplayer: show it as a dialog
+      game.show_message_dialog{text = intro} -- singleplayer: show it as a dialog
     end
   end
 end)
