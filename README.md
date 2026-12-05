@@ -46,6 +46,7 @@ The scenario is designed to run alongside an external data service that is **not
 When the service is present:
 
 * Datastore `request` and `save` actions are appended as lines to `ext/datastore.out`; the service reads them and answers each request by calling `Datastore.ingest('request', datastoreName, key, valueJson)` on the server through the rcon interface.
+* Reports, jails and unjails are appended to `ext/moderation.out` as one JSON object per line (`event`, `player`, `by`, `reason`, `tick`); the service posts them to a staff channel.
 * Player data (settings and statistics) is requested from the external source when a player joins and saved when they leave. If the service does not answer within 5 seconds the player is shown a data load failure message; the data is not lost, it is marked as a failed load and restored on the next successful load.
 
 ## Moderation

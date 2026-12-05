@@ -59,7 +59,7 @@ Event.add(Reports.events.on_player_reported, function(event)
 
         local player_name_color = format_chat_player_name(player)
         -- jail_player returns nil if the player was already jailed, so only announce a new jailing
-        if Jail.jail_player(player, '<reports>') then
+        if Jail.jail_player(player, '<reports>', 'reported too many times') then
             game.print{'report-jail.jail', player_name_color}
         end
     end

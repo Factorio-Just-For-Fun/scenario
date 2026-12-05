@@ -23,7 +23,21 @@ local unassign_roles = Roles.unassign_player
 local has_role = Roles.player_has_role
 local get_roles = Roles.get_player_roles
 
-local Jail = {}
+local Jail = {
+    events = {
+        --- A player was jailed
+        -- @event on_player_jailed
+        -- @tparam number player_index the jailed player
+        -- @tparam string by_player_name who jailed them ('<reports>' and '<protection>' for the automatic jails)
+        -- @tparam string reason why, never empty
+        on_player_jailed = script.generate_event_name(),
+        --- A player was unjailed
+        -- @event on_player_unjailed
+        -- @tparam number player_index the unjailed player
+        -- @tparam string by_player_name who unjailed them
+        on_player_unjailed = script.generate_event_name(),
+    }
+}
 
 --- Jail.
 -- Functions related to jail
@@ -32,8 +46,9 @@ local Jail = {}
 --- Moves a player to jail and removes all other roles
 -- @tparam LuaPlayer player the player who will be jailed
 -- @tparam string by_player_name the name of the player who is doing the jailing
+-- @tparam[opt] string reason why the player is jailed, passed on in on_player_jailed
 -- @treturn boolean wheather the user was jailed successfully
-function Jail.jail_player(player, by_player_name)
+function Jail.jail_player(player, by_player_name, reason)
     player = valid_player(player)
     if not player then return end
     if not by_player_name then return end
@@ -58,6 +73,11 @@ function Jail.jail_player(player, by_player_name)
     assign_roles(player, 'Jail', by_player_name, nil, true)
     assign_roles(player, roles, by_player_name, nil, true)
 
+    script.raise_event(Jail.events.on_player_jailed, {
+        player_index = player.index,
+        by_player_name = by_player_name,
+        reason = (reason and reason:find('%S')) and reason or 'No reason given'
+    })
     return true
 end
 
@@ -77,6 +97,10 @@ function Jail.unjail_player(player, by_player_name)
     -- deferred when they were jailed, restoring their real roles
     unassign_roles(player, 'Jail', by_player_name, nil, true)
 
+    script.raise_event(Jail.events.on_player_unjailed, {
+        player_index = player.index,
+        by_player_name = by_player_name
+    })
     return true
 end
 
