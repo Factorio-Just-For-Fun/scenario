@@ -620,15 +620,29 @@ function Commands.internal_error(success, command_name, error_message)
 end
 
 --- Logs command usage to file
+-- Logged input is capped: the external data service sends every player's whole data blob through
+-- /interface on each join, which made commands.log grow by that much every time
+local log_value_limit = 200
+local function shorten(value)
+    if type(value) == 'string' and #value > log_value_limit then
+        return value:sub(1, log_value_limit)..'...('..#value..' bytes)'
+    end
+    return value
+end
+
 local function command_log(player, command, comment, params, raw, details)
     local player_name = _C.get_actor_name(player)
+    local logged_params = {}
+    for index, value in pairs(params) do
+        logged_params[index] = shorten(value)
+    end
     write_json('log/commands.log', {
         player_name  = player_name,
         command_name = command.name,
         comment      = comment,
         details      = details,
-        params       = params,
-        raw          = raw
+        params       = logged_params,
+        raw          = shorten(raw)
     })
 end
 
