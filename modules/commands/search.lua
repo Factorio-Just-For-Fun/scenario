@@ -106,7 +106,7 @@ end
 -- @command search-amount
 -- @tparam LuaItemPrototype item The item to search for in players inventories
 -- nb: no admin_only flag; requires the command/search-amount role permission
-Commands.new_command('search-amount', {'expcom-inv-search.description-ia'}, 'Display players sorted by the quantity of an item held')
+Commands.new_command('search-amount', {'expcom-inv-search.description-ia'})
 :add_alias('ia')
 :add_param('item', false, item_parse)
 :enable_auto_concat()
@@ -126,7 +126,7 @@ end
 -- @command search-recent
 -- @tparam LuaItemPrototype item The item to search for in players inventories
 -- nb: no admin_only flag; requires the command/search-recent role permission
-Commands.new_command('search-recent', {'expcom-inv-search.description-ir'}, 'Display players who hold an item sorted by join time')
+Commands.new_command('search-recent', {'expcom-inv-search.description-ir'})
 :add_alias('ir')
 :add_param('item', false, item_parse)
 :enable_auto_concat()
@@ -149,7 +149,7 @@ end
 -- @command search
 -- @tparam LuaItemPrototype item The item to search for in players inventories
 -- nb: no admin_only flag; requires the command/search role permission
-Commands.new_command('search', {'expcom-inv-search.description-i'}, 'Display players sorted by the quantity of an item held and playtime')
+Commands.new_command('search', {'expcom-inv-search.description-i'})
 :add_alias('i')
 :add_param('item', false, item_parse)
 :enable_auto_concat()
@@ -164,7 +164,7 @@ end)
 -- @command search-online
 -- @tparam LuaItemPrototype item The item to search for in players inventories
 -- nb: no admin_only flag; requires the command/search-online role permission
-Commands.new_command('search-online', {'expcom-inv-search.description-io'}, 'Display online players sorted by the quantity of an item held and playtime')
+Commands.new_command('search-online', {'expcom-inv-search.description-io'})
 :add_alias('io')
 :add_param('item', false, item_parse)
 :enable_auto_concat()

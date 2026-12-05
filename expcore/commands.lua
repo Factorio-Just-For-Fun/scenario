@@ -349,18 +349,16 @@ end
 --[[-- Creates a new command object to added details to, this does not register the command to the game api
 @tparam string name The name of the command to be created
 @tparam string help The help message for the command
-@tparam[opt] string descr The searchable description for the command, stored as searchable_description
 @treturn table This will be used with other functions to define the new command
 
 @usage-- Define a new command
 Commands.new_command('repeat-name', 'Will repeat you name a number of times in chat.')
 
 ]]
-function Commands.new_command(name, help, descr)
+function Commands.new_command(name, help)
     local command = setmetatable({
         name = name,
         help = help,
-        searchable_description = descr or '',
         callback = function() Commands.internal_error(false, name, 'No callback registered') end,
         auto_concat = false,
         min_param_count = 0,

@@ -51,7 +51,7 @@ end)
 --- Set your custom join message
 -- @command join-message
 -- @tparam string message The custom join message that will be used
-Commands.new_command('join-message', {'expcom-join-message.description-msg'}, 'Sets your custom join message')
+Commands.new_command('join-message', {'expcom-join-message.description-msg'})
 :add_param('message', false, 'string-max-length', 255)
 :enable_auto_concat()
 :register(function(player, message)
@@ -61,7 +61,7 @@ Commands.new_command('join-message', {'expcom-join-message.description-msg'}, 'S
 end)
 
 --- Clear your custom join message (falls back to the default welcome on the next join)
-Commands.new_command('join-message-clear', {'expcom-join-message.description-clr'}, 'Clear your join message')
+Commands.new_command('join-message-clear', {'expcom-join-message.description-clr'})
 :register(function(player)
     if not player then return end
     CustomMessages:remove(player)

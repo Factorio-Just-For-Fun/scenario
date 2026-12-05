@@ -56,7 +56,7 @@ end
 -- @command rainbow
 -- @tparam string message the message that will be printed in chat
 -- nb: no admin_only flag; requires the command/rainbow role permission
-Commands.new_command('rainbow', {'expcom-rainbow.description'}, 'Sends an rainbow message in the chat')
+Commands.new_command('rainbow', {'expcom-rainbow.description'})
 :add_param('message', false)
 :enable_auto_concat()
 :register(function(player, message)

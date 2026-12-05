@@ -31,10 +31,4 @@ function Token.get(token_id)
     return tokens[token_id]
 end
 
---- The number of functions registered during this run
--- @treturn number the number of registered functions
-function Token.count()
-    return counter
-end
-
 return Token

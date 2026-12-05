@@ -28,10 +28,8 @@ always true: game.players[name].name == name; game.players[index].index == index
 -- obj <number|string|LuaPlayer>
 function Game.get_player_from_any(obj)
     local o_type, p = type(obj)
-    -- accept a player proxy (table), a live LuaPlayer (userdata), or a name/index to resolve
-    if o_type == 'table' then
-        p = obj
-    elseif o_type == 'userdata' and obj.valid then
+    -- accept a live LuaPlayer (userdata), or a name/index to resolve
+    if o_type == 'userdata' and obj.valid then
         p = obj
     elseif o_type == 'string' or o_type == 'number' then
         p = game.get_player(obj)

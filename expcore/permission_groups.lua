@@ -42,13 +42,6 @@ Async.register(function(permission_group, player)
 end)
 Permissions_Groups.async_token_add_to_permission_group = add_to_permission_group
 
--- Async function to remove players from permission groups
-local remove_from_permission_group =
-Async.register(function(permission_group, player)
-    if not permission_group.valid or not player.valid then return end
-    permission_group.remove_player(player)
-end)
-
 --- Getters.
 -- Functions that get permission groups
 -- @section getters
@@ -276,66 +269,6 @@ function Permissions_Groups._prototype:add_player(player)
     if not group or not player then return false end
     Async(add_to_permission_group, group, player)
     return true
-end
-
---[[-- Removes a player from this group
-@tparam LuaPlayer player LuaPlayer the player you want to remove from this group can be name or index etc
-@treturn boolean true if the player was removed successfully, false other wise
-
-@usage-- Remove a player from this permission group
-group:remove_player(game.player)
-
-]]
-function Permissions_Groups._prototype:remove_player(player)
-    player = Game.get_player_from_any(player)
-    local group = self:get_raw()
-    if not group or not player then return false end
-    Async(remove_from_permission_group, group, player)
-    return true
-end
-
---[[-- Returns all player that are in this group with the option to filter to online/offline only
-@tparam[opt] boolean online if nil returns all players, if true online players only, if false returns offline players only
-@treturn table a table of players that are in this group; filtered if online param is given
-
-@usage-- Get all players in this group
-local online_players = group:get_players()
-
-@usage-- Get all online players in this group
-local online_players = group:get_players(true)
-
-]]
-function Permissions_Groups._prototype:get_players(online)
-    local players = {}
-    local group = self:get_raw()
-    if group then
-        if online == nil then
-            return group.players
-        else
-            for _, player in pairs(group.players) do
-                if player.connected == online then
-                    table.insert(players, player)
-                end
-            end
-        end
-    end
-    return players
-end
-
---[[-- Prints a message to every player in this group
-@tparam string message the message that you want to send to the players
-@treturn number the number of players that received the message
-
-@usage-- Print a message to all players in thie group
-group:print('Hello, World!')
-
-]]
-function Permissions_Groups._prototype:print(message)
-    local players = self:get_players(true)
-    for _, player in pairs(players) do
-        player.print(message)
-    end
-    return #players
 end
 
 --- Builds a string describing the configured groups and the game's input actions, used to detect config changes

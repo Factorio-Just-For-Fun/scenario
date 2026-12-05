@@ -19,7 +19,7 @@ local sanitize_chat_string = _C.sanitize_chat_string --- @dep expcore.common
 -- @tparam string reason the reason the player is being reported
 -- nb: no admin_only flag; requires the command/report role permission
 -- nb: the custom player parser rejects report-immune targets and self-reports
-Commands.new_command('report', {'expcom-report.description-report'}, 'Reports a player; the report is broadcast to every non-admin player')
+Commands.new_command('report', {'expcom-report.description-report'})
 :add_param('player', false, function(input, player, reject)
     input = Commands.parse('player', input, player, reject)
     if not input then return end
@@ -51,7 +51,7 @@ end)
 -- @command get-reports
 -- @tparam[opt] LuaPlayer player the player to list the reports for; omit to list every player with a report count
 -- nb: no admin_only flag; requires the command/get-reports role permission
-Commands.new_command('get-reports', {'expcom-report.description-get-reports'}, 'Gets a list of all reports that a player has on them. If no player then lists all players and the number of reports on them.')
+Commands.new_command('get-reports', {'expcom-report.description-get-reports'})
 :add_param('player', true, 'player')
 :add_alias('reports', 'list-reports')
 :register(function(_, player)
@@ -79,7 +79,7 @@ end)
 -- @tparam LuaPlayer action_player the player to clear the report(s) from
 -- @tparam[opt] LuaPlayer from_player when given, only that reporter's report is removed (otherwise all are removed)
 -- nb: no admin_only flag; requires the command/clear-reports role permission
-Commands.new_command('clear-reports', {'expcom-report.description-clear-reports'}, 'Clears all reports from a player or just the report from one player.')
+Commands.new_command('clear-reports', {'expcom-report.description-clear-reports'})
 :add_param('player', false, 'player')
 :add_param('from-player', true, 'player')
 :register(function(player, action_player, from_player)

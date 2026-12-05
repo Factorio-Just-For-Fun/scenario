@@ -34,13 +34,6 @@ Global.register(interface_env, function(tbl)
     interface_env = tbl
 end)
 
---- Adds a static module that can be accessed with the interface
--- @tparam string name The name that the value is assigned to
--- @tparam any value The value that will be accessible in the interface env
-local function add_interface_module(name, value)
-    interface_modules[name] = value
-end
-
 --- Adds a dynamic value that is calculated when the interface is used
 -- @tparam string name The name that the value is assigned to
 -- @tparam function callback The function that will be called to get the value, receives the acting player
@@ -101,7 +94,7 @@ end
 -- @command interface
 -- @tparam string invocation the Lua chunk to compile and run (a bare expression gets an implicit `return`)
 -- nb: admin only (admin_only flag) and requires the command/interface role permission (by design)
-Commands.new_command('interface', {'expcom-interface.description'}, 'Sends an invocation to be ran and returns the result.')
+Commands.new_command('interface', {'expcom-interface.description'})
 :add_param('invocation', false)
 :enable_auto_concat()
 :set_flag('admin_only')
@@ -157,11 +150,3 @@ add_interface_callback('force', function(player) return player.force end)
 add_interface_callback('position', function(player) return player.position end)
 add_interface_callback('entity', function(player) return player.selected end)
 add_interface_callback('tile', function(player) return player.surface.get_tile(player.position) end)
-
--- Module Return
-return {
-    add_interface_module = add_interface_module,
-    add_interface_callback = add_interface_callback,
-    interface_env = interface_env,
-    clean_stack_trace = function(str) return str:gsub('%.%.%..-/temp/currently%-playing', '') end
-}

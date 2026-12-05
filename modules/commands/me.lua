@@ -9,7 +9,7 @@ local Commands = require 'expcore.commands' --- @dep expcore.commands
 -- @command me
 -- @tparam string action the action that follows your name in chat
 -- nb: no admin_only flag; requires the command/me role permission
-Commands.new_command('me', {'expcom-me.description'}, 'Sends an action message in the chat')
+Commands.new_command('me', {'expcom-me.description'})
 :add_param('action', false)
 :enable_auto_concat()
 :register(function(player, action)

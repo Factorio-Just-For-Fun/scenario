@@ -12,9 +12,6 @@ local hide_left_flow = Gui.core_defines.hide_left_flow.name
 --- Left Flow.
 -- @section leftFlow
 
--- Triggered when a user changed the visibility of a left flow element by clicking a button
-Gui.events.on_visibility_changed_by_click = 'on_visibility_changed_by_click'
-
 --- Contains the uids of the elements that will shown on the left flow and their join functions
 -- @table left_elements
 Gui.left_elements = {}
@@ -69,13 +66,7 @@ function Gui.left_toolbar_button(sprite, tooltip, element_define, authenticator)
         if type(allowed) == 'function' then allowed = allowed(player) end
         if not allowed then return end
 
-        -- Raise custom event that tells listening elements if the element has changed visibility by a player clicking
-        -- Used in warp gui to handle the keep open logic
-        button:raise_event{
-            name = Gui.events.on_visibility_changed_by_click,
-            element = Gui.get_top_element(player, button),
-            state = Gui.toggle_left_element(player, element_define)
-        }
+        Gui.toggle_left_element(player, element_define)
     end)
 
     -- Add property to the left flow element with the name of the button
@@ -252,12 +243,6 @@ function Gui.hide_left_flow(player)
             if button then
                 -- Style the button
                 Gui.toggle_toolbar_button(player, element_define.toolbar_button, false)
-                -- Raise the custom event if all of the top checks have passed
-                element_define.toolbar_button:raise_event{
-                    name = Gui.events.on_visibility_changed_by_click,
-                    element = button,
-                    state = false
-                }
             end
         end
     end

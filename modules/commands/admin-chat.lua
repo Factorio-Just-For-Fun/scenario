@@ -11,7 +11,7 @@ require 'config.expcore.command_general_parse'
 -- @command admin-chat
 -- @tparam string message the message to send in the admin chat
 -- nb: admin only (admin_only flag) and requires the command/admin-chat role permission
-Commands.new_command('admin-chat', {'expcom-admin-chat.description'}, 'Sends a message in chat that only admins can see.')
+Commands.new_command('admin-chat', {'expcom-admin-chat.description'})
 :add_param('message', false)
 :enable_auto_concat()
 :set_flag('admin_only')

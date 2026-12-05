@@ -9,7 +9,7 @@ require 'config.expcore.command_general_parse'
 --- Kills every unit owned by the 'enemy' force, on all surfaces
 -- @command kill-biters
 -- nb: admin only (admin_only flag) and requires the command/kill-biters role permission
-Commands.new_command('kill-biters', {'expcom-enemy.description-kill'}, 'Kill all biters only')
+Commands.new_command('kill-biters', {'expcom-enemy.description-kill'})
 :set_flag('admin_only')
 :register(function(_, _)
     -- force-level kill, so it is not limited to the caller's surface
@@ -21,7 +21,7 @@ end)
 -- @command remove-biters
 -- @tparam[opt=caller's surface] LuaSurface surface the surface to clear (defaults to the caller's surface)
 -- nb: admin only (admin_only flag) and requires the command/remove-biters role permission
-Commands.new_command('remove-biters', {'expcom-enemy.description-remove'}, 'Remove biters and prevent generation')
+Commands.new_command('remove-biters', {'expcom-enemy.description-remove'})
 :set_flag('admin_only')
 :add_param('surface', true, 'surface')
 :set_defaults{surface=function(player)

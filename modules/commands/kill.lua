@@ -14,7 +14,7 @@ require 'config.expcore.command_role_parse'
 -- nb: no admin_only flag
 -- nb: omitting the param targets the caller; killing another player requires the command/kill/always role permission
 -- nb: a specified target is further gated by the player-role-alive parse (lower role than the caller, not report-immune, and alive)
-Commands.new_command('kill', {'expcom-kill.description'}, 'Kills yourself or another player.')
+Commands.new_command('kill', {'expcom-kill.description'})
 :add_param('player', true, 'player-role-alive')
 :set_defaults{player=function(player)
     -- no target given: the caller (nil from the server console)

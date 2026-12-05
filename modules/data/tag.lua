@@ -62,7 +62,7 @@ end)
 --- Sets your player tag.
 -- @command tag
 -- @tparam string tag the tag that will be after the name, max 20 chars
-Commands.new_command('tag', {'expcom-tag.description'}, 'Sets your player tag.')
+Commands.new_command('tag', {'expcom-tag.description'})
 :set_flag('player_only') -- refused from the server console (rcon has no player)
 :add_param('tag', false, 'string-max-length', 20)
 :enable_auto_concat()
@@ -84,7 +84,7 @@ end)
 --- Clears your own tag, or another player's tag if you hold the command/clear-tag/always permission.
 -- @command tag-clear
 -- @tparam[opt=self] LuaPlayer player the player to remove the tag from; defaults to the command user
-Commands.new_command('tag-clear', {'expcom-tag.description-clear'}, 'Clears your tag. Or another player if you are admin.')
+Commands.new_command('tag-clear', {'expcom-tag.description-clear'})
 :add_param('player', true, 'player-role')
 :set_defaults{player=function(player)
     return player -- default is the user using the command

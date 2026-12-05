@@ -14,7 +14,7 @@ require 'config.expcore.command_role_parse'
 -- @tparam LuaPlayer action_player the player that will be jailed
 -- @tparam[opt] string reason the reason why the player is being jailed
 -- nb: no admin_only flag; target must be a lower role than the caller and not report-immune (player-role parse)
-Commands.new_command('jail', {'expcom-jail.description-jail'}, 'Puts a player into jail and removes all other roles.')
+Commands.new_command('jail', {'expcom-jail.description-jail'})
 :add_param('player', false, 'player-role-nonimmune')
 :add_param('reason', true)
 :enable_auto_concat()
@@ -35,7 +35,7 @@ end)
 -- @tparam LuaPlayer action_player the player that will be unjailed
 -- nb: no admin_only flag; target must be a lower role than the caller and not report-immune (player-role parse)
 -- nb: does NOT restore the roles removed at jail time (only the Jail role is cleared)
-Commands.new_command('unjail', {'expcom-jail.description-unjail'}, 'Removes a player from jail.')
+Commands.new_command('unjail', {'expcom-jail.description-unjail'})
 :add_param('player', false, 'player-role-nonimmune')
 :add_alias('clear-jail', 'remove-jail')
 :enable_auto_concat()

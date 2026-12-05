@@ -10,7 +10,7 @@ require 'config.expcore.command_general_parse'
 -- @command find-on-map
 -- @tparam LuaPlayer action_player the player to find on the map
 -- nb: no admin_only flag; requires the command/find-on-map role permission
-Commands.new_command('find-on-map', {'expcom-find.description'}, 'Find a player on your map.')
+Commands.new_command('find-on-map', {'expcom-find.description'})
 :set_flag('player_only') -- refused from the server console (rcon has no player)
 :add_param('player', false, 'player-online')
 :add_alias('find', 'zoom-to')

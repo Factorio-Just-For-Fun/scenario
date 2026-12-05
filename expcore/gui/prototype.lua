@@ -344,12 +344,5 @@ Gui._prototype_element.on_checked_changed = event_handler_factory(defines.events
 --end)
 Gui._prototype_element.on_selection_changed = event_handler_factory(defines.events.on_gui_selection_state_changed)
 
---- Called when LuaGuiElement text is changed by the player.
--- @tparam function handler the event handler which will be called
--- @usage element_define:on_text_changed(function(event)
---  event.player.print(table.inspect(event))
---end)
-Gui._prototype_element.on_text_changed = event_handler_factory(defines.events.on_gui_text_changed)
-
 -- Module return
 return Gui

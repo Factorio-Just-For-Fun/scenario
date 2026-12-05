@@ -5,7 +5,6 @@ use Commands.add_parse('name',function(input, player, reject) end) to add a pars
 see ./expcore/commands.lua for more details
 @config Commands-Parse
 @usage Adds Parses:
-    boolean
     string-options - options: array
     string-max-length - max_length: number
     number
@@ -15,32 +14,12 @@ see ./expcore/commands.lua for more details
     player
     player-online
     player-alive
-    force
     surface
 ]]
 
 local Commands = require 'expcore.commands' --- @dep expcore.commands
 
 -- luacheck:ignore 212/player
---- Accepts yes/y/true/1 as true and no/n/false/0 as false, anything else rejects
-Commands.add_parse('boolean',function(input, player, reject)
-    if not input then return end -- nil check
-    input = input:lower()
-    if input == 'yes'
-    or input == 'y'
-    or input == 'true'
-    or input == '1' then
-        return true
-    elseif input == 'no'
-    or input == 'n'
-    or input == 'false'
-    or input == '0' then
-        return false
-    else
-        return reject{'expcore-commands.reject-boolean', input}
-    end
-end)
-
 --- Completes the input against the allowed options list (extra parse arg: options)
 Commands.add_parse('string-options',function(input, player, reject, options)
     if not input then return end -- nil check
@@ -133,17 +112,6 @@ Commands.add_parse('player-alive',function(input, player, reject)
         return reject{'expcore-commands.reject-player-alive'}
     else
         return input_player
-    end
-end)
-
---- Resolves the input against game.forces by name
-Commands.add_parse('force',function(input, player, reject)
-    if not input then return end -- nil check
-    local force = game.forces[input]
-    if not force then
-        return reject{'expcore-commands.reject-force'}
-    else
-        return force
     end
 end)
 

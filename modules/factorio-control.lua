@@ -1,15 +1,8 @@
 --- Base Factorio free-play scenario: starting/respawn inventories, and map charting
 
 local Event = require 'utils.event' --- @dep utils.event
-local Global = require 'utils.global' --- @dep utils.global
 
 local util = require("util") -- Factorio's util helper
-
--- Registered in the global table but unused by this file (the freeplay state lives in storage.* below)
-local global = {}
-Global.register(global, function(tbl)
-    global = tbl
-end)
 
 -- The starting inventory given to a player when they are first created on the map
 local created_items = function()

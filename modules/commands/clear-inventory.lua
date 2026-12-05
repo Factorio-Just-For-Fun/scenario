@@ -11,7 +11,7 @@ require 'config.expcore.command_role_parse'
 -- @command clear-inventory
 -- @tparam LuaPlayer player the player to clear the inventory of
 -- nb: no admin_only flag; target must be a lower role than the caller and not report-immune (player-role parse)
-Commands.new_command('clear-inventory', {'expcom-clr-inv.description'}, 'Moves the players inventory items into chests next to them, then clears the inventory')
+Commands.new_command('clear-inventory', {'expcom-clr-inv.description'})
 :add_param('player', false, 'player-role-nonimmune')
 :add_alias('clear-inv', 'move-inventory', 'move-inv')
 :register(function(_, player)

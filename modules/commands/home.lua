@@ -74,7 +74,7 @@ end
 -- @command home
 -- nb: no admin_only flag; requires the command/home role permission
 -- nb: your current position is recorded first, so it becomes the /return point
-Commands.new_command('home', {'expcom-home.description-home'}, 'Teleports you to your home location')
+Commands.new_command('home', {'expcom-home.description-home'})
 :set_flag('player_only') -- refused from the server console (rcon has no player)
 :register(function(player)
     local home = get_home(player)
@@ -92,7 +92,7 @@ end)
 --- Sets your home location to your current position
 -- @command home-set
 -- nb: no admin_only flag; requires the command/home-set role permission
-Commands.new_command('home-set', {'expcom-home.description-home-set'}, 'Sets your home location to your current position')
+Commands.new_command('home-set', {'expcom-home.description-home-set'})
 :set_flag('player_only') -- refused from the server console (rcon has no player)
 :register(function(player)
     local home = get_home(player, true)
@@ -104,7 +104,7 @@ end)
 --- Returns your current home location
 -- @command home-get
 -- nb: no admin_only flag; requires the command/home-get role permission
-Commands.new_command('home-get', {'expcom-home.description-home-get'}, 'Returns your current home location')
+Commands.new_command('home-get', {'expcom-home.description-home-get'})
 :set_flag('player_only') -- refused from the server console (rcon has no player)
 :register(function(player)
     local home = get_home(player)
@@ -119,7 +119,7 @@ end)
 -- @command return
 -- nb: no admin_only flag; requires the command/return role permission
 -- nb: your current position is recorded first, so it becomes the new /return point
-Commands.new_command('return', {'expcom-home.description-return'}, 'Teleports you to previous location')
+Commands.new_command('return', {'expcom-home.description-return'})
 :set_flag('player_only') -- refused from the server console (rcon has no player)
 :register(function(player)
     local home = get_home(player)

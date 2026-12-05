@@ -14,7 +14,7 @@ local format_chat_player_name, format_chat_colour_localized = _C.format_chat_pla
 -- @tparam string role the name of the role to assign to the player (autocompleted)
 -- nb: admin only (admin_only flag) and requires the command/assign-role role permission
 -- nb: only roles strictly lower than the caller's highest role can be assigned
-Commands.new_command('assign-role', {'expcom-roles.description-assign-role'}, 'Assigns a role to a player')
+Commands.new_command('assign-role', {'expcom-roles.description-assign-role'})
 :add_param('player', false, 'player-role')
 :add_param('role', false, 'role')
 :set_flag('admin_only')
@@ -36,7 +36,7 @@ end)
 -- @tparam string role the name of the role to unassign from the player (autocompleted)
 -- nb: admin only (admin_only flag) and requires the command/unassign-role role permission
 -- nb: only roles strictly lower than the caller's highest role can be unassigned
-Commands.new_command('unassign-role', {'expcom-roles.description-unassign-role'}, 'Unassigns a role from a player')
+Commands.new_command('unassign-role', {'expcom-roles.description-unassign-role'})
 :add_param('player', false, 'player-role')
 :add_param('role', false, 'role')
 :set_flag('admin_only')
@@ -56,7 +56,7 @@ end)
 -- @command list-roles
 -- @tparam[opt] LuaPlayer player when given, list only the roles this player has
 -- nb: no admin_only flag; requires the command/list-roles role permission
-Commands.new_command('list-roles', {'expcom-roles.description-list-roles'}, 'Lists all roles in they correct order')
+Commands.new_command('list-roles', {'expcom-roles.description-list-roles'})
 :add_param('player', true, 'player')
 :add_alias('lsroles', 'roles')
 :register(function(_, player)

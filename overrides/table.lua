@@ -122,9 +122,6 @@ require 'util'
 -- return <string> the prettied table
 table.inspect = require 'overrides.inspect' --- @dep overrides.inspect
 
---- Takes a table and returns the number of entries in the table. (Slower than #table, faster than iterating via pairs)
-table.size = table_size
-
 --- Creates a deepcopy of a table. Metatables and LuaObjects inside the table are shallow copies.
 -- Shallow copies meaning it copies the reference to the object instead of the object itself.
 -- @param object <table> the object to copy

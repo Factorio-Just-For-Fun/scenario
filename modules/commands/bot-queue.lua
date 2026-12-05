@@ -9,7 +9,7 @@ require 'config.expcore.command_general_parse'
 --- Gets the player's force construction-queue bot attempt rates (success and failed attempts per tick)
 -- @command bot-queue-get
 -- nb: admin only (admin_only flag) and requires the command/bot-queue-get role permission
-Commands.new_command('bot-queue-get', {'expcom-bot-queue.description-get'}, 'Get bot queue')
+Commands.new_command('bot-queue-get', {'expcom-bot-queue.description-get'})
 :set_flag('player_only') -- refused from the server console (rcon has no player)
 :set_flag('admin_only')
 :register(function(player)
@@ -23,7 +23,7 @@ end)
 -- @command bot-queue-set
 -- @tparam integer amount the queue magnitude (1-20); success attempts are set to 3×amount, failed to 1×amount
 -- nb: admin only (admin_only flag) and requires the command/bot-queue-set role permission
-Commands.new_command('bot-queue-set', {'expcom-bot-queue.description-set'}, 'Set bot queue')
+Commands.new_command('bot-queue-set', {'expcom-bot-queue.description-set'})
 :set_flag('player_only') -- refused from the server console (rcon has no player)
 :add_param('amount', 'integer-range', 1, 20)
 :set_flag('admin_only')

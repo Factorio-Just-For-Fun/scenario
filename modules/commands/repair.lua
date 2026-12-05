@@ -11,7 +11,7 @@ require 'config.expcore.command_general_parse'
 -- @command repair
 -- @tparam number range the radius to work in, 1 to config.max_range (enforced by the parser)
 -- nb: no admin_only flag; requires the command/repair role permission
-Commands.new_command('repair', {'expcom-repair.description'}, 'Repairs entities on your force around you')
+Commands.new_command('repair', {'expcom-repair.description'})
 :set_flag('player_only') -- refused from the server console (rcon has no player)
 :add_param('range', false, 'integer-range', 1, config.max_range)
 :register(function(player, range)

@@ -60,7 +60,7 @@ end
 -- @tparam LuaPlayer from_player the player that will be teleported, must be alive and ranked below you (or yourself)
 -- @tparam LuaPlayer to_player the player to teleport to, must be online (if dead goes to where they died)
 -- nb: admin only (admin_only flag) and requires the command/teleport role permission
-Commands.new_command('teleport', {'expcom-tp.description-tp'}, 'Teleports a player to another player.')
+Commands.new_command('teleport', {'expcom-tp.description-tp'})
 :add_param('from_player', false, moved_player_parse)
 :add_param('to_player', false, 'player-online')
 :add_alias('tp')
@@ -80,7 +80,7 @@ end)
 -- @command bring
 -- @tparam LuaPlayer player the player that will be teleported, must be alive and ranked below you
 -- nb: admin only (admin_only flag) and requires the command/bring role permission
-Commands.new_command('bring', {'expcom-tp.description-bring'}, 'Teleports a player to you.')
+Commands.new_command('bring', {'expcom-tp.description-bring'})
 :set_flag('player_only') -- refused from the server console (rcon has no player)
 :add_param('player', false, moved_player_parse)
 :set_flag('admin_only')

@@ -10,7 +10,7 @@ require 'config.expcore.command_general_parse'
 -- @command game-speed
 -- @tparam number amount the new speed, 0.2 to 8 inclusive
 -- nb: admin only (admin_only flag) and requires the command/game-speed role permission
-Commands.new_command('game-speed', {'expcom-speed.description'}, 'Set game speed')
+Commands.new_command('game-speed', {'expcom-speed.description'})
 :add_param('amount', 'number-range', 0.2, 8)
 :set_flag('admin_only')
 :register(function(player, amount)
