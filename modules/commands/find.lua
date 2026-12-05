@@ -19,5 +19,5 @@ Commands.new_command('find-on-map', {'expcom-find.description'}, 'Find a player 
     local surface = action_player.physical_surface
     -- move the caller's remote view controller to the target's position/surface (zooms the map there)
     player.set_controller({type=defines.controllers.remote, position=position, surface=surface})
-    return Commands.success -- prevents command complete message from showing
+    return Commands.defines.success -- already handled: prevents the command complete message from showing
 end)

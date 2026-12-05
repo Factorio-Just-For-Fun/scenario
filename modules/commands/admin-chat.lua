@@ -25,5 +25,5 @@ Commands.new_command('admin-chat', {'expcom-admin-chat.description'}, 'Sends a m
             return_player.print{'expcom-admin-chat.format', player_name_colour, message}
         end
     end
-    return Commands.success -- prevents command complete message from showing
+    return Commands.defines.success -- already handled: prevents the command complete message from showing
 end)
