@@ -590,8 +590,9 @@ function Roles.define_role_order(order)
         role.index = index
         local parent = Roles.config.roles[role.parent]
         if parent then
-            -- inheritance: allowed_actions lookups fall through to the parent's table
+            -- inheritance: allowed_actions and flags lookups fall through to the parent's tables
             setmetatable(role.allowed_actions, {__index=parent.allowed_actions})
+            setmetatable(role.flags, {__index=parent.flags})
         end
     end
 end
@@ -753,7 +754,8 @@ function Roles._prototype:set_flag(name, value)
     return self
 end
 
---[[-- A test for if the role has a flag set
+--[[-- A test for if the role has a flag set; flags are inherited from the parent role, and
+set_flag(name, false) on a child overrides an inherited flag
 @tparam string name the name of the flag to test for
 @treturn boolean true if the flag is set, false otherwise
 
@@ -821,8 +823,9 @@ function Roles._prototype:set_parent(role)
     self.parent = role
     role = Roles.get_role_from_any(role)
     if not role then return self end
-    -- allow/disallow entries fall through to the parent's table when missing here
+    -- allow/disallow entries and flags fall through to the parent's tables when missing here
     setmetatable(self.allowed_actions, {__index=role.allowed_actions})
+    setmetatable(self.flags, {__index=role.flags})
     return self
 end
 
