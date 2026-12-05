@@ -122,6 +122,8 @@ Gui.update_top_flow(game.player)
 ]]
 function Gui.update_top_flow(player)
     local top_flow = Gui.get_top_flow(player)
+    -- Roles may have changed: draw the left panels the player can now open, remove the ones they can't
+    Gui.sync_left_elements(player)
 
     -- Get the order to draw the elements in
     local flow_order = Gui.get_top_flow_order(player)
