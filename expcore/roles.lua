@@ -608,9 +608,8 @@ end)
 ]]
 function Roles.define_flag_trigger(name, callback)
     _C.error_if_runtime()
-    -- register the trigger as an async function so it can be queued from event handlers; every flag
-    -- registers from this line, so the flag name labels it in the token signature (utils.token)
-    Roles.config.flags[name] = Async.register(callback, 'flag:'..name)
+    -- register the trigger as an async function so it can be queued from event handlers
+    Roles.config.flags[name] = Async.register(callback)
 end
 
 --[[-- Sets the default role which every player will have, this needs to be called at least once

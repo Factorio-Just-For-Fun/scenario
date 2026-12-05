@@ -42,13 +42,8 @@ end
 -- True only while on_tick is firing due timeouts (set and cleared within one tick, never saved)
 local firing_timeouts = false
 
--- Set once the token map has been verified for this run (see verify_token_map below)
-local token_map_checked = false
-local verify_token_map -- defined below, must run before any queued work
-
 -- on_tick driver: run a budget's worth of queued tasks, then fire every timeout whose due tick has passed.
 local function on_tick()
-    verify_token_map()
     local queue = storage.task_queue
     -- tasks that asked to run again: put back at the end of the queue after this tick's pass, so each
     -- runs at most once per tick and the tasks behind it get their turn instead of waiting for it to finish
@@ -109,7 +104,6 @@ function Task.set_timeout_in_ticks(ticks, func_token, params)
     if not game then
         error('cannot call when game is not available', 2)
     end
-    verify_token_map()
     -- a timeout set while timeouts are firing must wait at least a tick: one due now would be picked up by
     -- the same loop, and a callback that re-arms itself with 0 ticks would never let the tick finish
     if firing_timeouts and ticks < 1 then ticks = 1 end
@@ -126,53 +120,10 @@ end
 -- @param weight <number> (defaults to 1) weight is the number of ticks a task is expected to take.
 -- Ex. if the task is expected to repeat multiple times (ie. the function returns true and loops several ticks)
 function Task.queue_task(func_token, params, weight)
-    verify_token_map()
     weight = weight or 1
     storage.total_task_weight = storage.total_task_weight + weight
     Queue.push(storage.task_queue, {func_token = func_token, params = params, weight = weight})
 end
-
---- Verify the token map before any queued work runs.
--- The func_token ids stored in storage only resolve to the correct functions if
--- this run registered the exact same sequence of functions (in the same order)
--- as the run that queued the work. If the signature changed, dropping the
--- queued work is safer than calling the wrong functions with someone else's
--- parameters.
--- storage can't be written in on_load, so on_load only compares and sets the local
--- token_map_checked flag; the reset and the signature write happen here, called from
--- on_tick (before any queued task runs) and from the queueing functions (so work queued
--- by an event that fires before the first tick isn't dropped afterwards).
--- The flag only skips the comparison: whether to write depends solely on storage, so
--- every peer agrees (a joining client sees the server's already-updated signature and
--- does nothing). Idempotent: once the signature matches it is a no-op.
-function verify_token_map()
-    if token_map_checked then return end
-    token_map_checked = true
-    local signature = Token.signature()
-    if storage.token_signature == nil and game and game.tick == 0 then
-        -- New game, and work is being queued by an on_init handler that runs before this module's own
-        -- on_init: nothing was queued by another run, so just record the signature and keep the work
-        -- (an older save that predates the signature has no signature either, but is past tick 0)
-        storage.token_signature = signature
-    elseif storage.token_signature ~= signature then
-        log('[ERROR] Async token map changed since the work was queued; dropping the queued tasks and timeouts instead of calling the wrong functions')
-        storage.task_queue = Queue.new()
-        storage.callbacks = PriorityQueue.new()
-        storage.total_task_weight = 0
-        storage.token_signature = signature
-    end
-end
-
--- A new game has no queued work yet: record the signature this run registered
-Event.on_init(function()
-    storage.token_signature = Token.signature()
-    token_map_checked = true
-end)
-
--- Read-only: compare only, the write (if needed) happens in verify_token_map on the first tick
-Event.on_load(function()
-    token_map_checked = storage.token_signature == Token.signature()
-end)
 
 Event.add(defines.events.on_tick, on_tick)
 

@@ -16,8 +16,7 @@ Global.names = names
 -- whole table is replaced by the save's copy.
 storage.globals = {}
 
--- Registration order: { key = string, tbl = control-time table, loaded = table handed to the callback on load }
-local registered = {}
+-- Registrations per file, for the "#n" part of the key
 local file_counts = {}
 
 --- Builds the stable key for a registration made from the function at the given stack level
@@ -36,18 +35,15 @@ local function add_entry(tbl, level)
     end
     local key = make_key(level + 1)
     local entry = { key = key, tbl = tbl }
-    registered[#registered+1] = entry
     storage.globals[key] = tbl
     names[key] = key
     return entry
 end
 
 --- The table a loaded save holds for an entry (read only: runs in on_load)
--- A registration the save does not know yet (a module added since) keeps its fresh control-time table,
--- which the first-tick migration then puts into storage.
+-- Scenario code never changes on an existing world, so the save always has every key
 local function loaded_table(entry)
-    entry.loaded = storage.globals[entry.key] or entry.tbl
-    return entry.loaded
+    return storage.globals[entry.key]
 end
 
 --- Persist tbl in storage and re-bind the caller's local reference after a load.
@@ -67,22 +63,5 @@ end
 function Global.get(key)
     return storage.globals[key]
 end
-
--- First tick after a load: put every table that is not yet in the named store there (registrations
--- added by a code update since the save was made). The tables moved are the same objects the modules
--- were re-bound to, so nothing written before this runs is lost. The decision to write depends only on
--- storage, so a client that joins later (whose save already has every key) writes nothing.
-local migrated = false
-Event.on_init(function() migrated = true end)
-Event.add(defines.events.on_tick, function()
-    if migrated then return end
-    migrated = true
-    local globals = storage.globals
-    for _, entry in ipairs(registered) do
-        if globals[entry.key] == nil then
-            globals[entry.key] = entry.loaded or entry.tbl
-        end
-    end
-end)
 
 return Global

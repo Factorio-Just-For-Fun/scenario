@@ -2,7 +2,7 @@
 # Smoke test: run the scenario on a headless Factorio server and check for Lua errors.
 #
 #   1. start a new map from the scenario (control.lua + on_init), run console commands, let it tick, save it
-#   2. load that save (on_load + first-tick migrations), run console commands again, tick, save again
+#   2. load that save (on_load), run console commands again, tick, save again
 #   3. load the re-saved map once more
 #
 # Any Lua error in the server output, a command answering "Internal Error", a server that exits early,
