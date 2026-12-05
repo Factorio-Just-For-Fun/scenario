@@ -101,6 +101,51 @@ function Public.add(event_name, handler)
     end
 end
 
+--[[-- Attach a handler at runtime, for handlers driven by state kept in storage.
+The caller must make the same call from Event.on_load for every handler its storage state says is
+attached, so a client that joins subscribes to exactly the events the server does (Factorio checks
+that the registered events match). Lists are replaced, not changed in place, so a dispatch that is
+running keeps the list it started with.
+@tparam number event_name a defines.events.* id
+@tparam function handler the handler to run for that event
+]]
+function Public.add_runtime(event_name, handler)
+    local handlers = event_handlers[event_name]
+    if not handlers then
+        event_handlers[event_name] = {handler}
+        script_on_event(event_name, on_event)
+        return
+    end
+    local new_handlers = {}
+    for i = 1, #handlers do
+        if handlers[i] == handler then return end -- already attached
+        new_handlers[i] = handlers[i]
+    end
+    new_handlers[#new_handlers + 1] = handler
+    event_handlers[event_name] = new_handlers
+end
+
+--[[-- Detach a handler attached with add_runtime; the event is unsubscribed when no handler is left
+@tparam number event_name a defines.events.* id
+@tparam function handler the handler to remove
+]]
+function Public.remove_runtime(event_name, handler)
+    local handlers = event_handlers[event_name]
+    if not handlers then return end
+    local new_handlers = {}
+    for i = 1, #handlers do
+        if handlers[i] ~= handler then
+            new_handlers[#new_handlers + 1] = handlers[i]
+        end
+    end
+    if #new_handlers == 0 then
+        event_handlers[event_name] = nil
+        script_on_event(event_name, nil)
+    else
+        event_handlers[event_name] = new_handlers
+    end
+end
+
 --- Do not use this function, use Event.on_init instead as it has safety checks.
 -- Low-level: attach handler to the one-shot script.on_init event.
 -- @tparam function handler the handler to run during on_init

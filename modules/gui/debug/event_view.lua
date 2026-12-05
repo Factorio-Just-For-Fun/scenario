@@ -1,5 +1,6 @@
 local Roles = require 'expcore.roles' --- @dep expcore.roles
 local Event = require 'utils.event'
+local EventCore = require 'utils.event_core'
 local table = require 'overrides.table'
 local Gui = require 'utils.gui'
 local Model = require 'modules.gui.debug.model'
@@ -80,19 +81,29 @@ local function event_callback(event)
     log(str)
 end
 
--- Toggling a checkbox enables/disables capture for that event
+-- Toggling a checkbox enables/disables capture for that event. The event is subscribed only while
+-- capture is on: subscribing to every event all the time made the engine call into Lua for each
+-- entity damage, movement and chunk event just to ignore it.
 local function on_gui_checked_state_changed(event)
     local element = event.element
     -- the checkbox caption is the event name
     local name = element.caption
     local id = events[name]
+    local enabled = get_data().enabled
+    -- the frame stays open when a player loses the permission (e.g. jailed), so check it here too
+    local player = game.get_player(event.player_index)
+    if not Roles.player_allowed(player, 'command/debug') then
+        element.state = enabled[id] or false
+        return
+    end
     local state = element.state and true or false
     element.state = state
-    local enabled = get_data().enabled
     if state then
         enabled[id] = true
+        EventCore.add_runtime(id, event_callback)
     else
-        enabled[id] = false
+        enabled[id] = nil
+        EventCore.remove_runtime(id, event_callback)
     end
 end
 
@@ -183,11 +194,18 @@ Gui.on_click(
 )
 
 -- Event registers
--- Register a handler for EVERY defined event (allowed at the control stage); the handler
--- no-ops unless that event is enabled via the checkboxes, so the cost is one table lookup per event
 for name, id in pairs(events) do
     name_lookup[id] = name
-    Event.add(id, event_callback)
 end
+
+-- A loading peer subscribes to the events whose capture is on, matching the server
+-- (on_load only reads storage; get_data would write to it)
+Event.on_load(function()
+    local tbl = storage.debug_event_view
+    if not tbl or not tbl.enabled then return end
+    for id, state in pairs(tbl.enabled) do
+        if state then EventCore.add_runtime(id, event_callback) end
+    end
+end)
 
 return Public
