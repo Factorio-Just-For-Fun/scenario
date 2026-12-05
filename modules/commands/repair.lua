@@ -7,8 +7,6 @@ local Commands = require 'expcore.commands' --- @dep expcore.commands
 local config = require 'config.repair' --- @dep config.repair
 require 'config.expcore.command_general_parse'
 
--- uint32 max; used both as the "infinite TTL" marker for blueprint ghosts and as the value that sets an entity to full health
-local max_time_to_live = 4294967295
 --- Revives destroyed ghosts and heals damaged entities of the caller's force within range
 -- @command repair
 -- @tparam number range the radius to work in, 1 to config.max_range (enforced by the parser)
@@ -31,10 +29,11 @@ Commands.new_command('repair', {'expcom-repair.description'}, 'Repairs entities 
                 local x = ghost.position.x-center.x
                 local y = ghost.position.y-center.y
                 if x^2+y^2 <= range2 then
-                    -- skip blueprint ghosts (infinite TTL) unless blueprint repair is allowed
-                    if config.allow_blueprint_repair or ghost.time_to_live ~= max_time_to_live then
+                    -- 2.x ghosts carry no marker telling a destroyed entity from a placed blueprint
+                    -- (time_to_live is not readable on ghosts), so every ghost in range is revived
+                    if not config.disallow[ghost.ghost_name] then
                         revive_count = revive_count+1
-                        if not config.disallow[ghost.ghost_name] then ghost.revive() end
+                        ghost.revive()
                     end
                 end
             end
@@ -48,8 +47,7 @@ Commands.new_command('repair', {'expcom-repair.description'}, 'Repairs entities 
                 local y = entity.position.y-center.y
                 if entity.health and entity.get_health_ratio() ~= 1 and x^2+y^2 <= range2 then
                     heal_count = heal_count+1
-                    -- setting health past max_health clamps to full
-                    entity.health = max_time_to_live
+                    entity.health = entity.max_health
                 end
             end
         end
