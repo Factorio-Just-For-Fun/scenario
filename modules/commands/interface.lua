@@ -15,8 +15,7 @@ local interface_modules = {
     ['Roles'] = 'expcore.roles',
     ['Gui'] = 'expcore.gui',
     ['Async'] = 'expcore.async',
-    ['Datastore'] = 'expcore.datastore',
-    ['External'] = 'expcore.external'
+    ['Datastore'] = 'expcore.datastore'
 }
 
 -- resolves the string entries above to their modules once at load

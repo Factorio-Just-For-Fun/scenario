@@ -157,7 +157,6 @@ Roles.new_role('Guest')
     'command/list-roles',
     'command/find-on-map',
     'command/report',
-    'command/server-ups',
     'command/save-data',
     'command/preference',
     'command/set-preference',
@@ -177,7 +176,6 @@ Roles.new_role('Jail')
 :set_flag('restrict_actions')
 :allow{
     'command/list-roles',
-    'command/server-ups',
     'command/save-data',
     'command/preference',
     'command/set-preference',
