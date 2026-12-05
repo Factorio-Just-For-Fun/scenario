@@ -74,7 +74,7 @@ if config.built_entity then
 			return
 		end
 		local ent = e.entity
-		add_log(get_secs() .. "," .. player.name .. ",built_entity," .. ent.name .. "," .. pos_to_string(ent.position) .. "," .. tostring(ent.direction) .. "," .. tostring(ent.orientation))
+		add_log(get_secs() .. "," .. player.name .. ",built_entity," .. ent.surface.name .. "," .. ent.name .. "," .. pos_to_string(ent.position) .. "," .. tostring(ent.direction) .. "," .. tostring(ent.orientation))
 	end)
 end
 
@@ -86,7 +86,7 @@ if config.mined_entity then
 			return
 		end
 		local ent = e.entity
-		add_log(get_secs() .. "," .. player.name .. ",mined_entity," .. ent.name .. "," .. pos_to_string(ent.position) .. "," .. tostring(ent.direction) .. "," .. tostring(ent.orientation))
+		add_log(get_secs() .. "," .. player.name .. ",mined_entity," .. ent.surface.name .. "," .. ent.name .. "," .. pos_to_string(ent.position) .. "," .. tostring(ent.direction) .. "," .. tostring(ent.orientation))
 	end)
 end
 
@@ -118,7 +118,7 @@ if next(shot_tags) ~= nil then
 		end
 		local tag = shot_tags[item.name]
 		if tag then -- selected ammo is an enabled rocket/nuke: log the shot at the player and muzzle positions
-			add_log(get_secs() .. "," .. player.name .. "," .. tag .. "," .. pos_to_string(player.position) .. "," .. pos_to_string(player.shooting_state.position))
+			add_log(get_secs() .. "," .. player.name .. "," .. tag .. "," .. player.physical_surface.name .. "," .. pos_to_string(player.physical_position) .. "," .. pos_to_string(player.shooting_state.position))
 		end
 	end)
 end

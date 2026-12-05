@@ -81,9 +81,10 @@ function Game.print_player_floating_text_position(player, text, color, x_offset,
         return
     end
 
-    local position = player.position
+    -- physical: above the player's body, not wherever they are looking in remote view
+    local position = player.physical_position
     -- nudge the text away from the player's feet by (x_offset, y_offset)
-    return Game.print_floating_text(player.surface, {x = position.x + x_offset, y = position.y + y_offset}, text, color)
+    return Game.print_floating_text(player.physical_surface, {x = position.x + x_offset, y = position.y + y_offset}, text, color)
 end
 
 --[[
