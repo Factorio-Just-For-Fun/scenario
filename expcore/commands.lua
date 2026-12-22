@@ -92,7 +92,14 @@ end)
     -- See below for what can be used here
 end)
 
--- Values that can be returned from register callback
+-- What the register callback returns decides what the user is told once the command has run:
+-- nothing, or Commands.success without calling it: only "Command Complete"
+-- a string, a locale table or any other value: that value and "Command Complete", this is the form to prefer for a result
+-- Commands.defines.success: nothing at all, for commands whose effect is its own answer such as opening a window
+-- Commands.error(message): the error, without "Command Complete"
+-- Use Commands.print for output before the end, such as the lines of a list
+
+-- The functions that can be used in a register callback
 Commands.print(any, colour[opt]) -- This will return any value value to the user including if it is ran through rcon console
 Commands.error(message[opt]) -- This returns a warning to the user, aka an error that does not prevent execution of the command
 return Commands.error(message[opt]) -- This returns an error to the user, and will halt the command execution, ie no success message is returned
