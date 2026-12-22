@@ -46,17 +46,20 @@ local function read_colour(value)
 end
 
 --- When a player's data loads, apply their saved colour; if none is saved pick their preset
---- colour, else a random one (re-rolling until it is not in the disallow list).
+--- colour, else a random one (re-rolling until it is not in the disallow list) which is then saved.
 PlayerColours:on_load(function(player_name, stored_colour)
     -- The stored value comes from the external data service: only use it if it holds two colours, and replace it
     -- with the picked colour otherwise, or it would fail again on every load
     local main = type(stored_colour) == 'table' and read_colour(stored_colour[1])
     local chat = type(stored_colour) == 'table' and read_colour(stored_colour[2])
     local player_colour = main and chat and {main, chat} or nil
+    local picked = false -- a random colour is saved, so that the player keeps it; a preset stays up to the config
     if not player_colour then
         -- a colour was already picked if this follows a failed load, don't change it again mid session
         local held_data = PlayerData.All:raw_get(player_name)
-        if stored_colour == nil and held_data and held_data.valid == false then return end
+        if stored_colour == nil and held_data and held_data.valid == false then
+            return held_data.Settings and held_data.Settings.Colour -- nil for a preset
+        end
         local preset = config.players[player_name]
         if preset then
             player_colour = {preset, lighten(preset)} -- [main colour, lightened chat colour]
@@ -66,6 +69,7 @@ PlayerColours:on_load(function(player_name, stored_colour)
                 colour_name = table.get_random_dictionary_entry(Colours, true)
             end
             player_colour = {Colours[colour_name], lighten(Colours[colour_name])}
+            picked = true
         end
     end
 
@@ -75,7 +79,7 @@ PlayerColours:on_load(function(player_name, stored_colour)
     end
     player.color = player_colour[1]
     player.chat_color = player_colour[2]
-    if stored_colour ~= nil then return {read_colour(player_colour[1]), read_colour(player_colour[2])} end
+    if picked or stored_colour ~= nil then return {read_colour(player_colour[1]), read_colour(player_colour[2])} end
 end)
 
 --- on_console_command: a player ran /color with a value, so persist their chosen

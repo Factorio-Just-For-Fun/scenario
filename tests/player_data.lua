@@ -250,10 +250,33 @@ test('PD-012: valid colour and alt mode values are applied and kept', function()
     equal(player.game_view_settings.show_entity_info, true, 'alt mode')
     Harness.leave(player)
     equal(saves(player)[1].Settings, { Colour = { { 1, 2, 3 }, { 4, 5, 6 } }, UsesAlt = true }, 'saved settings')
-    local plain = joined_player()
-    answer(plain, {})
-    Harness.leave(plain)
-    equal((saves(plain)[1].Settings or {}).Colour, nil, 'a random colour is not saved')
+end)
+
+test('BUG-016: a player without a saved colour keeps the first random one', function()
+    for _, wait in ipairs{ 0, 300 } do -- 300: the data arrives after the load was given up
+        local player = joined_player()
+        Harness.advance(wait)
+        local early = wait > 0 and player.color
+        answer(player, {})
+        if early then equal(player.color == early, true, 'colour kept by a late load') end
+        local color, chat_color = player.color, player.chat_color
+        Harness.leave(player)
+        local saved = saves(player)[1]
+        equal(saved.Settings.Colour[1], { color.r, color.g, color.b }, 'saved colour')
+        Harness.join(player)
+        answer(player, saved)
+        equal(player.color, { color.r, color.g, color.b }, 'colour at the next join')
+        equal(player.chat_color, { chat_color.r, chat_color.g, chat_color.b }, 'chat colour at the next join')
+    end
+end)
+
+test('BUG-016: a preset colour is not saved, so the config can still change it', function()
+    local player = joined_player()
+    require('config.preset_player_colours').players[player.name] = { r = 1, g = 2, b = 3 }
+    answer(player, {})
+    equal(player.color.b, 3, 'colour')
+    Harness.leave(player)
+    equal((saves(player)[1].Settings or {}).Colour, nil, 'saved colour')
 end)
 
 test('PD-001: loaded data is saved every 5 minutes and survives a crash', function()
