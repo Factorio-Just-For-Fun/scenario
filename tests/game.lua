@@ -228,6 +228,21 @@ test('BUG-022: the saved layout opens panels but does not close any', function()
     equal(panel(player, 'modules/gui/playerdata').visible, true, 'saved panel')
 end)
 
+test('RT-003: the log lines of one tick are written at once', function()
+    local player = new_player()
+    Engine.files = {}
+    for x = 1, 3 do
+        Engine.raise(defines.events.on_built_entity, { player_index = player.index, entity = {
+            valid = true, name = 'stone-wall', type = 'wall', surface = game.surfaces.nauvis, position = { x = x, y = 0 }, direction = 0,
+            orientation = 0,
+        } })
+    end
+    Engine.advance(2)
+    equal(#Engine.files, 1, 'writes')
+    equal(Engine.files[1].file, 'log/decon.log', 'file')
+    equal(select(2, Engine.files[1].text:gsub('[^\n]*,built_entity,nauvis,stone%-wall,%d,0,0,0\n', '')), 3, 'lines')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

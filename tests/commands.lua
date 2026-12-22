@@ -175,6 +175,7 @@ test('BUG-008: only protected entities that were really removed count', function
 end)
 
 test('BUG-009: rocket and nuke shots are logged, loading is not', function()
+    Harness.advance(1) -- write what the tests before this one logged
     local player = player_with('Regular')
     local slots = { {}, {}, {} }
     player.character = { selected_gun_index = 2, get_inventory = function() return slots end }
@@ -184,6 +185,7 @@ test('BUG-009: rocket and nuke shots are logged, loading is not', function()
         slots[index] = { valid_for_read = count > 0, name = name, count = count }
         Harness.reset()
         Harness.raise(defines.events.on_player_ammo_inventory_changed, { player_index = player.index })
+        Harness.advance(1) -- the log is written at the start of the next tick
         return #Harness.written
     end
     equal(shots_after(2, 'atomic-bomb', 1), 0, 'loading a nuke')

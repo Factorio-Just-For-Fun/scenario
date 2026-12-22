@@ -10,10 +10,22 @@ local config = require 'config.deconlog' --- @dep config.deconlog
 
 local filepath = "log/decon.log" -- where all deconlog lines are appended
 
--- Append one line to the log file (helpers.write_file: append=true, player_index=0)
+-- Lines waiting to be written. One drag of a blueprint or planner raises an event for every entity, all in one tick, and
+-- each write opens the file, so a tick's lines are written together at the start of the next tick. Not kept in storage:
+-- it only decides what is written to the file, and only the server writes it
+local pending_lines = {}
+
+-- Add one line to the log file
 local function add_log(data)
-    helpers.write_file(filepath, data .. "\n", true, 0) -- write data
+    pending_lines[#pending_lines + 1] = data
 end
+
+Event.add(defines.events.on_tick, function()
+    if #pending_lines == 0 then return end
+    pending_lines[#pending_lines + 1] = '' -- ends the last line
+    helpers.write_file(filepath, table.concat(pending_lines, '\n'), true, 0) -- append, on the server only
+    pending_lines = {}
+end)
 
 -- Timestamp for a log line: in-game elapsed time (game.tick) as "h m s", not wall-clock
 local function get_secs()

@@ -145,6 +145,7 @@ end
 function Harness.advance(ticks)
     for _ = 1, ticks do
         game.tick = game.tick + 1
+        Harness.raise(defines.events.on_tick, {})
         local due = {}
         for i = #waits, 1, -1 do
             if waits[i].tick <= game.tick then table.insert(due, 1, table.remove(waits, i)) end
