@@ -125,15 +125,13 @@ local function reorder_toolbar_menu(player)
         local item = list[element_define.name]
         list.swap_children(index, item.get_index_in_parent())
 
-        -- Check if the player is allowed to see the button (authenticator is a boolean or a role-check function)
-        local allowed = element_define.authenticator
-        if type(allowed) == 'function' then allowed = allowed(player) end
+        local allowed = Gui.element_allowed(player, element_define)
 
         -- Update the checkbox state and item visibility, rows are hidden when not allowed
         local toolbar_button = Gui.get_top_element(player, element_define)
-        toolbar_button.visible = allowed and state.favourite or false
+        toolbar_button.visible = allowed and state.favourite
         item.checkbox.state = state.favourite
-        item.visible = allowed or false
+        item.visible = allowed
     end
 
     -- Update the state of the move buttons, now that every row's visibility is known
@@ -266,9 +264,7 @@ end)
 
     -- Check the player is still allowed this button, the row may be stale after a role change
     local element_define = Gui.defines[element.parent.tags.top_element_uid]
-    local allowed = element_define.authenticator
-    if type(allowed) == 'function' then allowed = allowed(player) end
-    if not allowed then
+    if not Gui.element_allowed(player, element_define) then
         -- revert the click and hide the stale row
         element.state = not element.state
         element.parent.visible = false
@@ -362,10 +358,8 @@ Gui.element(function(definition, parent)
             element = toolbar_list_item(list_element, element_define)
         end
 
-        -- Hide rows the player is not allowed to see (authenticator is a boolean or a role-check function)
-        local allowed = element_define.authenticator
-        if type(allowed) == 'function' then allowed = allowed(player) end
-        element.visible = allowed or false
+        -- Hide rows the player is not allowed to see
+        element.visible = Gui.element_allowed(player, element_define)
     end
 
     -- Set the state of the move buttons for the first and last element

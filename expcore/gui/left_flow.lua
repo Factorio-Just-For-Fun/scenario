@@ -62,9 +62,7 @@ function Gui.left_toolbar_button(sprite, tooltip, element_define, authenticator)
     -- Add on_click handler to handle click events comming from the player
     button:on_click(function(player, _, _)
         -- Check the player is allowed to use this button, it may still be shown after a role change
-        local allowed = button.authenticator
-        if type(allowed) == 'function' then allowed = allowed(player) end
-        if not allowed then return end
+        if not Gui.element_allowed(player, button) then return end
 
         Gui.toggle_left_element(player, element_define)
     end)
@@ -100,10 +98,7 @@ Gui.draw_left_flow(player)
 -- (a panel the player may not open is not drawn for them at all)
 local function left_element_allowed(player, element_define)
     local button = element_define.toolbar_button
-    if not button then return true end
-    local allowed = button.authenticator
-    if type(allowed) == 'function' then allowed = allowed(player) end
-    return allowed and true or false
+    return not button or Gui.element_allowed(player, button)
 end
 
 function Gui.draw_left_flow(player)

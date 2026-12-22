@@ -113,6 +113,21 @@ function Gui.inject_top_flow_order(provider)
     Gui._top_flow_order_src = _C.get_defined_at(2)
 end
 
+--[[-- Test if a player may use an element that was added to the top flow, asks its authenticator
+@tparam LuaPlayer player the player to test
+@tparam table element_define the define of the top flow element, e.g. a toolbar button
+@treturn boolean true if the player may use it
+
+@usage-- Checking if a player may use a button
+if Gui.element_allowed(game.player, example_button) then end
+
+]]
+function Gui.element_allowed(player, element_define)
+    local allowed = element_define.authenticator
+    if type(allowed) == 'function' then allowed = allowed(player) end
+    return allowed and true or false
+end
+
 --[[-- Updates the visible state of all the elements on the players top flow, uses authenticator
 @tparam LuaPlayer player the player that you want to update the top flow for
 
@@ -144,9 +159,7 @@ function Gui.update_top_flow(player)
         end
 
         -- Set the visible state
-        local allowed = element_define.authenticator
-        if type(allowed) == 'function' then allowed = allowed(player) end
-        element.visible = allowed or false
+        element.visible = Gui.element_allowed(player, element_define)
 
         -- If its not visible and there is a left element, then hide it
         if element_define.left_flow_element and not element.visible and Gui.left_flow_loaded(player, element_define.left_flow_element) then
