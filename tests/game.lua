@@ -207,6 +207,27 @@ test('BUG-015: /remove-biters clears the surface the player stands on, not the o
     equal(searched, 'standing', 'surface')
 end)
 
+test('BUG-022: the saved layout opens panels but does not close any', function()
+    local player = new_player('Moderator')
+    answer(player)
+    equal(panel(player, 'modules/gui/playerdata').visible, false, 'player data panel at first')
+    open(player, 'modules/gui/playerdata')
+    for _, element in ipairs(Engine.elements(panel(player, 'modules/gui/toolbar'))) do
+        if element.type == 'checkbox' then Engine.set_checked(element, false) break end -- only a changed layout is saved
+    end
+    Engine.files = {}
+    Engine.leave(player)
+    local saved
+    for _, line in ipairs(Engine.files) do saved = line.text:match('^save PlayerData '..player.name..' (.+)\n$') or saved end
+    Engine.join(player)
+    local _, define = panel(player, 'modules/gui/playerdata')
+    Gui.toggle_left_element(player, define, false)
+    equal(open(player, 'surveillance').visible, true, 'camera panel, opened before the data arrives')
+    answer(player, saved)
+    equal(panel(player, 'surveillance').visible, true, 'camera panel after the data arrived')
+    equal(panel(player, 'modules/gui/playerdata').visible, true, 'saved panel')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

@@ -568,9 +568,9 @@ ToolbarState:on_load(function(player_name, value)
         end
     end
 
-    -- Set the visible state of all left flows
+    -- Open the saved left flows; the others are left alone, the player may have opened them before the data arrived
     for _, left_element in ipairs(Gui.left_elements) do
-        Gui.toggle_left_element(player, left_element, left_flows[left_element] or false)
+        if left_flows[left_element] then Gui.toggle_left_element(player, left_element, true) end
     end
 
     -- Set the toolbar visible state (value[4]: was the top flow open)
