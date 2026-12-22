@@ -82,7 +82,9 @@ and talks to the scenario through files and RCON:
   is repeated until it loads. Worlds keep their scripts, so the bot must also work
   with older scenarios, which send no tag and ask only once.
 - `ext/moderation.out`: one JSON object per line (`event`, `player`, `by`,
-  `reason`, `tick`) for reports, jails and unjails.
+  `reason`, `tick`) for reports, jails and unjails, and (`event`, `where`,
+  `message`, `tick`) for `script_error`, at most once per 10 minutes for each
+  place in the code. Report caught errors with `utils/error_log.lua`.
 - Discord chat is sent with `/sc game.print(...)`; the bot's string escaping is
   written against the scenario's command parsing and `sanitize_chat_string`.
 

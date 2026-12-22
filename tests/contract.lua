@@ -40,6 +40,9 @@ if arg[1] == 'lines' then
     Harness.raise('on_player_jailed', event)
     Harness.raise('on_player_unjailed', event)
     rtn.moderation = Harness.lines('ext/moderation.out', '')
+    Harness.reset()
+    require('utils.error_log').report('an event handler', '__level__/a_b.lua:1: "went" wrong\nstack traceback:\n\tmore')
+    rtn.script_error = Harness.lines('ext/moderation.out', '')[1]
     print(Harness.encode(rtn))
 elseif arg[1] == 'answer' then
     local name, parameter = io.read('a'):match('^/(%S+) (.+)$')

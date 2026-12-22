@@ -8,6 +8,7 @@ local Queue = require 'utils.queue' --- @dep utils.queue
 local PriorityQueue = require 'utils.priority_queue' --- @dep utils.priority_queue
 local Event = require 'utils.event' --- @dep utils.event
 local Token = require 'utils.token' --- @dep utils.token
+local ErrorLog = require 'utils.error_log' --- @dep utils.error_log
 
 local trace = debug.traceback
 
@@ -62,7 +63,7 @@ local function on_tick()
             if _DEBUG then
                 error(result)
             else
-                log('[ERROR] Error in a queued task:\n\t'..result)
+                ErrorLog.report('a queued task', result)
             end
         elseif not result then
             -- task signalled it is done (returned false/nil): drop it and account for its weight
@@ -88,7 +89,7 @@ local function on_tick()
             if _DEBUG then
                 error(result)
             else
-                log('[ERROR] Error in a timeout:\n\t'..result)
+                ErrorLog.report('a timeout', result)
             end
         end
         PriorityQueue.pop(callbacks, comp)

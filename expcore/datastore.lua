@@ -123,6 +123,7 @@ PlayerData.Statistics:combine('JoinCount')
 ]]
 
 local Event = require 'utils.event' --- @dep utils.event
+local ErrorLog = require 'utils.error_log' --- @dep utils.error_log
 
 local DatastoreManager = {}
 local Datastores = {}
@@ -321,7 +322,7 @@ end
 
 local function logging_handler(label)
     return function(err)
-        log('[ERROR] Error in a datastore '..label..':\n\t'..trace(err))
+        ErrorLog.report('a datastore '..label, trace(tostring(err)))
     end
 end
 

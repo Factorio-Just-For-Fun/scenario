@@ -280,4 +280,31 @@ test('BUG-007: /jail refuses your own name', function()
     equal(Roles.player_has_role(target, 'Jail'), true, 'someone else is jailed')
 end)
 
+test('QL-003: script errors are sent to the staff channel, once per place', function()
+    local ErrorLog = require 'utils.error_log'
+    local function sent() return Harness.lines('ext/moderation.out', '') end
+    local command = Commands.new_command('breaks', '')
+    command:register(function() error('it broke') end)
+    Harness.command(nil, command.name)
+    equal(#sent(), 1, 'an error in a command')
+    local entry = Harness.decode(sent()[1])
+    equal({ entry.event, entry.where }, { 'script_error', 'the command /breaks' }, 'event')
+    equal(entry.message:match('^tests/commands.lua:%d+: it broke$') ~= nil, true, 'message '..entry.message)
+    Harness.command(nil, command.name)
+    equal(#sent(), 1, 'the same error again')
+    ErrorLog.report('a timeout', 'other.lua:5: '..('é'):rep(400)..'\nstack traceback:\n\tmore')
+    equal(#sent(), 2, 'an error in another place')
+    local long = Harness.decode(sent()[2]).message
+    equal(#long <= 503 and utf8.len(long) ~= nil and not long:find('\n'), true, 'a long message is cut')
+    Harness.advance(10*60*60)
+    Harness.command(nil, command.name)
+    equal(#sent(), 3, 'the same error 10 minutes later')
+    ErrorLog.report('an event handler', nil)
+    local saved_game = game
+    game = nil -- as in on_load
+    ErrorLog.report('an event handler', 'load.lua:1: early')
+    game = saved_game
+    equal(Harness.decode(sent()[5]).tick, nil, 'an error in on_load')
+end)
+
 Harness.finish()

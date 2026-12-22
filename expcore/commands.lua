@@ -194,6 +194,7 @@ end)
 
 -- player_return sends a value to the acting player (or the rcon console), write_json appends a json line to a file
 local player_return, write_json = _C.player_return, _C.write_json --- @dep expcore.common
+local ErrorLog = require 'utils.error_log' --- @dep utils.error_log
 local trace = debug.traceback
 
 local Commands = {
@@ -269,7 +270,7 @@ function Commands.authorize(player, command_name)
 
     -- This is the internal error function used when an authenticator errors
     local function authenticator_error(err)
-        log('[ERROR] Authorization failed: '..trace(err))
+        ErrorLog.report('the authorization of /'..command_name, trace(tostring(err)))
         -- when the flag is false the error is ignored and a nil return counts as authorized
         if Commands.authorization_failure_on_error then
             return reject('Internal Error')
@@ -625,6 +626,7 @@ function Commands.internal_error(success, command_name, error_message)
     if not success then
         Commands.error('Internal Error, Please contact an admin', 'utility/cannot_build')
         log{'expcore-commands.command-error-log-format', command_name, error_message}
+        ErrorLog.notify('the command /'..command_name, error_message)
     end
     return not success
 end

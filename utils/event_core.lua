@@ -5,6 +5,8 @@
 -- list per event and calls script.on_* only once per event, so any number of handlers can be
 -- attached to the same event (which script.on_event alone does not allow).
 
+local ErrorLog = require 'utils.error_log' --- @dep utils.error_log
+
 local Public = {}
 
 -- Sentinel "event names" for on_init/on_load: negative ids that can never collide with a real
@@ -25,9 +27,8 @@ local script_on_event = script.on_event
 local script_on_nth_tick = script.on_nth_tick
 
 -- Log an errored handler with its traceback, then let the remaining handlers still run.
--- Every caught error is logged as '[ERROR] <what failed>:' and the traceback; the smoke test looks for that marker.
 local function handler_error(err)
-    log('[ERROR] Error in an event handler:\n\t'..trace(err))
+    ErrorLog.report('an event handler', trace(tostring(err)))
 end
 
 -- Run every handler for an event. In _DEBUG handlers run bare so errors surface while developing;

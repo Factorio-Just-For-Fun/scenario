@@ -4,6 +4,7 @@
 ]]
 
 local Event = require 'utils.event' --- @dep utils.event
+local ErrorLog = require 'utils.error_log' --- @dep utils.error_log
 
 local Gui = {
     --- Used to automatically assign a unique static name to an element
@@ -293,7 +294,7 @@ function Gui._prototype_element:raise_event(event)
     local success, err = xpcall(handler, debug.traceback, player, element, event)
     if not success then
         -- Log and continue so one failing handler does not kill the remaining handlers for this event
-        log('[ERROR] Error with an event handler for a gui element:\n\t'..err)
+        ErrorLog.report('an event handler of a gui element', err)
     end
     return self
 end

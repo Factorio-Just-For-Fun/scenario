@@ -5,6 +5,7 @@
 
 local Gui = require 'expcore.gui.prototype'
 local mod_gui = require 'mod-gui'
+local ErrorLog = require 'utils.error_log' --- @dep utils.error_log
 
 -- static name of the core 'hide left flow' button (core_defines.lua)
 local hide_left_flow = Gui.core_defines.hide_left_flow.name
@@ -124,7 +125,7 @@ function Gui.draw_left_flow(player)
         end, debug.traceback)
 
         if not draw_success then
-            log('[ERROR] Error in the draw function of a gui element, '..element_define.defined_at..':\n\t'..left_element)
+            ErrorLog.report('the draw function of a gui element, '..element_define.defined_at, left_element)
             goto continue
         end
 
@@ -134,7 +135,7 @@ function Gui.draw_left_flow(player)
         if type(open_on_join) == 'function' then
             local success, err = xpcall(open_on_join, debug.traceback, player)
             if not success then
-                log('[ERROR] Error in an open on join handler of a gui element:\n\t'..err)
+                ErrorLog.report('an open on join handler of a gui element', err)
                 goto continue
             end
             visible = err
@@ -174,7 +175,7 @@ function Gui.sync_left_elements(player)
                 new_element.visible = false
                 drawn = true
             else
-                log('[ERROR] Error in the draw function of a gui element, '..element_define.defined_at..':\n\t'..new_element)
+                ErrorLog.report('the draw function of a gui element, '..element_define.defined_at, new_element)
             end
         elseif not allowed and left_element then
             left_element.destroy()
