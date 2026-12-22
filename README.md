@@ -53,6 +53,8 @@ When the service is present:
 
 ## Moderation
 
+* **Guests**: can build, set recipes and drive trains, but can't use the deconstruction or upgrade planner, wires, train schedules, rockets or research until they are Regular, after 3 hours of active play on the map or 5 hours on all maps. The lists are in `config/expcore/permission_groups.lua`.
+* **Reports** (`/report`): everyone is told who was reported, only staff and Supporters see the reason. One report a minute per player, and none about somebody who left more than 10 minutes ago.
 * **Jail** (`/jail`, `/unjail`): a jailed player loses their roles until unjailed and is moved to the `Restricted` permission group, so they can chat but not act in the world. Of the commands, they keep only `/list-roles` and the data preference commands (`/preference`, `/set-preference`, `/save-data`), plus the player list. The list is the Jail role's `allow{}` in `config/expcore/roles.lua`.
 * **Report jail**: a player is jailed automatically when at least two reports against them have not yet been acted on, from players who are Regular or above and online. The reported player has to be online and below Supporter. Reports that led to a jail stop counting once the player is unjailed; they stay listed for staff in `/get-reports`.
 * **Protection jail**: a Guest who removes or destroys protected entities that others built (boilers, generators, offshore pumps, power switches and so on) gets a strike for every 3 within 20 minutes, and is jailed on the third strike. Removing one rocket silo, nuclear reactor or fusion reactor jails at once. Strikes are forgotten 24 hours of game time after the last one; leaving and rejoining does not reset them. The numbers are in `config/protection.lua`.

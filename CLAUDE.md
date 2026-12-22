@@ -66,6 +66,14 @@ experimental builds, to catch an update that breaks the scenario.
 - Moderators are fully trusted, same as Administrators (admin flag, Lua console,
   map editor, permission-group edits). The trust boundary worth checking is
   Veteran/Regular/Guest/Jail versus Moderator and up.
+- Guests may build, set recipes, and drive or stop trains; they may not touch
+  wires, schedules, research, rockets or other players' machines. The Guest
+  permission group is an allow list: a new input action has to be put in one of
+  the lists in `config/expcore/permission_groups.lua`, or the smoke test fails.
+- Jailed players can chat, `/home` works across planets and platforms, and the
+  log files are not rotated.
+- The names of the statistics say what is counted; don't change the counting,
+  saved values must stay comparable. Control's `statLabels` has the same names.
 - Supporters may `/jail` and `/unjail` anyone, including moderator, report and
   protection jails. This is by design.
 
