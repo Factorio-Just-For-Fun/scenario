@@ -151,6 +151,7 @@ console_commands=(
     '/kill-biters'
     '/remove-biters nauvis'
     '/interface return 1 + 1'
+    '/interface assert(#'"'"'{"a":"","b":"x y","c":"z"}'"'"' == 26, "quotes were changed")'
     '/interface smoke_value = {count = 1}'
     '/interface smoke_func = function() end'
     '/rpromote NoSuchPlayer Moderator'
@@ -168,6 +169,9 @@ run_console_commands() {
     cat "$out"
     if grep -n 'Internal Error' "$out"; then
         fail "a console command hit an internal error ($name, lines above)"
+    fi
+    if grep -n 'quotes were changed$' "$out"; then
+        fail "/interface received other text than was sent ($name, lines above)"
     fi
     kill -0 "$server_pid" 2>/dev/null || { cat "$log"; fail "server stopped while running console commands ($name)"; }
 }

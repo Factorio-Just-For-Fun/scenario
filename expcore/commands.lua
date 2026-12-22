@@ -682,10 +682,10 @@ function Commands.run_command(command_event)
         return
     end
 
-    -- Extract quoted arguments
+    -- Extract quoted arguments; an empty pair counts too, or its second quote would pair with the next one
     local raw_input = command_event.parameter or ''
     local quote_params = {}
-    local input_string = raw_input:gsub('"[^"]+"', function(word)
+    local input_string = raw_input:gsub('"[^"]*"', function(word)
         -- escape the spaces so the phrase survives the %S+ split below
         local no_spaces = word:gsub('%s', '%%s')
         -- keep the unquoted content, keyed by its escaped placeholder

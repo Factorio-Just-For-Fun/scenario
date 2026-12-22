@@ -58,7 +58,12 @@ Commands.new_command('join-message', {'expcom-join-message.description-msg'})
 :enable_auto_concat()
 :register(function(player, message)
     if not player then return end
-    CustomMessages:set(player, sanitize_chat_string(message)) -- strip chat tags so the message can't inject styled chat
+    message = sanitize_chat_string(message) -- strip chat tags so the message can't inject styled chat
+    if not message:find('%S') then -- nothing left: no message
+        CustomMessages:remove(player)
+        return {'join-message.message-cleared'}
+    end
+    CustomMessages:set(player, message)
     return {'join-message.message-set'}
 end)
 

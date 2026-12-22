@@ -23,6 +23,21 @@ local Groups = require 'expcore.permission_groups'
 require 'config.expcore.permission_groups'
 require 'config.expcore.roles'
 local Roles = require 'expcore.roles'
+local PlayerData = require 'expcore.player_data'
+require 'modules.data.tag'
+require 'modules.data.greetings'
+
+--- Run a command that takes these parameters and return what its callback got
+local function parse(auto_concat, parameters, text)
+    local got
+    local command = Commands.new_command('parse-'..#Harness.logged..tostring({}), '')
+    for _, name in ipairs(parameters) do command:add_param(name, true, function(input) return input end) end
+    if auto_concat then command:enable_auto_concat() end
+    command:register(function(_, ...) got = { ... } end)
+    Harness.command(nil, command.name, text)
+    if got then got[#parameters + 1] = nil end -- the raw text
+    return got
+end
 
 local next_id = 0
 local function player_with(...)
@@ -50,6 +65,23 @@ end)
 
 test('roles in the tests work', function()
     equal(Roles.get_player_highest_role(player_with('Moderator')).name, 'Moderator', 'highest role')
+end)
+
+test('BUG-002: an empty pair of quotes does not shift the ones after it', function()
+    equal(parse(false, { 'a', 'b', 'c' }, '"" "x y" z'), { '', 'x y', 'z' }, 'parameters')
+end)
+
+test('BUG-002: a tag or join message with nothing left in it is removed', function()
+    local player = player_with('Regular')
+    for _, text in ipairs{ '""', '[b]' } do
+        Harness.command(player, 'tag', 'mine')
+        equal(PlayerData.Settings.Tag:get(player), 'mine', 'tag')
+        Harness.command(player, 'tag', text)
+        equal(PlayerData.Settings.Tag:get(player), nil, 'tag after '..text)
+        Harness.command(player, 'join-message', 'hello')
+        Harness.command(player, 'join-message', text)
+        equal(PlayerData.Settings.JoinMessage:get(player), nil, 'message after '..text)
+    end
 end)
 
 Harness.finish()

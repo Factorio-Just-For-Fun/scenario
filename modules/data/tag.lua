@@ -67,7 +67,8 @@ Commands.new_command('tag', {'expcom-tag.description'})
 :add_param('tag', false, 'string-max-length', 20)
 :enable_auto_concat()
 :register(function(player, tag)
-    PlayerTags:set(player, sanitize_chat_string(tag)) -- strip chat tags so the tag can't inject styled chat
+    tag = sanitize_chat_string(tag) -- strip chat tags so the tag can't inject styled chat
+    if tag:find('%S') then PlayerTags:set(player, tag) else PlayerTags:remove(player) end -- nothing left: no tag
 end)
 
 --- Sets your player tag colour (a preset colour name resolved by the 'color' parse).
