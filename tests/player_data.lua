@@ -189,4 +189,12 @@ test('PD-008: nothing is saved when the preference filter fails', function()
     equal(#saves(player), 0, 'saves')
 end)
 
+test('PD-017: a save with no data is not written', function()
+    local store = Datastore.connect('SaveTest', true)
+    store:combine('Child')
+    store:set('key', {})
+    store:save('key')
+    equal(#Harness.lines('ext/datastore.out', 'save SaveTest'), 0, 'saves')
+end)
+
 Harness.finish()
