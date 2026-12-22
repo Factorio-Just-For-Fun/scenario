@@ -6,14 +6,24 @@
 local Roles = require 'expcore.roles' --- @dep expcore.roles
 local Commands = require 'expcore.commands' --- @dep expcore.commands
 local Reports = require 'modules.control.reports' --- @dep modules.control.reports
+local Global = require 'utils.global' --- @dep utils.global
 local format_chat_player_name = _C.format_chat_player_name--- @dep expcore.common
 require 'config.expcore.command_general_parse'
 
-local print_to_players = _C.print_to_players --- @dep expcore.common
 local get_actor_name = _C.get_actor_name --- @dep expcore.common
 local sanitize_chat_string = _C.sanitize_chat_string --- @dep expcore.common
 
---- Reports a player; the report is broadcast to every non-admin player (by design)
+--- The tick of each player's last report, by player index
+local last_report = {}
+Global.register(last_report, function(tbl)
+    last_report = tbl
+end)
+
+local report_cooldown = 3600 -- 1 minute between two reports by the same player
+local max_offline_time = 10*3600 -- 10 minutes, a report is about something that is going on or just happened
+
+--- Reports a player. Everyone is told that they were reported, the reason is only for those who can act on it: it is
+-- free text from anyone, about somebody who may not have done anything
 -- @command report
 -- @tparam LuaPlayer action_player the player to report
 -- @tparam string reason the reason the player is being reported
@@ -27,6 +37,8 @@ Commands.new_command('report', {'expcom-report.description-report'})
         return reject{'expcom-report.player-immune'}
     elseif player == input then
         return reject{'expcom-report.self-report'}
+    elseif not input.connected and game.tick - input.last_online > max_offline_time then
+        return reject{'expcom-report.offline'}
     else
         return input
     end
@@ -35,13 +47,23 @@ end)
 :add_alias('report-player')
 :enable_auto_concat()
 :register(function(player, action_player, reason)
+    local last_tick = player and last_report[player.index]
+    if last_tick and game.tick - last_tick < report_cooldown then return Commands.error{'expcom-report.cooldown'} end
     reason = sanitize_chat_string(reason)
     local action_player_name_color = format_chat_player_name(action_player)
     local by_player_name = get_actor_name(player)
     local by_player_name_color = format_chat_player_name(player)
     if Reports.report_player(action_player, by_player_name, reason) then
-        print_to_players(false, {'expcom-report.non-admin', action_player_name_color, reason})
-        print_to_players(true,  {'expcom-report.admin', action_player_name_color, by_player_name_color, reason})
+        if player then last_report[player.index] = game.tick end
+        for _, next_player in pairs(game.connected_players) do
+            if next_player.admin then
+                next_player.print{'expcom-report.admin', action_player_name_color, by_player_name_color, reason}
+            elseif Roles.player_allowed(next_player, 'command/jail') then
+                next_player.print{'expcom-report.non-admin', action_player_name_color, reason}
+            else
+                next_player.print{'expcom-report.filed', action_player_name_color}
+            end
+        end
     else
         return Commands.error{'expcom-report.already-reported'}
     end

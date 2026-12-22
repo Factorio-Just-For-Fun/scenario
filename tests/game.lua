@@ -483,6 +483,31 @@ test('TB-009: jail cancels what the player marked for robots', function()
     nauvis.cancel_deconstruct_area, nauvis.find_entities_filtered = cancel, find
 end)
 
+test('TB-011: only those who can act on a report see its reason', function()
+    for _, player in ipairs{ table.unpack(game.connected_players) } do Engine.leave(player) end
+    local staff, supporter, guest, target = new_player('Moderator'), new_player('Supporter'), new_player(), new_player()
+    local other = new_player()
+    staff.admin = true
+    local function last(player) return player.printed[#player.printed] end
+    Engine.command(guest, 'report', target.name..' stole my iron')
+    equal(last(staff)[1], 'expcom-report.admin', 'staff')
+    equal(last(supporter)[1], 'expcom-report.non-admin', 'a Supporter')
+    equal(last(other)[1], 'expcom-report.filed', 'a Guest')
+    equal(helpers.table_to_json(last(other)):find('iron'), nil, 'the reason for a Guest')
+
+    local Reports = require 'modules.control.reports'
+    Engine.command(guest, 'report', other.name..' too')
+    equal(Reports.count_reports(other), 0, 'a second report at once')
+    Engine.advance(3600)
+    Engine.leave(other)
+    other.last_online = game.tick - 11*3600
+    Engine.command(guest, 'report', other.name..' too')
+    equal(Reports.count_reports(other), 0, 'a report on somebody who left long ago')
+    other.last_online = game.tick - 3600
+    Engine.command(guest, 'report', other.name..' too')
+    equal(Reports.count_reports(other), 1, 'a report on somebody who just left')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true
