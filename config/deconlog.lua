@@ -1,5 +1,6 @@
 --- This config controls whether actions such as deconning by players without sufficient permissions is logged or not;
--- logs go to log/decon.log and are skipped for players with the deconlog-bypass role flag (see config/expcore/roles.lua)
+-- logs go to log/decon.log and are skipped for players with the role flag deconlog-bypass (staff), and built_entity and
+-- mined_entity also for those with deconlog-bypass-entities (Veteran and Supporter), see config/expcore/roles.lua
 -- @config Deconlog
 
 return {

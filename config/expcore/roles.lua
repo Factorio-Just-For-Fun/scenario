@@ -103,7 +103,8 @@ Roles.new_role('Veteran')
 -- Veteran above); Regular is the role below Veteran in the chain, so inherit
 -- from it. The link is established by define_role_order at the end of config.
 :set_parent('Regular')
-:set_flag('deconlog-bypass')
+-- not deconlog-bypass: this role comes by itself with time, so areas, rockets and nukes are still logged
+:set_flag('deconlog-bypass-entities')
 :allow{
     'command/last-location',
 

@@ -54,7 +54,7 @@ if config.decon_area then
     Event.add(defines.events.on_player_deconstructed_area, function(e)
         local player = game.get_player(e.player_index)
 
-        -- Trusted staff (Administrator/Moderator/Veteran) have the deconlog-bypass flag
+        -- Administrators and Moderators have the deconlog-bypass flag
         if Roles.player_has_flag(player, 'deconlog-bypass') then
             return
         end
@@ -78,12 +78,17 @@ if config.decon_area then
     end)
 end
 
+-- Single entities are most of the log, so they are left out for more roles than areas and shots
+local function skips_entities(player)
+    return Roles.player_has_flag(player, 'deconlog-bypass') or Roles.player_has_flag(player, 'deconlog-bypass-entities')
+end
+
 if config.built_entity then
     -- on_built_entity: an entity was built; skip non-player builds (robots/scripts have no player_index)
     Event.add(defines.events.on_built_entity, function (e)
         if not e.player_index then return end
         local player = game.get_player(e.player_index)
-        if Roles.player_has_flag(player, "deconlog-bypass") then -- trusted staff are exempt
+        if skips_entities(player) then
             return
         end
         local ent = e.entity
@@ -95,7 +100,7 @@ if config.mined_entity then
     -- on_player_mined_entity: a player mined an entity
     Event.add(defines.events.on_player_mined_entity, function (e)
         local player = game.get_player(e.player_index)
-        if Roles.player_has_flag(player, "deconlog-bypass") then -- trusted staff are exempt
+        if skips_entities(player) then
             return
         end
         local ent = e.entity

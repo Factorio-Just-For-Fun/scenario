@@ -643,6 +643,25 @@ test('TB-017: only active time on the map leads to Regular and Veteran', functio
     equal(has(idle, 'Regular'), false, 'Regular for being idle')
 end)
 
+test('TB-018: areas are logged for everyone but staff, single entities also not for a Veteran', function()
+    local function lines(player)
+        Engine.advance(2)
+        Engine.files = {}
+        Engine.raise(defines.events.on_built_entity, { player_index = player.index, entity = entity('wall', { direction = 0, orientation = 0 }) })
+        Engine.raise(defines.events.on_player_deconstructed_area, {
+            player_index = player.index, surface = game.surfaces.nauvis, alt = false,
+            area = { left_top = { x = 0, y = 0 }, right_bottom = { x = 1, y = 1 } },
+        })
+        Engine.advance(1)
+        local text = Engine.files[1] and Engine.files[1].text or ''
+        return (text:find('built_entity') and 'entity ' or '')..(text:find('decon_area') and 'area' or '')
+    end
+    equal(lines(new_player('Regular')), 'entity area', 'a Regular')
+    equal(lines(new_player('Veteran')), 'area', 'a Veteran')
+    equal(lines(new_player('Supporter')), 'area', 'a Supporter')
+    equal(lines(new_player('Moderator')), '', 'a Moderator')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true
