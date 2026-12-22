@@ -55,6 +55,7 @@ local registration_counts = {}
 -- counts the keys taken from that file. Unlike a global load-order counter, the key does not change
 -- when other modules are added, removed or reordered, so it is safe to persist in a save (e.g. in GUI
 -- element names and tags).
+-- nb: make_key in utils/global.lua makes keys of the same form with counters of its own
 -- @treturn string the key
 function Common.registration_key()
     local level = 2

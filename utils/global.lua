@@ -20,6 +20,7 @@ storage.globals = {}
 local file_counts = {}
 
 --- Builds the stable key for a registration made from the function at the given stack level
+-- _C.registration_key (expcore/common.lua) makes keys of the same form with counters of its own
 local function make_key(level)
     local source = debug.getinfo(level, 'S').source
     local file = source:match('__level__/(.+)%.lua$') or source
