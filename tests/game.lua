@@ -410,6 +410,19 @@ test('RT-009: /remove-biters removes everything over the next ticks, spawners fi
     equal(#destroyed, 250, 'removed in the end')
 end)
 
+test('RT-001: /interface can use the modules but not assign to them', function()
+    local staff = new_player('Administrator')
+    staff.admin = true
+    local function run(code)
+        local first = #staff.printed + 1
+        Engine.command(staff, 'interface', code)
+        return helpers.table_to_json{ table.unpack(staff.printed, first) }
+    end
+    equal(run('return Roles.get_role_by_name("Guest").name'):find('Guest') ~= nil, true, 'reading')
+    equal(run('Roles.assign_player = nil'):find('would not be saved') ~= nil, true, 'assigning')
+    equal(type(Roles.assign_player), 'function', 'the module')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

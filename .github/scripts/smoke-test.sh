@@ -188,6 +188,8 @@ console_commands=(
         'Command Complete'
     '/interface smoke_func = function() end'
         'cannot store a function'
+    '/interface Roles.set_root = nil'
+        'would not be saved with the map'
     '/rpromote NoSuchPlayer Moderator'
         'Invalid Player Name'
     '/jail NoSuchPlayer smoke test'

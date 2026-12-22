@@ -18,11 +18,26 @@ local interface_modules = {
     ['Datastore'] = 'expcore.datastore'
 }
 
+-- The modules are only built from the files and never saved: a change to one would last until the map is loaded again,
+-- and a player who joins would load the map without it and desync. This stops an assignment to a module; it can't stop
+-- a change made deeper down, such as Roles.get_role_by_name('Guest'):allow(...), which must not be used either
+local function read_only(name, module)
+    return setmetatable({}, {
+        __index = module,
+        __newindex = function(_, key)
+            error('cannot change '..name..'.'..tostring(key)..': the change would not be saved with the map', 2)
+        end,
+        __pairs = function() return pairs(module) end,
+        __call = function(_, ...) return module(...) end,
+    })
+end
+
 -- resolves the string entries above to their modules once at load
 for key, value in pairs(interface_modules) do
     if type(value) == 'string' then
-        interface_modules[key] = _C.opt_require(value)
+        value = _C.opt_require(value)
     end
+    interface_modules[key] = type(value) == 'table' and read_only(key, value) or value
 end
 
 -- persistent scratch space for invocations (survives /stop via Global); also the __newindex target of the sandbox
