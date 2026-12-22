@@ -334,6 +334,21 @@ test('RT-011: the player list of somebody who left is empty', function()
     equal(#listed(player), #game.connected_players, 'rows after returning')
 end)
 
+test('TB-021: only those who may use the cameras see where somebody is looking, and never where staff look', function()
+    local staff, veteran, guest = new_player('Moderator'), new_player('Veteran'), new_player()
+    for _, player in ipairs{ staff, veteran, guest } do player.position = { x = 100, y = 100 } end -- looking away
+    local function shown(player, target)
+        local x
+        player.set_controller = function(options) x = options.position.x end
+        Engine.click(select(2, listed(player))['player-name-'..target.index], defines.mouse_button_type.right)
+        return x == 100 and 'view' or 'body'
+    end
+    equal(shown(guest, veteran), 'body', 'a Guest')
+    equal(shown(veteran, guest), 'view', 'a Veteran')
+    equal(shown(veteran, staff), 'body', 'a Veteran looking for staff')
+    equal(shown(staff, staff), 'view', 'staff')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

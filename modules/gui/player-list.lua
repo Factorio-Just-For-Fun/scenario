@@ -11,6 +11,13 @@ local Global = require 'utils.global' --- @dep utils.global
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 local format_time = _C.format_time --- @dep expcore.common
 
+--- Whether a player may see where another is looking, e.g. in the map view, rather than where they stand: takes the
+-- permission for the cameras, and only staff can see where staff are looking
+local function may_see_view(player, target)
+    if not Roles.player_allowed(player, 'gui/surveillance') then return false end
+    return Roles.player_has_flag(player, 'report-immune') or not Roles.player_has_flag(target, 'report-immune')
+end
+
 -- Name, location and time
 local column_count = 3
 
@@ -56,11 +63,11 @@ end)
     -- the row label's caption is the player's name, so no element data is needed
     local selected_player_name = element.caption
     local selected_player = game.players[selected_player_name]
-    if event.button == defines.mouse_button_type.left then
+    if event.button == defines.mouse_button_type.left or not may_see_view(event.player, selected_player) then
         -- LMB will open the map to the selected player's physical position
         event.player.set_controller{ type = defines.controllers.remote, position = selected_player.physical_position, surface = selected_player.physical_surface }
     else
-        -- RMB will open the map to the selected player's gui position
+        -- RMB will open the map to where the selected player is looking
         event.player.set_controller{ type = defines.controllers.remote, position = selected_player.position, surface = selected_player.surface }
     end
 end)
