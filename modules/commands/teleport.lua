@@ -70,6 +70,7 @@ Commands.new_command('teleport', {'expcom-tp.description-tp'})
         -- return if attempting to teleport to self
         return Commands.error{'expcom-tp.to-self'}
     end
+    if not _C.leave_remote_view(from_player) then return Commands.error{'expcom-tp.in-platform', from_player.name} end
     if not teleport(from_player, to_player) then
         -- return if the teleport failed
         return Commands.error{'expcom-tp.no-position-found'}
@@ -89,6 +90,7 @@ Commands.new_command('bring', {'expcom-tp.description-bring'})
         -- return if attempting to teleport to self
         return Commands.error{'expcom-tp.to-self'}
     end
+    if not _C.leave_remote_view(from_player) then return Commands.error{'expcom-tp.in-platform', from_player.name} end
     if not teleport(from_player, player) then
         -- return if the teleport failed
         return Commands.error{'expcom-tp.no-position-found'}

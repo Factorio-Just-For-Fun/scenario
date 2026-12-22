@@ -242,6 +242,15 @@ function Common.sanitize_chat_string(text)
     return text
 end
 
+--- Closes the remote view of a player, so that a teleport moves their body and not only what they look at
+-- @tparam LuaPlayer player the player who is about to be teleported
+-- @treturn boolean false if the view can't be closed: the player is on a space platform or in a rocket
+function Common.leave_remote_view(player)
+    if player.controller_type ~= defines.controllers.remote then return true end
+    player.exit_remote_view()
+    return player.controller_type ~= defines.controllers.remote
+end
+
 --- One UTF-8 character: Lua's own string functions count and cut bytes, and e.g. a Chinese character has three
 Common.utf8_pattern = '[\0-\127\194-\244][\128-\191]*'
 

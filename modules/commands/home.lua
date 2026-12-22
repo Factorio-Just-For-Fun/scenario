@@ -81,6 +81,7 @@ Commands.new_command('home', {'expcom-home.description-home'})
     if not home or not home[1] then
         return Commands.error{'expcom-home.no-home'}
     end
+    if not _C.leave_remote_view(player) then return Commands.error{'expcom-tp.in-platform', player.name} end
     local rtn = floor_pos(player.physical_position, player.physical_surface)
     if not teleport(player, home[1]) then
         return Commands.error{'expcom-tp.no-position-found'}
@@ -126,6 +127,7 @@ Commands.new_command('return', {'expcom-home.description-return'})
     if not home or not home[2] then
         return Commands.error{'expcom-home.no-return'}
     end
+    if not _C.leave_remote_view(player) then return Commands.error{'expcom-tp.in-platform', player.name} end
     local rtn = floor_pos(player.physical_position, player.physical_surface)
     if not teleport(player, home[2]) then
         return Commands.error{'expcom-tp.no-position-found'}

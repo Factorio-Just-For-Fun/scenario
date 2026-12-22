@@ -105,11 +105,14 @@ Commands.add_parse('player-online',function(input, player, reject)
     end
 end)
 
---- player-online plus: must have a character with health above zero
+--- player-online plus: must have a character with health above zero; a player can be alive without one, e.g. in the
+--- map editor or riding a space platform, and is then rejected with a message that says so
 Commands.add_parse('player-alive',function(input, player, reject)
     local input_player = Commands.parse('player-online',input, player, reject)
     if not input_player then return end -- nil check
-    if not input_player.character or not input_player.character.health or input_player.character.health <= 0 then
+    if not input_player.character and not input_player.ticks_to_respawn then
+        return reject{'expcore-commands.reject-player-no-character'}
+    elseif not input_player.character or not input_player.character.health or input_player.character.health <= 0 then
         return reject{'expcore-commands.reject-player-alive'}
     else
         return input_player

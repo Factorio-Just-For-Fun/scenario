@@ -28,6 +28,8 @@ require 'modules.data.tag'
 require 'modules.data.greetings'
 require 'modules.commands.roles'
 require 'modules.commands.jail'
+require 'modules.commands.home'
+require 'modules.commands.teleport'
 require 'modules.commands.rainbow'
 require 'modules.addons.moderation-feed'
 local Jail = require 'modules.control.jail'
@@ -214,6 +216,38 @@ test('BUG-010: text is counted, cut and coloured by character', function()
     Harness.command(player, 'rainbow', '你 好')
     local text = Harness.printed[1]:gsub('%[/?color[^%]]*%]', '|')
     equal(text:match(': |(.*)$'), '|你| |好|', 'coloured pieces')
+end)
+
+test('BUG-011: a teleport leaves remote view first, and says so when it can not', function()
+    local surface = { name = 'nauvis', index = 1, find_non_colliding_position = function(_, position) return position end }
+    game.get_surface = function() return surface end
+    local steps = {}
+    local function body(player, can_exit)
+        player.physical_surface, player.physical_position = surface, { x = 1, y = 2 }
+        player.controller_type = defines.controllers.remote
+        player.exit_remote_view = function()
+            steps[#steps+1] = 'exit'
+            if can_exit then player.controller_type = defines.controllers.character end
+        end
+        player.teleport = function() steps[#steps+1] = 'teleport' return true end
+    end
+    local staff, target = player_with('Moderator'), player_with('Regular')
+    body(staff, true)
+    Harness.command(staff, 'home-set')
+    Harness.command(staff, 'home')
+    equal(steps, { 'exit', 'teleport' }, 'steps of /home')
+
+    steps = {}
+    body(target, false)
+    local rejected
+    Commands.parse('player-alive', target.name, staff, function(message) rejected = message[1] end)
+    equal(rejected, 'expcore-commands.reject-player-no-character', 'no character')
+    target.ticks_to_respawn = 60
+    Commands.parse('player-alive', target.name, staff, function(message) rejected = message[1] end)
+    equal(rejected, 'expcore-commands.reject-player-alive', 'waiting to respawn')
+    target.character = { health = 100 }
+    equal(Harness.command(staff, 'bring', target.name), 'expcore-commands.command-fail', 'on a platform')
+    equal(steps, { 'exit' }, 'steps of /bring')
 end)
 
 Harness.finish()

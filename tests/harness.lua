@@ -105,6 +105,7 @@ _LIFECYCLE = _STAGE.control
 defines = {
     events = setmetatable({}, { __index = function(_, key) return key end }),
     colour = {},
+    controllers = { character = 1, remote = 2 },
     inventory = { character_ammo = 'ammo' },
     shooting = { not_shooting = 0, shooting_enemies = 1 },
 }
