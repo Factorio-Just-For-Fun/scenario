@@ -56,7 +56,8 @@ local standard_denied = {
 local guest_denied = {
     'change_programmable_speaker_parameters',
     'change_train_stop_station',
-    'deconstruct',
+    'deconstruct', -- modules/addons/orders.lua also takes back what a blueprint built over other entities marks
+    'upgrade',
     'remove_cables',
     'remove_train_station',
     'reset_assembling_machine',

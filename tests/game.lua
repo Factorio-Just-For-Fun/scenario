@@ -423,6 +423,24 @@ test('RT-001: /interface can use the modules but not assign to them', function()
     equal(type(Roles.assign_player), 'function', 'the module')
 end)
 
+test('TB-001: a Guest can not have machines removed or replaced by robots', function()
+    local guest, regular = new_player(), new_player('Regular')
+    local function stays_marked(player, fields)
+        local marked = true
+        fields.cancel_deconstruction = function() marked = false end
+        local target = entity('assembling-machine', fields)
+        Engine.raise(defines.events.on_marked_for_deconstruction, { player_index = player.index, entity = target })
+        return marked
+    end
+    equal(stays_marked(guest, { force = guest.force, last_user = regular }), false, 'a machine of somebody else')
+    equal(stays_marked(guest, { force = guest.force, last_user = guest }), true, 'their own machine')
+    equal(stays_marked(guest, {}), true, 'something that is not of the force, such as a tree')
+    equal(stays_marked(regular, { force = guest.force, last_user = guest }), true, 'an order of a Regular')
+    local denied = {}
+    for _, action in ipairs(Engine.denied_actions('Guest')) do denied[action] = true end
+    equal(denied.upgrade, true, 'the upgrade planner is denied')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

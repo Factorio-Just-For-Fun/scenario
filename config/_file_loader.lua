@@ -40,6 +40,7 @@ return {
     'modules.addons.report-jail',
     'modules.addons.protection-jail',
     'modules.addons.deconlog',
+    'modules.addons.orders', -- what players mark for robots to do
     'modules.addons.moderation-feed', -- report/jail/unjail events for the staff Discord channel
 
     --- Data
