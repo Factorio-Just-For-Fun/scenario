@@ -17,6 +17,8 @@
 #   TICK_SECONDS      how long each phase runs once in game (default: 15)
 #   GAME_PORT         UDP port for the game (default: 34197); change both to run beside another server
 #   RCON_PORT         TCP port for the console (default: 27015)
+#   SCENARIO_DEBUG    1 sets _DEBUG in the scenario, so an error in an event, task or timeout stops the server
+#                     (default: 0, what the servers run)
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -53,6 +55,10 @@ rm -rf "$scenario_dir"
 mkdir -p "$scenario_dir"
 tar -C "$repo_root" --exclude=./.git --exclude=./.github --exclude=./.claude --exclude=./.smoke -cf - . \
     | tar -C "$scenario_dir" -xf -
+if [ "${SCENARIO_DEBUG:-0}" = 1 ]; then
+    sed -i 's/^_DEBUG = false$/_DEBUG = true/' "$scenario_dir/control.lua"
+    grep -q '^_DEBUG = true$' "$scenario_dir/control.lua" || { echo "::error::could not set _DEBUG in control.lua"; exit 1; }
+fi
 
 saves_dir=$factorio_dir/saves
 rm -rf "$saves_dir"
