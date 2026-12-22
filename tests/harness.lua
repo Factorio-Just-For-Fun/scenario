@@ -105,6 +105,8 @@ _LIFECYCLE = _STAGE.control
 defines = {
     events = setmetatable({}, { __index = function(_, key) return key end }),
     colour = {},
+    inventory = { character_ammo = 'ammo' },
+    shooting = { not_shooting = 0, shooting_enemies = 1 },
 }
 helpers = {
     write_file = function(file, text) Harness.written[#Harness.written+1] = file..' '..text:gsub('\n$', '') end,
@@ -168,7 +170,7 @@ Game.get_player_from_any = function(player) return type(player) == 'table' and p
 
 package.preload['util'] = function()
     rawset(table, 'deepcopy', deep_copy)
-    return { table = { deepcopy = deep_copy } }
+    return { table = { deepcopy = deep_copy }, format_number = tostring }
 end
 require 'overrides.table'
 require 'overrides.math'

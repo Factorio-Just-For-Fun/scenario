@@ -31,6 +31,7 @@ require 'modules.commands.jail'
 require 'modules.addons.moderation-feed'
 local Jail = require 'modules.control.jail'
 require 'modules.addons.protection-jail'
+require 'modules.addons.deconlog'
 
 local function role_names(player)
     local names = {}
@@ -160,11 +161,43 @@ end)
 
 test('BUG-008: only protected entities that were really removed count', function()
     local owner, player = player_with('Regular'), player_with()
-    local event = { player_index = player.index, entity = { name = 'boiler', type = 'boiler', last_user = owner } }
+    local event = { player_index = player.index, entity = {
+        name = 'boiler', type = 'boiler', last_user = owner, surface = { name = 'nauvis' }, position = { x = 0, y = 0 }
+    } }
     for _ = 1, 50 do Harness.raise(defines.events.on_pre_player_mined_item, event) end
     equal(role_names(player), { 'Guest' }, 'roles after 50 attempts')
     for _ = 1, 50 do Harness.raise(defines.events.on_player_mined_entity, event) end
     equal(role_names(player), { 'Guest', 'Jail' }, 'roles after 50 removals')
+end)
+
+test('BUG-009: rocket and nuke shots are logged, loading is not', function()
+    local player = player_with('Regular')
+    local slots = { {}, {}, {} }
+    player.character = { selected_gun_index = 2, get_inventory = function() return slots end }
+    player.physical_surface, player.physical_position = { name = 'nauvis' }, { x = 0, y = 0 }
+    player.shooting_state = { state = defines.shooting.not_shooting, position = { x = 5, y = 5 } }
+    local function shots_after(index, name, count)
+        slots[index] = { valid_for_read = count > 0, name = name, count = count }
+        Harness.reset()
+        Harness.raise(defines.events.on_player_ammo_inventory_changed, { player_index = player.index })
+        return #Harness.written
+    end
+    equal(shots_after(2, 'atomic-bomb', 1), 0, 'loading a nuke')
+    equal(shots_after(1, 'firearm-magazine', 10), 0, 'loading another gun')
+    equal(shots_after(2, nil, 0), 1, 'firing the only nuke')
+    equal(Harness.written[1]:find('shot-nuke', 1, true) ~= nil, true, 'the tag')
+    equal(shots_after(2, 'rocket', 5), 0, 'loading rockets')
+    equal(shots_after(2, 'rocket', 9), 0, 'adding rockets')
+    equal(shots_after(2, 'rocket', 8), 1, 'firing a rocket')
+    equal(shots_after(2, 'rocket', 4), 0, 'taking half out')
+    equal(shots_after(2, 'rocket', 1), 0, 'taking more out')
+    equal(shots_after(2, 'rocket', 10), 0, 'topping up')
+    shots_after(2, 'rocket', 1)
+    player.shooting_state.state = defines.shooting.shooting_enemies
+    equal(shots_after(2, 'rocket', 10), 1, 'firing the last one with an automatic reload')
+    shots_after(2, 'rocket', 1)
+    Harness.raise(defines.events.on_player_died, { player_index = player.index })
+    equal(shots_after(2, nil, 0), 0, 'the empty gun after a respawn')
 end)
 
 Harness.finish()
