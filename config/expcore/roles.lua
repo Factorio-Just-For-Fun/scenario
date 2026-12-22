@@ -112,7 +112,9 @@ Roles.new_role('Veteran')
     -- Pasted from removed role Member
     'gui/surveillance',
     -- see in the player list when somebody last moved
-    'gui/player-list/idle-time'
+    'gui/player-list/idle-time',
+    -- may also remove rocket silos and reactors that others built, see config/protection.lua
+    'bypass-entity-protection/severe'
 }
 :set_auto_assign_condition(function(player)
     if ActiveTime.get_minutes(player) >= hours10_min then
@@ -135,7 +137,8 @@ Roles.new_role('Regular')
     'command/kill',
     'command/rainbow',
     'command/me',
-    -- grants immunity from the entity-protection filter (config/protection.lua ignore_permission)
+    -- grants immunity from the entity-protection filter (config/protection.lua ignore_permission), except for rocket
+    -- silos and reactors
     'bypass-entity-protection'
 }
 :set_auto_assign_condition(function(player)

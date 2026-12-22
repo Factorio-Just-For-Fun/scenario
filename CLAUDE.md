@@ -70,6 +70,7 @@ experimental builds, to catch an update that breaks the scenario.
   wires, schedules, research, rockets or other players' machines. The Guest
   permission group is an allow list: a new input action has to be put in one of
   the lists in `config/expcore/permission_groups.lua`, or the smoke test fails.
+- Jail doesn't stop trains the player sent off, that could block the network.
 - Jailed players can chat, `/home` works across planets and platforms, and the
   log files are not rotated.
 - The names of the statistics say what is counted; don't change the counting,

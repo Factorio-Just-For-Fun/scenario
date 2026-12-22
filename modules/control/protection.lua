@@ -31,7 +31,7 @@ end
 
 -- Require roles if a permission is assigned in the config
 local Roles
-if config.ignore_permission then
+if config.ignore_permission or config.ignore_severe_permission then
     Roles = require 'expcore.roles' --- @dep expcore.roles
 end
 
@@ -72,9 +72,10 @@ end
 local function count_removal(player, entity)
     -- Check if the player should be ignored
     if config.ignore_admins and player.admin then return end -- admins are exempt when ignore_admins is set
-    if config.ignore_permission and Roles.player_allowed(player, config.ignore_permission) then return end -- holds the bypass-entity-protection permission
-
     if not is_protected(entity) then return end
+    local severe = check_always_trigger_repeat(entity)
+    local permission = severe and config.ignore_severe_permission or config.ignore_permission
+    if permission and Roles.player_allowed(player, permission) then return end
     -- the builder is not known for what a script built, such as a ghost revived with /repair: its last user is used then
     local builder = builders[entity.unit_number] or entity.last_user and entity.last_user.index
     if not builder or builder == player.index then return end -- nobody's, or what you built yourself
@@ -88,7 +89,6 @@ local function count_removal(player, entity)
     player_repeats.last = game.tick -- when this player last hit a protected entity
     player_repeats.count = player_repeats.count + 1 -- protected entities hit in the current streak
 
-    local severe = check_always_trigger_repeat(entity)
     if severe or player_repeats.count >= config.repeat_count then
         player_repeats.count = 0 -- Reset to avoid spamming of events
         script.raise_event(EntityProtection.events.on_repeat_violation, { player_index = player.index, entity = entity, severe = severe })

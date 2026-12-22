@@ -765,6 +765,19 @@ test('a muted player can not set a tag or join message', function()
     equal(PlayerData.Settings:get(player).JoinMessage, 'hello', 'join message')
 end)
 
+test('a Regular is jailed for the silo or reactor of somebody else, a Veteran is not', function()
+    local owner = new_player('Regular')
+    local function silo() return built('rocket-silo', owner) end
+    equal(removals_until_jail(new_player('Regular'), silo), 1, 'silos for a Regular')
+    equal(removals_until_jail(new_player('Veteran'), silo), nil, 'silos for a Veteran')
+    equal(removals_until_jail(new_player('Regular'), function() return built('boiler', owner) end), nil, 'boilers for a Regular')
+    equal(removals_until_jail(owner, silo), nil, 'their own')
+    local regular = new_player('Regular')
+    equal(mark(regular, silo()), true, 'the mark that leads to jail')
+    equal(in_jail(regular), true, 'a Regular who marks a silo')
+    equal(mark(regular, built('assembling-machine', owner)), false, 'the rest of the same order')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true
