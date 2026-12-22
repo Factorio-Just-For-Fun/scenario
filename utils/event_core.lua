@@ -46,6 +46,13 @@ local function call_handlers(handlers, event)
     end
 end
 
+-- Run the handlers of on_init or on_load without catching errors, so a failure stops the map from starting. Going on
+-- would leave a module without its data from storage: a server that plays on with the wrong state, or a player who
+-- joins with another state than the server and desyncs
+local function call_startup_handlers(handlers)
+    for i = 1, #handlers do handlers[i]() end
+end
+
 -- script.on_event callback: dispatch a named event to every handler registered for it.
 local function on_event(event)
     local handlers = event_handlers[event.name]
@@ -58,7 +65,7 @@ local function on_init()
     _LIFECYCLE = 5 -- on_init
     log('[INFO] Entering on_init')
     local handlers = event_handlers[init_event_name]
-    call_handlers(handlers)
+    call_startup_handlers(handlers)
 
     event_handlers[init_event_name] = nil
     event_handlers[load_event_name] = nil
@@ -73,7 +80,7 @@ local function on_load()
     _LIFECYCLE = 6 -- on_load
     log('[INFO] Entering on_load')
     local handlers = event_handlers[load_event_name]
-    call_handlers(handlers)
+    call_startup_handlers(handlers)
 
     event_handlers[init_event_name] = nil
     event_handlers[load_event_name] = nil
