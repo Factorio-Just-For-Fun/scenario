@@ -28,9 +28,14 @@ installation, moderation behavior and contribution rules.
 
 ```sh
 luacheck .                          # what CI runs (luacheck 1.2.0-1)
+lua tests/player_data.lua           # player data load/save tests in plain Lua, also in CI
 git config core.hooksPath .githooks # enable the pre-commit hook (lints staged Lua)
 FACTORIO_VERSION=2.1.25 .github/scripts/smoke-test.sh
 ```
+
+`tests/harness.lua` stubs the Factorio API and loads the real datastore, player
+data, command and `modules/data/` files, so joins, answers and leaves can be
+tested without a client. It checks logic, not engine behaviour.
 
 The smoke test (needs bash, curl, python3) downloads the headless server into
 `.smoke/` (gitignored) unless `.smoke/factorio/bin/x64/factorio` already exists,

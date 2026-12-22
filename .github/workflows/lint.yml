@@ -22,6 +22,9 @@ jobs:
       - name: Run luacheck
         run: luacheck .
 
+      - name: Run the player data tests
+        run: lua5.3 tests/player_data.lua
+
   smoke-test:
     name: smoke test (headless Factorio)
     runs-on: ubuntu-latest

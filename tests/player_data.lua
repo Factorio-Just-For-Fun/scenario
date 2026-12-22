@@ -1,0 +1,69 @@
+--- Tests for the player data path: join, load, play, save, leave.
+-- Run from the repository root: lua tests/player_data.lua
+
+package.path = './?.lua;'..package.path
+local Harness = require 'tests.harness'
+local test, equal = Harness.test, Harness.equal
+
+local Datastore = require 'expcore.datastore'
+local PlayerData = require 'expcore.player_data'
+require 'modules.data.statistics'
+require 'modules.data.greetings'
+require 'modules.data.player-colours'
+require 'modules.data.alt-view'
+require 'modules.data.language'
+require 'modules.commands.interface'
+local Playtime = PlayerData.Statistics.Playtime
+
+--- What the bot does with a request: answer with the player's document
+local function answer(player, document)
+    return Datastore.ingest('request', 'PlayerData', player.name, Harness.encode(document))
+end
+
+--- The documents saved for a player since the last reset
+local function saves(player)
+    local rtn = {}
+    local prefix = 'save PlayerData '..player.name
+    for _, line in ipairs(Harness.lines('ext/datastore.out', prefix)) do
+        rtn[#rtn+1] = Harness.decode(line:sub(#prefix + 2))
+    end
+    return rtn
+end
+
+local function requests(player)
+    return #Harness.lines('ext/datastore.out', 'request PlayerData '..player.name)
+end
+
+local next_id = 0
+local function joined_player()
+    next_id = next_id + 1
+    local player = Harness.new_player('Player'..next_id)
+    Harness.join(player)
+    return player
+end
+
+test('a session is loaded, counted and saved at leave', function()
+    local player = joined_player()
+    equal(requests(player), 1, 'requests')
+    answer(player, { Statistics = { Playtime = 100, MapsPlayed = 3 }, Settings = { JoinMessage = 'Hello' } })
+    Playtime:increment(player)
+    Harness.leave(player)
+    local saved = saves(player)
+    equal(#saved, 1, 'saves')
+    equal(saved[1].Statistics.Playtime, 101, 'Playtime')
+    equal(saved[1].Statistics.MapsPlayed, 4, 'MapsPlayed')
+    equal(saved[1].Settings.JoinMessage, 'Hello', 'JoinMessage')
+    equal(saved[1].valid, nil, 'valid flag')
+end)
+
+test('a lower preference saves only what it covers', function()
+    local player = joined_player()
+    answer(player, { DataSavingPreference = 'Settings', Statistics = { Playtime = 1 }, Settings = { JoinMessage = 'Hello' } })
+    Harness.leave(player)
+    local saved = saves(player)[1]
+    equal(saved.Statistics, nil, 'Statistics')
+    equal(saved.Settings.JoinMessage, 'Hello', 'JoinMessage')
+    equal(saved.DataSavingPreference, 'Settings', 'preference')
+end)
+
+Harness.finish()
