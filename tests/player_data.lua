@@ -168,4 +168,25 @@ test('PD-007: a late load shows the custom join message and greets only once', f
     equal(plain.printed, { 'expcore-data.data-failed', 'join-message.greet', 'expcore-data.get-preference', 'expcore-data.data-restore' }, 'messages')
 end)
 
+test('PD-008: a stored preference is read by name or index, anything else is the default', function()
+    for stored, expected in pairs{ settings = 'Settings', Required = 'Required', [2] = 'Statistics', Bogus = 'All', [9] = 'All' } do
+        local player = joined_player()
+        answer(player, { DataSavingPreference = stored, Statistics = { Playtime = 1 } })
+        equal(PlayerData.DataSavingPreference:get(player), expected, 'preference for '..stored)
+        Harness.leave(player)
+        local saved = saves(player)[1]
+        equal(saved.DataSavingPreference, expected, 'saved preference')
+        equal(saved.Statistics ~= nil, expected == 'All' or expected == 'Statistics', 'Statistics saved for '..stored)
+        equal(saved.valid, nil, 'valid flag')
+    end
+end)
+
+test('PD-008: nothing is saved when the preference filter fails', function()
+    local player = joined_player()
+    answer(player, { Statistics = { Playtime = 1 } })
+    PlayerData.DataSavingPreference:set(player, 'Bogus') -- only possible from the Lua console
+    Harness.leave(player)
+    equal(#saves(player), 0, 'saves')
+end)
+
 Harness.finish()

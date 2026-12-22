@@ -70,6 +70,14 @@ local DataSavingPreference = PlayerData:combine('DataSavingPreference')
 -- Doubly mapped: index -> name and name -> index; lower index saves more (see on_save)
 local PreferenceEnum = { 'All', 'Statistics', 'Settings', 'Required' }
 for k,v in ipairs(PreferenceEnum) do PreferenceEnum[v] = k end
+--- Returns the name of a stored preference: its name in any case, or its index; nil if it is neither
+local function parse_preference(value)
+    if type(value) == 'number' then return PreferenceEnum[value] end
+    if type(value) ~= 'string' then return end
+    for _, name in ipairs(PreferenceEnum) do
+        if name:lower() == value:lower() then return name end
+    end
+end
 DataSavingPreference:set_default('All')
 DataSavingPreference:set_metadata{
     name = {'expcore-data.preference'},
@@ -180,6 +188,8 @@ end)
 PlayerData:on_save(function(player_name, player_data)
     local dataPreference = DataSavingPreference:get(player_name)
     dataPreference = PreferenceEnum[dataPreference]
+    -- on_load only lets valid names through; raising here means nothing is saved, rather than everything
+    if type(dataPreference) ~= 'number' then error('Unknown data saving preference for '..player_name) end
     if dataPreference == PreferenceEnum.All then
         player_data.valid = nil
         return player_data
@@ -193,12 +203,17 @@ PlayerData:on_save(function(player_name, player_data)
     return saved_player_data
 end)
 
---- Display your data preference when your data loads
+--- Check your data preference when your data loads, and display it.
+-- An unknown value becomes the default: a lower one would remove saved data that can't be brought back
 DataSavingPreference:on_load(function(player_name, dataPreference)
     if is_placeholder_load() then return end -- the real preference is not known yet
+    local preference = parse_preference(dataPreference) or DataSavingPreference.default
+    if dataPreference ~= nil and preference ~= dataPreference then
+        log('Player data: read the saving preference "'..tostring(dataPreference)..'" of '..player_name..' as '..preference)
+    end
     local player = game.players[player_name]
-    if not player then return end -- data for a name that has never joined this map
-    player.print{'expcore-data.get-preference', dataPreference or DataSavingPreference.default}
+    if player then player.print{'expcore-data.get-preference', preference} end
+    return dataPreference ~= nil and preference or nil
 end)
 
 --- Clear the local data of a player, but keep the statistics of a session whose data never loaded: nothing

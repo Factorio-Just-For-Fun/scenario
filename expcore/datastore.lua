@@ -698,6 +698,7 @@ function Datastore:save(key)
     if not self.save_to_disk then return end
     key = self:serialize(key)
     local value = self:raise_event('on_save', key, copy(self:raw_get(key)))
+    if value == nil then return end -- nothing to save, or an on_save handler failed
     self:write_action('save', key, value)
 end
 
@@ -748,6 +749,9 @@ function Datastore:raise_event(event_name, key, value, old_value, source)
         for _, handler in ipairs(handlers) do
             local success, new_value = xpcall(handler, event_error, key, value, old_value)
             if success and new_value ~= nil then value = new_value end
+            -- The handlers of the datastore being saved decide what may be saved: if one fails then save nothing,
+            -- the external source keeps what it has. A child that fails only affects its own value
+            if not success and event_name == 'on_save' and not source then return end
         end
     end
 
