@@ -25,8 +25,9 @@ local script_on_event = script.on_event
 local script_on_nth_tick = script.on_nth_tick
 
 -- Log an errored handler with its traceback, then let the remaining handlers still run.
+-- Every caught error is logged as '[ERROR] <what failed>:' and the traceback; the smoke test looks for that marker.
 local function handler_error(err)
-    log('\n\t'..trace(err))
+    log('[ERROR] Error in an event handler:\n\t'..trace(err))
 end
 
 -- Run every handler for an event. In _DEBUG handlers run bare so errors surface while developing;

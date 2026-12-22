@@ -353,7 +353,7 @@ end
 
 local function logging_handler(label)
     return function(err)
-        log('An error occurred in a datastore '..label..':\n\t'..trace(err))
+        log('[ERROR] Error in a datastore '..label..':\n\t'..trace(err))
     end
 end
 

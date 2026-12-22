@@ -129,7 +129,7 @@ function Gui.draw_left_flow(player)
         end, debug.traceback)
 
         if not draw_success then
-            log('There as been an error with an element draw function: '..element_define.defined_at..'\n\t'..left_element)
+            log('[ERROR] Error in the draw function of a gui element, '..element_define.defined_at..':\n\t'..left_element)
             goto continue
         end
 
@@ -139,7 +139,7 @@ function Gui.draw_left_flow(player)
         if type(open_on_join) == 'function' then
             local success, err = xpcall(open_on_join, debug.traceback, player)
             if not success then
-                log('There as been an error with an open on join hander for a gui element:\n\t'..err)
+                log('[ERROR] Error in an open on join handler of a gui element:\n\t'..err)
                 goto continue
             end
             visible = err
@@ -179,7 +179,7 @@ function Gui.sync_left_elements(player)
                 new_element.visible = false
                 drawn = true
             else
-                log('There as been an error with an element draw function: '..element_define.defined_at..'\n\t'..new_element)
+                log('[ERROR] Error in the draw function of a gui element, '..element_define.defined_at..':\n\t'..new_element)
             end
         elseif not allowed and left_element then
             left_element.destroy()
