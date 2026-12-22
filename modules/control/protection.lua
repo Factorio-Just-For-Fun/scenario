@@ -59,9 +59,10 @@ end
 ----- Events -----
 --- All events registered by this module
 
---- on_pre_player_mined_item (fires before a player mines an entity): count the mining of a
---- protected entity, and raise a repeat violation once the threshold is crossed.
-Event.add(defines.events.on_pre_player_mined_item, function(event)
+--- on_player_mined_entity (fires once a player has mined an entity, just before it is destroyed): count the removal
+--- of a protected entity, and raise a repeat violation once the threshold is crossed. on_pre_player_mined_item is not
+--- used because it also fires when the entity stays, e.g. each time a player with a full inventory tries.
+Event.add(defines.events.on_player_mined_entity, function(event)
     local entity = event.entity
     local player = game.get_player(event.player_index)
     -- Check if the player should be ignored
@@ -82,8 +83,7 @@ Event.add(defines.events.on_pre_player_mined_item, function(event)
 
     if check_always_trigger_repeat(entity) or player_repeats.count >= config.repeat_count then
         player_repeats.count = 0 -- Reset to avoid spamming of events
-        event.name = EntityProtection.events.on_repeat_violation
-        script.raise_event(EntityProtection.events.on_repeat_violation, event)
+        script.raise_event(EntityProtection.events.on_repeat_violation, { player_index = player.index, entity = entity })
     end
 end)
 

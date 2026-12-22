@@ -30,6 +30,7 @@ require 'modules.commands.roles'
 require 'modules.commands.jail'
 require 'modules.addons.moderation-feed'
 local Jail = require 'modules.control.jail'
+require 'modules.addons.protection-jail'
 
 local function role_names(player)
     local names = {}
@@ -155,6 +156,15 @@ test('BUG-006: /unjail takes a reason', function()
         equal(role_names(player), { 'Guest', 'Regular' }, 'roles')
         equal(Harness.decode(Harness.lines('ext/moderation.out', '')[1]).reason or false, reason, 'reason in the feed')
     end
+end)
+
+test('BUG-008: only protected entities that were really removed count', function()
+    local owner, player = player_with('Regular'), player_with()
+    local event = { player_index = player.index, entity = { name = 'boiler', type = 'boiler', last_user = owner } }
+    for _ = 1, 50 do Harness.raise(defines.events.on_pre_player_mined_item, event) end
+    equal(role_names(player), { 'Guest' }, 'roles after 50 attempts')
+    for _ = 1, 50 do Harness.raise(defines.events.on_player_mined_entity, event) end
+    equal(role_names(player), { 'Guest', 'Jail' }, 'roles after 50 removals')
 end)
 
 Harness.finish()
