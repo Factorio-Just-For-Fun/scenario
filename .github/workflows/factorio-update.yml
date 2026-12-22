@@ -9,12 +9,14 @@ on:
 
 jobs:
   smoke-test:
-    name: smoke test (${{ matrix.version }})
+    name: smoke test (${{ matrix.version }}${{ matrix.debug == 1 && ', debug' || '' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         version: [stable, experimental]
+        # debug: an error in an event, task or timeout stops the server; lint.yml tests what the servers run
+        debug: [0, 1]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -23,10 +25,11 @@ jobs:
         run: .github/scripts/smoke-test.sh
         env:
           FACTORIO_VERSION: ${{ matrix.version }}
+          SCENARIO_DEBUG: ${{ matrix.debug }}
 
       - name: Upload server logs
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: factorio-update-logs-${{ matrix.version }}
+          name: factorio-update-logs-${{ matrix.version }}-${{ matrix.debug }}
           path: ${{ runner.temp }}/logs
