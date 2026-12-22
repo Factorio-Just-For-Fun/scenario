@@ -23,7 +23,8 @@ local Commands = require 'expcore.commands' --- @dep expcore.commands
 --- Completes the input against the allowed options list (extra parse arg: options)
 Commands.add_parse('string-options',function(input, player, reject, options)
     if not input then return end -- nil check
-    local option = _C.auto_complete(options, input)
+    local option, matches = _C.auto_complete(options, input)
+    if matches then return reject{'expcore-commands.reject-ambiguous', input, table.concat(matches, ', ')} end
     return option or reject{'expcore-commands.reject-string-options', table.concat(options, ', ')}
 end)
 

@@ -84,4 +84,20 @@ test('BUG-002: a tag or join message with nothing left in it is removed', functi
     end
 end)
 
+test('BUG-003: a short role name is only accepted when it is clear', function()
+    local function role(input)
+        local rejected
+        local result = Commands.parse('role', input, nil, function(message) rejected = message[1]..' '..tostring(message[3]) end)
+        return result and result.name or rejected
+    end
+    equal(role('a'), 'Administrator', 'a')
+    equal(role('jail'), 'Jail', 'jail')
+    equal(role('mod'), 'Moderator', 'mod')
+    equal(role('reg'), 'Regular', 'reg')
+    equal(role('dmin'), 'Administrator', 'dmin')
+    equal(role('s'), 'expcore-commands.reject-ambiguous System, Supporter', 's')
+    equal(role('i'), 'expcore-commands.reject-ambiguous Administrator, Jail', 'i')
+    equal(role('nothing'), 'expcore-roles.reject-role nil', 'nothing')
+end)
+
 Harness.finish()

@@ -16,14 +16,9 @@ require 'config.expcore.command_general_parse'
 --- Completes the input against the role names and returns the role object
 Commands.add_parse('role',function(input, player, reject)
     if not input then return end
-    local roles = Roles.config.order
-    -- reversed so lower-ranked roles win the first-match auto complete
-    local rev_roles = {}
-    for i=#roles, 1,-1 do
-        table.insert(rev_roles, roles[i])
-    end
-    local role = auto_complete(rev_roles, input)
-    role = Roles.get_role_by_name(role)
+    local role_name, matches = auto_complete(Roles.config.order, input)
+    if matches then return reject{'expcore-commands.reject-ambiguous', input, table.concat(matches, ', ')} end
+    local role = role_name and Roles.get_role_by_name(role_name)
     if not role then
         return reject{'expcore-roles.reject-role'}
     else

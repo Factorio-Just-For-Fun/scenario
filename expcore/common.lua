@@ -148,12 +148,14 @@ function Common.opt_require(path)
     else return nil, rtn end
 end
 
---[[-- Returns the closest match to the input
+--[[-- Returns the entry that the input stands for: the one with that name in any case, else the only one that starts
+with it, else the only one that contains it. Input that could mean several entries is not guessed at
 @tparam table options table a of options for the auto complete
 @tparam string input string the input that will be completed
 @tparam[opt=false] boolean use_key when true the keys of options will be used as the options
 @tparam[opt=false] boolean rtn_key when true the the key will be returned rather than the value
-@return the list item found that matches the input
+@return the list item found that matches the input, nil if there is none or more than one
+@treturn table|nil the names that match when there is more than one
 
 @usage-- Get the element that includes "foo"
 local value = auto_complete(tbl, "foo")
@@ -168,13 +170,24 @@ local key = auto_complete(tbl, "foo", true, true)
 function Common.auto_complete(options, input, use_key, rtn_key)
     if type(input) ~= 'string' then return end
     input = input:lower()
+    local starting, containing = {}, {}
     for key, value in pairs(options) do
         local check = use_key and key or value
         -- non-string entries (numbers, tables, ...) can't match text input
-        if type(check) == 'string' and Common.string_contains(string.lower(check), input) then
-            return rtn_key and key or value
+        if type(check) == 'string' then
+            local name = check:lower()
+            local match = { name = check, rtn = rtn_key and key or value }
+            if name == input then return match.rtn end
+            if name:sub(1, #input) == input then starting[#starting+1] = match end
+            if Common.string_contains(name, input) then containing[#containing+1] = match end
         end
     end
+    local matches = #starting > 0 and starting or containing
+    if #matches == 1 then return matches[1].rtn end
+    if #matches == 0 then return end
+    local names = {}
+    for index, match in ipairs(matches) do names[index] = match.name end
+    return nil, names
 end
 
 --- Formatting.
