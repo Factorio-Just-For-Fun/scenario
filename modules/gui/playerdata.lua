@@ -270,9 +270,26 @@ end)
 :static_name(Gui.unique_static_name)
 :add_to_left_flow() -- start hidden on join
 
+--[[-- Show the current values of the selected player, if the panel is open
+@tparam LuaPlayer player the player whose panel to refresh
+]]
+local function pd_refresh(player)
+    if not Gui.left_flow_loaded(player, pd_container) then return end
+    local frame = Gui.get_left_element(player, pd_container)
+    if not frame.visible then return end
+    local dropdown = frame.container['pd_st_1'].disp.table[pd_username_player.name]
+    if dropdown.selected_index > 0 then
+        pd_update(frame.container['pd_st_2'].disp.table, dropdown.get_item(dropdown.selected_index))
+    end
+end
+
 -- Top-flow button (power armor icon) that toggles the panel; only visible if the role allows 'gui/playerdata'
 Gui.left_toolbar_button('item/power-armor-mk2', 'Player Data GUI', pd_container, function(player)
 	return Roles.player_allowed(player, 'gui/playerdata')
+end)
+:on_event(Gui.events.on_toolbar_button_toggled, function(player, _, event)
+    -- the panel is drawn with placeholder values, so fill it in when it is opened
+    if event.state then pd_refresh(player) end
 end)
 
 --[[-- Refresh the connected-players dropdown in every player's panel
@@ -303,6 +320,7 @@ local function gui_player_list_update()
                 -- The selected player is no longer listed, dont keep showing their stats
                 pd_clear(frame.container['pd_st_2'].disp.table)
             end
+            pd_refresh(player)
         end
     end
 end
