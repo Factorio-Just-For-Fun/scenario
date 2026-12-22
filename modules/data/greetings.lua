@@ -3,6 +3,7 @@
 
 local config = require 'config.join_messages' --- @dep config.join_messages
 local Commands = require 'expcore.commands' ---@dep expcore.commands
+local Mutes = require 'modules.control.mutes' --- @dep modules.control.mutes
 require 'config.expcore.command_general_parse'
 
 --- Stores the custom join message the player has set
@@ -58,6 +59,7 @@ Commands.new_command('join-message', {'expcom-join-message.description-msg'})
 :enable_auto_concat()
 :register(function(player, message)
     if not player then return end
+    if Mutes.is_muted(player) then return Commands.error{'expcore-commands.muted'} end
     message = sanitize_chat_string(message) -- strip chat tags so the message can't inject styled chat
     if not message:find('%S') then -- nothing left: no message
         CustomMessages:remove(player)

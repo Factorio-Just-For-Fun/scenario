@@ -6,6 +6,7 @@
 local Commands = require 'expcore.commands' --- @dep expcore.commands
 local Roles = require 'expcore.roles' --- @dep expcore.roles
 local Global = require 'utils.global' --- @dep utils.global
+local Mutes = require 'modules.control.mutes' --- @dep modules.control.mutes
 require 'config.expcore.command_general_parse'
 require 'config.expcore.command_role_parse'
 require 'config.expcore.command_color_parse'
@@ -110,6 +111,7 @@ Commands.new_command('tag', {'expcom-tag.description'})
 :add_param('tag', false, 'string-max-length', 20)
 :enable_auto_concat()
 :register(function(player, tag)
+    if Mutes.is_muted(player) then return Commands.error{'expcore-commands.muted'} end
     tag = sanitize_chat_string(tag) -- strip chat tags so the tag can't inject styled chat
     if is_reserved_tag(player, tag) then return Commands.error{'expcom-tag.reserved'} end
     if tag:find('%S') then PlayerTags:set(player, tag) else PlayerTags:remove(player) end -- nothing left: no tag
