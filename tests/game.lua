@@ -441,6 +441,17 @@ test('TB-001: a Guest can not have machines removed or replaced by robots', func
     equal(denied.upgrade, true, 'the upgrade planner is denied')
 end)
 
+test('TB-006: an action Factorio adds is denied to Guests and named by the check', function()
+    local Groups = require 'expcore.permission_groups'
+    local guest, regular = Groups.get_group_by_name('Guest'), Groups.get_group_by_name('Standard')
+    equal(#guest:unlisted_actions(), 0, 'actions that are not listed')
+    local action = defines.input_action.action_of_a_later_version -- the stub makes it up
+    equal(guest:is_allowed(action), false, 'a Guest')
+    equal(regular:is_allowed(action), true, 'a Regular')
+    equal(guest:unlisted_actions()[1], 'action_of_a_later_version', 'the action that is not listed')
+    defines.input_action.action_of_a_later_version = nil
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

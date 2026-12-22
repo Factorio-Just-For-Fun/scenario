@@ -129,7 +129,7 @@ group:set_action('toggle_map_editor', false)
 function Permissions_Groups._prototype:set_action(action, state)
     local input_action = defines.input_action[action]
     if input_action == nil and type(action) == 'string' then
-        log('[WARN] Factorio update: the input action "'..action..'" of permission group '..self.name..' no longer exists, it was not '..(state and 'allowed' or 'disallowed'))
+        log('[WARN] The input action "'..action..'" of permission group '..self.name..' does not exist in this version of Factorio, it was not '..(state and 'allowed' or 'disallowed'))
         return self
     end
     if input_action == nil then input_action = action end
@@ -226,6 +226,22 @@ function Permissions_Groups._prototype:is_allowed(action)
         state = self.allow_all_actions
     end
     return state
+end
+
+--[[-- Returns the names of the actions that were neither allowed nor disallowed by name for this group, sorted
+@treturn table the names, empty when every action of this Factorio version is listed
+
+@usage-- What did an update of Factorio add?
+local new_actions = group:unlisted_actions()
+
+]]
+function Permissions_Groups._prototype:unlisted_actions()
+    local names = {}
+    for name, action in pairs(defines.input_action) do
+        if self.actions[action] == nil then names[#names+1] = name end
+    end
+    table.sort(names)
+    return names
 end
 
 --- Players.

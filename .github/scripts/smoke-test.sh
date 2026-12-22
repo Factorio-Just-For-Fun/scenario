@@ -190,6 +190,8 @@ console_commands=(
         'cannot store a function'
     '/interface Roles.set_root = nil'
         'would not be saved with the map'
+    '/interface return "not in the lists for Guests: "..table.concat(Group.get_group_by_name("Guest"):unlisted_actions(), ", ").."."'
+        'not in the lists for Guests: .'
     '/rpromote NoSuchPlayer Moderator'
         'Invalid Player Name'
     '/jail NoSuchPlayer smoke test'
