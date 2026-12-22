@@ -41,6 +41,7 @@ return {
     'modules.addons.report-jail',
     'modules.addons.protection-jail',
     'modules.addons.deconlog',
+    'modules.addons.guest-research', -- Guests may start research while nobody else is online
     'modules.addons.moderation-feed', -- report/jail/unjail events for the staff Discord channel
 
     --- Data

@@ -423,6 +423,21 @@ test('RT-001: /interface can use the modules but not assign to them', function()
     equal(type(Roles.assign_player), 'function', 'the module')
 end)
 
+test('Guests can start research while only Guests are online', function()
+    for _, player in ipairs{ table.unpack(game.connected_players) } do Engine.leave(player) end
+    local function allowed() return game.permissions.get_group('Guest').allows_action(defines.input_action.start_research) end
+    new_player()
+    equal(allowed(), true, 'with only a Guest')
+    local regular = new_player('Regular')
+    equal(allowed(), false, 'with a Regular')
+    Jail.jail_player(regular, 'Someone')
+    equal(allowed(), true, 'with the Regular in jail')
+    Jail.unjail_player(regular, 'Someone')
+    equal(allowed(), false, 'with the Regular released')
+    Engine.leave(regular)
+    equal(allowed(), true, 'after the Regular left')
+end)
+
 test('TB-001: a Guest can not have machines removed or replaced by robots', function()
     local guest, regular = new_player(), new_player('Regular')
     local function stays_marked(player, fields)

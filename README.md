@@ -53,7 +53,7 @@ When the service is present:
 
 ## Moderation
 
-* **Guests**: can build, set recipes and drive trains, but can't use the deconstruction or upgrade planner, wires, train schedules, rockets or research until they are Regular, after 3 hours of active play on the map or 5 hours on all maps. The lists are in `config/expcore/permission_groups.lua`.
+* **Guests**: can build, set recipes and drive trains, but can't use the deconstruction or upgrade planner, wires, train schedules, rockets or research until they are Regular, after 3 hours of active play on the map or 5 hours on all maps. While only Guests are online they can start research. The lists are in `config/expcore/permission_groups.lua`.
 * **Reports** (`/report`): everyone is told who was reported, only staff and Supporters see the reason. One report a minute per player, and none about somebody who left more than 10 minutes ago.
 * **Jail** (`/jail`, `/unjail`): a jailed player loses their roles until unjailed and is moved to the `Restricted` permission group, so they can chat but not act in the world. Of the commands, they keep only `/list-roles` and the data preference commands (`/preference`, `/set-preference`, `/save-data`), plus the player list. The list is the Jail role's `allow{}` in `config/expcore/roles.lua`.
 * **Report jail**: a player is jailed automatically when at least two reports against them have not yet been acted on, from players who are Regular or above and online. The reported player has to be below Supporter; one who left is jailed when they return, if the reporters are online then. Reports that led to a jail stop counting once the player is unjailed; they stay listed for staff in `/get-reports`.

@@ -115,7 +115,7 @@ local guest_denied = {
     'paste_entity_settings',
     'flush_opened_entity_fluid_system',
     -- research and the names shared by the whole team
-    'start_research',
+    'start_research', -- allowed while only Guests are online, see modules/addons/guest-research.lua
     'move_research',
     'change_research_condition',
     'drag_research_condition',
