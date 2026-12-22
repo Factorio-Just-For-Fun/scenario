@@ -48,7 +48,8 @@ end)
 @usage-- Using Datastore Externally
 -- If save_to_disk is used then this opens up the option for persistent data which you can request and save
 -- All of the local methods are still usable put now there is the option for extra events
--- In order for this to work there must be an external script to read datastore.pipe and inject with Datastore.ingest
+-- In order for this to work there must be an external program, for us the Control bot, that reads
+-- script-output/ext/datastore.out and answers with Datastore.ingest
 
 -- To request data you would use request and the on_load event, this event can be used to modify data before it is used
 ExampleData:request(player)
@@ -81,7 +82,7 @@ PlayerData:combine('Required')
 -- You can then further combine datastores to any depth, below we add some possible settings and statistics that we might use
 -- Although we dont in this example, each of these functions returns the datastore object which you should use as a local value
 PlayerData.Settings:combine('Color')
-PlayerData.Settings:combine('Quickbar')
+PlayerData.Settings:combine('Tag')
 PlayerData.Settings:combine('JoinMessage')
 PlayerData.Statistics:combine('Playtime')
 PlayerData.Statistics:combine('JoinCount')
@@ -95,7 +96,7 @@ PlayerData.Statistics:combine('JoinCount')
     Cooldude2606 = {
         Settings = {
             Color = 'ColorValue',
-            Quickbar = 'QuickbarValue',
+            Tag = 'TagValue',
             JoinMessage = 'JoinMessageValue'
         },
         Statistics = {
@@ -109,7 +110,7 @@ PlayerData.Statistics:combine('JoinCount')
 {
     Cooldude2606 = {
         Color = 'ColorValue',
-        Quickbar = 'QuickbarValue',
+        Tag = 'TagValue',
         JoinMessage = 'JoinMessageValue'
     }
 }
@@ -399,10 +400,10 @@ end
 @tparam string key The key that the action is being preformed on
 @tparam any value The value that should be used with the action: the data for a save, the optional tag for a request
 
-@usage-- Write a data request to datastore.pipe
+@usage-- Write a data request to ext/datastore.out
 self:write_action('request', 'TestKey')
 
-@usage-- Write a data save to datastore.pipe
+@usage-- Write a data save to ext/datastore.out
 self:write_action('save', 'TestKey', 'Foo')
 
 ]]
