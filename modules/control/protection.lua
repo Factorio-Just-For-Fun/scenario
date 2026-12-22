@@ -44,6 +44,13 @@ Global.register(repeats, function(tbl)
     repeats = tbl
 end)
 
+-- Who built each protected entity: unit number -> player index. entity.last_user is not enough, it becomes whoever last
+-- changed a setting, so a player could make an entity "theirs" and then remove it
+local builders = {}
+Global.register(builders, function(tbl)
+    builders = tbl
+end)
+
 ----- Local Functions -----
 
 --- Check if an entity is protected (its name or type is in the always_protected config)
@@ -56,21 +63,17 @@ local function check_always_trigger_repeat(entity)
     return config.always_trigger_repeat_names[entity.name] or config.always_trigger_repeat_types[entity.type] or false
 end
 
------ Events -----
---- All events registered by this module
-
---- on_player_mined_entity (fires once a player has mined an entity, just before it is destroyed): count the removal
---- of a protected entity, and raise a repeat violation once the threshold is crossed. on_pre_player_mined_item is not
---- used because it also fires when the entity stays, e.g. each time a player with a full inventory tries.
-Event.add(defines.events.on_player_mined_entity, function(event)
-    local entity = event.entity
-    local player = game.get_player(event.player_index)
+--- Count the removal of an entity by a player if it is protected, and raise a repeat violation once the threshold is
+--- crossed
+local function count_removal(player, entity)
     -- Check if the player should be ignored
     if config.ignore_admins and player.admin then return end -- admins are exempt when ignore_admins is set
-    if entity.last_user == nil or entity.last_user.index == player.index then return end -- you may mine your own build
     if config.ignore_permission and Roles.player_allowed(player, config.ignore_permission) then return end -- holds the bypass-entity-protection permission
 
     if not is_protected(entity) then return end
+    local builder = builders[entity.unit_number]
+    if builder == player.index then return end -- you may remove what you built
+    if not builder and entity.last_user == nil then return end -- nobody's, e.g. placed by a script
 
     -- Update repeats
     local player_repeats = repeats[player.name]
@@ -85,6 +88,33 @@ Event.add(defines.events.on_player_mined_entity, function(event)
         player_repeats.count = 0 -- Reset to avoid spamming of events
         script.raise_event(EntityProtection.events.on_repeat_violation, { player_index = player.index, entity = entity })
     end
+end
+
+----- Events -----
+--- All events registered by this module
+
+--- on_player_mined_entity fires once a player has mined an entity, just before it is destroyed. on_pre_player_mined_item
+--- is not used because it also fires when the entity stays, e.g. each time a player with a full inventory tries.
+Event.add(defines.events.on_player_mined_entity, function(event)
+    count_removal(game.get_player(event.player_index), event.entity)
+end)
+
+--- Remember who built a protected entity; for one built by a robot that is who placed the ghost
+local function on_built(event)
+    local entity = event.entity
+    if not entity.valid or not is_protected(entity) then return end
+    local player_index = event.player_index or entity.last_user and entity.last_user.index
+    if not player_index then return end
+    builders[entity.unit_number] = player_index
+    script.register_on_object_destroyed(entity)
+end
+Event.add(defines.events.on_built_entity, on_built)
+Event.add(defines.events.on_robot_built_entity, on_built)
+Event.add(defines.events.on_space_platform_built_entity, on_built)
+
+--- Raised after an entity registered above is gone, in whatever way
+Event.add(defines.events.on_object_destroyed, function(event)
+    if event.type == defines.target_type.entity then builders[event.useful_id] = nil end
 end)
 
 --- on_nth_tick: every refresh_rate, drop the repeat counter of players whose last protected

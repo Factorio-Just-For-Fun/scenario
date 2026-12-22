@@ -563,6 +563,35 @@ test('TB-015: two Regulars who are online jail the player they report, others do
     equal(jailed_by(new_player(), b, a), false, 'a reporter in jail')
 end)
 
+local next_unit = 0
+--- A protected entity of the player's force, built by one player and last changed by another
+local function built(kind, builder, last_user)
+    next_unit = next_unit + 1
+    local target = entity(kind, { name = kind == 'reactor' and 'nuclear-reactor' or kind, unit_number = next_unit,
+        force = game.forces.player, last_user = builder })
+    if builder then Engine.raise(defines.events.on_built_entity, { player_index = builder.index, entity = target }) end
+    target.last_user = last_user or builder
+    return target
+end
+local function remove(player, target)
+    Engine.raise(defines.events.on_player_mined_entity, { player_index = player.index, entity = target })
+    Engine.raise(defines.events.on_object_destroyed, { type = defines.target_type.entity, useful_id = target.unit_number })
+end
+--- How many entities a player can remove before they are in jail, up to 50
+local function removals_until_jail(player, make, remove_one)
+    for count = 1, 50 do
+        (remove_one or remove)(player, make())
+        if Roles.player_has_role(player, 'Jail') then return count end
+    end
+end
+
+test('TB-019: a protected entity belongs to who built it, not to who changed it last', function()
+    local owner, guest = new_player('Regular'), new_player()
+    equal(removals_until_jail(guest, function() return built('boiler', guest, owner) end), nil, 'their own')
+    equal(removals_until_jail(guest, function() return built('boiler') end), nil, 'those of nobody')
+    equal(removals_until_jail(guest, function() return built('boiler', owner, guest) end) ~= nil, true, 'those of others')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

@@ -129,6 +129,7 @@ script = strict('LuaBootstrap', {
     on_init = function(handler) on_init = handler end,
     on_load = function() end,
     on_event = function(id, handler) handlers[id] = handler end,
+    register_on_object_destroyed = function() return 1, 1, 'entity' end,
     set_event_filter = function(id, filters)
         if not handlers[id] then error('no handler for the event') end
         event_filters[id] = filters

@@ -54,7 +54,7 @@ When the service is present:
 ## Moderation
 
 * **Jail** (`/jail`, `/unjail`): a jailed player loses their roles until unjailed and is moved to the `Restricted` permission group, so they can chat but not act in the world. Of the commands, they keep only `/list-roles` and the data preference commands (`/preference`, `/set-preference`, `/save-data`), plus the player list. The list is the Jail role's `allow{}` in `config/expcore/roles.lua`.
-* **Report jail**: a player is jailed automatically when at least two reports against them have not yet been acted on, and the combined playtime of the reporters who are online exceeds both twice the reported player's playtime and 30 minutes. Reports that led to a jail stop counting once the player is unjailed; they stay listed for staff in `/get-reports`.
+* **Report jail**: a player is jailed automatically when at least two reports against them have not yet been acted on, from players who are Regular or above and online. The reported player has to be online and below Supporter. Reports that led to a jail stop counting once the player is unjailed; they stay listed for staff in `/get-reports`.
 * **Protection jail**: removing protected entities repeatedly jails a player on the third repeat violation. Leaving and rejoining does not reset the count.
 * **AFK kick**: every 5 minutes the server checks for an active player (input within the last 10 minutes). If none has been seen for 30 minutes, everyone is kicked. The timings are in `config/afk_kick.lua`.
 
