@@ -125,7 +125,7 @@ local handlers, nth_tick_handlers, event_filters, on_init = {}, {}, {}, nil
 local next_event = 1000
 
 script = strict('LuaBootstrap', {
-    active_mods = { base = '2.1.25', ['space-age'] = '2.1.25' },
+    active_mods = { base = '2.1.28', ['space-age'] = '2.1.28' },
     on_init = function(handler) on_init = handler end,
     on_load = function() end,
     on_event = function(id, handler) handlers[id] = handler end,

@@ -79,7 +79,7 @@ For developers wanting to add features please follow these guidelines:
 
 All Lua code is checked with [luacheck](https://luacheck.readthedocs.io/). The configuration lives in [.luacheckrc](.luacheckrc) and declares the Factorio scenario globals this codebase relies on.
 
-* **CI** runs `luacheck` on pushes to `hard-fork` and on pull requests (`.github/workflows/lint.yml`). It also runs a smoke test (`.github/scripts/smoke-test.sh`) that starts the scenario on a headless Factorio server, pinned to 2.1.25, and fails on any Lua error. It creates a map, loads its save and reloads it, running a set of console commands. Run it locally with the same script; it downloads the server into `.smoke/`.
+* **CI** runs `luacheck` on pushes to `hard-fork` and on pull requests (`.github/workflows/lint.yml`). It also runs a smoke test (`.github/scripts/smoke-test.sh`) that starts the scenario on a headless Factorio server, pinned to 2.1.28, and fails on any Lua error. It creates a map, loads its save and reloads it, running a set of console commands. Run it locally with the same script; it downloads the server into `.smoke/`.
 * **Pre-commit hook** — to check your work locally before pushing, point git at the repository hooks:
 
   ```sh

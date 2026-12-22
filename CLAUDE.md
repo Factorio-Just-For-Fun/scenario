@@ -32,7 +32,7 @@ lua tests/player_data.lua           # player data load/save tests in plain Lua, 
 lua tests/commands.lua              # command, role and moderation tests in plain Lua, also in CI
 lua tests/game.lua                  # loads the whole scenario, players use the gui and commands; also in CI
 git config core.hooksPath .githooks # enable the pre-commit hook (lints staged Lua, or everything when .luacheckrc changes)
-FACTORIO_VERSION=2.1.25 .github/scripts/smoke-test.sh
+FACTORIO_VERSION=2.1.28 .github/scripts/smoke-test.sh
 ```
 
 `tests/harness.lua` stubs the Factorio API and loads the real datastore, player
@@ -52,7 +52,7 @@ must refuse cleanly when `player` is nil; add commands worth exercising to that
 list, each followed by a text its answer must contain. `GAME_PORT`/`RCON_PORT`
 let it run beside another server; `SCENARIO_DEBUG=1` makes caught errors stop
 the server. Logs go to `.smoke/logs/`. CI (`.github/workflows/lint.yml`) runs luacheck
-and the smoke test, pinned to 2.1.25, on pushes to `hard-fork` and on PRs.
+and the smoke test, pinned to 2.1.28, on pushes to `hard-fork` and on PRs.
 `.github/workflows/factorio-update.yml` runs it weekly on the current stable and
 experimental builds, to catch an update that breaks the scenario.
 
