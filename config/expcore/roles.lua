@@ -4,6 +4,7 @@
 local Roles = require 'expcore.roles' --- @dep expcore.roles
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 local Statistics = PlayerData.Statistics
+local ActiveTime = require 'modules.control.active-time' --- @dep modules.control.active-time
 
 --- Flag triggers run (via expcore.async) whenever a player's roles change and on join;
 -- `state` is true when the player now has at least one role carrying the flag
@@ -93,9 +94,8 @@ Roles.new_role('Supporter')
     'command/return'
 }
 
--- hours10 = 10 hours in ticks (player.online_time is ticks played on this map, all sessions);
--- hours25_min = 25 hours expressed in minutes, the unit stats.Playtime/AfkTime use (cumulative)
-local hours10, hours25_min = 10*216000, 25*60
+-- in minutes: 10 hours of active play on this map, or 25 hours on all maps (stats.Playtime less AfkTime)
+local hours10_min, hours25_min = 10*60, 25*60
 Roles.new_role('Veteran')
 :set_permission_group('Trusted')
 :set_custom_color{r=140,g=120,b=200}
@@ -114,7 +114,7 @@ Roles.new_role('Veteran')
     'gui/player-list/idle-time'
 }
 :set_auto_assign_condition(function(player)
-    if player.online_time >= hours10 then
+    if ActiveTime.get_minutes(player) >= hours10_min then
         return true
     else
         local stats = Statistics:get(player, {})
@@ -124,9 +124,8 @@ Roles.new_role('Veteran')
 end)
 
 --- Standard User Roles
--- hours3 = 3 hours in ticks (player.online_time is ticks played on this map, all sessions);
--- hours5_min = 5 hours expressed in minutes, the unit stats.Playtime/AfkTime use (cumulative)
-local hours3, hours5_min = 3*216000, 5*60
+-- in minutes: 3 hours of active play on this map, or 5 hours on all maps (stats.Playtime less AfkTime)
+local hours3_min, hours5_min = 3*60, 5*60
 Roles.new_role('Regular')
 :set_permission_group('Standard')
 :set_custom_color{r=79,g=155,b=163}
@@ -139,7 +138,7 @@ Roles.new_role('Regular')
     'bypass-entity-protection'
 }
 :set_auto_assign_condition(function(player)
-    if player.online_time >= hours3 then
+    if ActiveTime.get_minutes(player) >= hours3_min then
         return true
     else
         local stats = Statistics:get(player, {})

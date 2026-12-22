@@ -622,6 +622,27 @@ test('TB-020: the ninth boiler or the first reactor leads to jail, old strikes a
     equal(removals_until_jail(player, boiler), 9, 'boilers after a day')
 end)
 
+test('TB-017: only active time on the map leads to Regular and Veteran', function()
+    local active, idle = new_player(), new_player()
+    idle.afk_time, idle.online_time = 6*3600, 20*216000
+    local function has(player, role) return Roles.player_has_role(player, role) end
+    game.tick = game.tick - game.tick % 3600
+    local function play(minutes)
+        for _ = 1, minutes do
+            game.tick = game.tick + 3599
+            Engine.advance(1)
+        end
+    end
+    play(179)
+    equal(has(active, 'Regular'), false, 'Regular before 3 hours')
+    play(2)
+    equal(has(active, 'Regular'), true, 'Regular after 3 hours')
+    equal(has(active, 'Veteran'), false, 'Veteran after 3 hours')
+    play(420)
+    equal(has(active, 'Veteran'), true, 'Veteran after 10 hours')
+    equal(has(idle, 'Regular'), false, 'Regular for being idle')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true
