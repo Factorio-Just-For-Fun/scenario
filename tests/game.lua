@@ -542,6 +542,27 @@ test('TB-013: a tag can not name a role the player does not have', function()
     equal(guest.tag, '', 'a saved tag')
 end)
 
+test('TB-015: two Regulars who are online jail the player they report, others do not', function()
+    local Reports = require 'modules.control.reports'
+    local function jailed_by(target, ...)
+        for _, reporter in ipairs{ ... } do Reports.report_player(target, reporter.name, 'test') end
+        return Roles.player_has_role(target, 'Jail')
+    end
+    local a, b, guest_a, guest_b = new_player('Regular'), new_player('Veteran'), new_player(), new_player()
+    guest_a.online_time, guest_b.online_time = 10*216000, 10*216000
+    equal(jailed_by(new_player(), guest_a, guest_b, a), false, 'two Guests and a Regular')
+    equal(jailed_by(new_player('Regular'), a, b), true, 'two Regulars')
+    equal(jailed_by(new_player('Supporter'), a, b), false, 'a Supporter')
+    local gone = new_player()
+    Engine.leave(gone)
+    equal(jailed_by(gone, a, b), false, 'somebody who is offline')
+    Engine.leave(b)
+    equal(jailed_by(new_player(), b, a), false, 'a reporter who is offline')
+    Engine.join(b)
+    Jail.jail_player(b, 'Someone')
+    equal(jailed_by(new_player(), b, a), false, 'a reporter in jail')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

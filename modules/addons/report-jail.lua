@@ -1,11 +1,11 @@
---- When a player is reported, jail them automatically if enough other players (by online time)
---- are piling on: the reported player needs 2+ reports not yet acted on, and the online reporters'
---- combined online time must exceed twice the reported player's online time AND a 30-minute floor.
+--- When a player who is online is reported, jail them automatically if two players who are online and have played for a
+--- while (Regular or above) reported them. Supporters and above are never jailed this way.
 -- @addon report-jail
 
 local Event = require 'utils.event' ---@dep utils.event
 local Global = require 'utils.global' --- @dep utils.global
 local Jail = require 'modules.control.jail' ---@dep modules.control.jail
+local Roles = require 'expcore.roles' --- @dep expcore.roles
 local Reports = require 'modules.control.reports' --- @dep modules.control.reports
 local format_chat_player_name = _C.format_chat_player_name --- @dep expcore.common
 
@@ -17,23 +17,18 @@ Global.register(handled, function(tbl)
     handled = tbl
 end)
 
---[[-- A single reporter's contribution toward the "total reporter playtime".
-@tparam string by_player_name the name of the reporter to measure
-@treturn number the reporter's online_time (ticks played on this save, all sessions), or 0 if they are not connected
-]]
-local function reporter_playtime(by_player_name)
-    local player = game.get_player(by_player_name)
-    -- game.get_player also returns offline players, so check connected explicitly
-    if player == nil or not player.connected then
-        return 0 -- reporter is offline, contributes nothing
-    end
-    return player.online_time
+local reports_needed = 2
+
+--- Whether a player has this role or a higher one; a jailed player has neither
+local function is_at_least(player, role_name)
+    return Roles.get_player_highest_role(player).index <= Roles.get_role_by_name(role_name).index
 end
 
 --- on_player_reported (raised by modules/control/reports whenever a report is added):
 --- check whether the reported player has now crossed the jail threshold
 Event.add(Reports.events.on_player_reported, function(event)
     local player = game.get_player(event.player_index)
+    if not player.connected or is_at_least(player, 'Supporter') then return end
     local reports = Reports.get_reports(player)
     local done = handled[player.name] or {}
 
@@ -41,18 +36,15 @@ Event.add(Reports.events.on_player_reported, function(event)
     for by_player_name in pairs(done) do
         if not reports[by_player_name] then done[by_player_name] = nil end
     end
-    local count, total_playtime = 0, 0
+    local count = 0
     for by_player_name in pairs(reports) do
-        if not done[by_player_name] then
+        local reporter = game.get_player(by_player_name) -- also returns offline players; nil for the server console
+        if not done[by_player_name] and reporter and reporter.connected and is_at_least(reporter, 'Regular') then
             count = count + 1
-            total_playtime = total_playtime + reporter_playtime(by_player_name)
         end
     end
 
-    -- Jail the reported player if more than one new report was filed and the combined playtime of the
-    -- online reporters exceeds both twice the reported player's playtime and a 30 min floor (108000 ticks).
-    -- player.online_time is total ticks played on this save, so both sides of the comparison are in ticks.
-    if count > 1 and total_playtime > math.max(player.online_time * 2, 108000) then
+    if count >= reports_needed then
         -- these reports have now been acted on (jailed now, or already in jail): they don't count after an unjail
         for by_player_name in pairs(reports) do done[by_player_name] = true end
         handled[player.name] = done
