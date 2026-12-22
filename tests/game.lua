@@ -452,6 +452,15 @@ test('TB-006: an action Factorio adds is denied to Guests and named by the check
     defines.input_action.action_of_a_later_version = nil
 end)
 
+test('TB-008: a player is never in a group that allows more than their role', function()
+    equal(table.concat(Engine.denied_actions('Default'), ' '), table.concat(Engine.denied_actions('Guest'), ' '), 'the first group')
+    local player = Engine.new_player('Fresh')
+    Engine.join(player)
+    equal(player.permission_group.name, 'Guest', 'group in the tick they join')
+    Jail.jail_player(player, 'Someone')
+    equal(player.permission_group.name, 'Restricted', 'group in the tick they are jailed')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

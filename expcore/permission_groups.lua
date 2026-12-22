@@ -27,6 +27,7 @@ Permission_Groups.new_group('Restricted') -- this defines a new group called "Re
 local Game = require 'utils.game' --- @dep utils.game
 local Event = require 'utils.event' --- @dep utils.event
 local Async = require 'expcore.async' --- @dep expcore.async
+local ErrorLog = require 'utils.error_log' --- @dep utils.error_log
 
 local Permissions_Groups = {
     groups={}, -- store for the different groups that are created
@@ -40,7 +41,6 @@ Async.register(function(permission_group, player)
     if not permission_group.valid or not player.valid then return end
     permission_group.add_player(player)
 end)
-Permissions_Groups.async_token_add_to_permission_group = add_to_permission_group
 
 --- Getters.
 -- Functions that get permission groups
@@ -287,9 +287,15 @@ group:add_player(game.player)
 ]]
 function Permissions_Groups._prototype:add_player(player)
     player = Game.get_player_from_any(player)
+    if not player then return false end
     local group = self:get_raw()
-    if not group or not player then return false end
-    Async(add_to_permission_group, group, player)
+    if not group then
+        ErrorLog.report('moving a player to a permission group', debug.traceback(player.name..' stays in another group, there is no '..self.name))
+        return false
+    end
+    -- At once rather than through the task queue: until then a new or jailed player has the rights of the group they
+    -- come from. The queue is only for when the game refuses
+    if not group.add_player(player) then Async(add_to_permission_group, group, player) end
     return true
 end
 

@@ -12,10 +12,8 @@ Roles.define_flag_trigger('is_admin',function(player,state)
 end)
 
 --- Admin Roles
--- 'Default' is Factorio's built-in group: the second argument (true) selects the native
--- game.permissions API instead of a custom group from config/expcore/permission_groups.lua
 Roles.new_role('System')
-:set_permission_group('Default', true)
+:set_permission_group('Admin')
 :set_flag('is_admin')
 :set_flag('report-immune')
 :set_allow_all()

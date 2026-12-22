@@ -250,7 +250,7 @@ game = strict('LuaGameScript', {
             groups[name] = strict('LuaPermissionGroup', {
                 name = name, denied = {}, players = {},
                 allows_action = function(action) return not groups[name].denied[action] end,
-                add_player = function(player) player.permission_group = groups[name] end,
+                add_player = function(player) player.permission_group = groups[name] return true end,
                 set_allows_action = function(action, state) groups[name].denied[action] = not state or nil return true end,
             })
             return groups[name]

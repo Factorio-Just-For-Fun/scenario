@@ -199,14 +199,17 @@ Permission_Groups.new_group('Standard')
 :disallow(trusted_denied)
 :disallow(standard_denied)
 
---- Guest role group (Guest, the default role): only what is listed as allowed
-Permission_Groups.new_group('Guest')
-:disallow_all()
-:allow(guest_allowed)
-:disallow(admin_only)
-:disallow(trusted_denied)
-:disallow(standard_denied)
-:disallow(guest_denied)
+--- Guest role group (Guest, the default role): only what is listed as allowed. Default is Factorio's own group, which
+-- every new player starts in until their role moves them, so it must not allow more
+for _, name in ipairs{'Guest', 'Default'} do
+    Permission_Groups.new_group(name)
+    :disallow_all()
+    :allow(guest_allowed)
+    :disallow(admin_only)
+    :disallow(trusted_denied)
+    :disallow(standard_denied)
+    :disallow(guest_denied)
+end
 
 --- Jail role group: everything denied except writing to chat
 Permission_Groups.new_group('Restricted')

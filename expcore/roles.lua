@@ -968,7 +968,7 @@ local function role_update(event)
         if highest.permission_group[1] then
             local group = game.permissions.get_group(highest.permission_group[2])
             if group then
-                Async(Groups.async_token_add_to_permission_group, group, player)
+                group.add_player(player)
             end
         else
             Groups.set_player_group(player, highest.permission_group)
