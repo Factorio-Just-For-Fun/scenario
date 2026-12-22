@@ -151,7 +151,7 @@ console_commands=(
     '/kill-biters'
     '/remove-biters nauvis'
     '/interface return 1 + 1'
-    '/interface assert(#'"'"'{"a":"","b":"x y","c":"z"}'"'"' == 26, "quotes were changed")'
+    '/interface assert(#'"'"'{"a":"","b":"x  y","c":"z"}'"'"' == 27, "quotes were changed")'
     '/interface smoke_value = {count = 1}'
     '/interface smoke_func = function() end'
     '/rpromote NoSuchPlayer Moderator'

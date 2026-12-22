@@ -478,7 +478,7 @@ function Commands._prototype:add_alias(...)
     return self
 end
 
---[[-- Enables auto concatenation for this command, all params after the last are added to the last param, useful for reasons or other long text input
+--[[-- Enables auto concatenation for this command, the last param is all of the remaining input as it was typed, useful for reasons or other long text input
 nb: this will disable max param checking as they will be concatenated onto the end of that last param
 @treturn table Pass through to allow more functions to be called
 
@@ -649,6 +649,39 @@ local function command_log(player, command, comment, params, raw, details)
     })
 end
 
+--- Splits the input of a command into its parameters: words, or phrases in double quotes (given without the quotes)
+-- @tparam string text the input
+-- @tparam number max_count how many parameters the command takes
+-- @tparam boolean keep_rest give the last parameter all that is left exactly as it was typed (auto concat); only when
+-- that is a single quoted phrase are its quotes removed
+-- @treturn table the parameters
+-- @treturn boolean true if there is more input than the command takes
+local function split_params(text, max_count, keep_rest)
+    local params = {}
+    local position = text:find('%S')
+    while position do
+        if #params == max_count then return params, true end
+        if keep_rest and #params + 1 == max_count then
+            local rest = text:sub(position):gsub('%s+$', '')
+            params[max_count] = rest:match('^"([^"]*)"$') or rest
+            break
+        end
+        local quote_start, quote_end, phrase = text:find('"([^"]*)"', position)
+        if quote_start == position then
+            params[#params+1] = phrase
+            position = quote_end + 1
+        else
+            -- a word ends at a space or where a quoted phrase starts
+            local word_end = (text:find('%s', position) or #text + 1) - 1
+            if quote_start and quote_start <= word_end then word_end = quote_start - 1 end
+            params[#params+1] = text:sub(position, word_end)
+            position = word_end + 1
+        end
+        position = text:find('%S', position)
+    end
+    return params, false
+end
+
 --- Main event function that is ran for all commands, used internally please avoid direct use
 -- @tparam table command_event Passed directly from the add_command function
 -- @usage Commands.run_command(event)
@@ -682,49 +715,13 @@ function Commands.run_command(command_event)
         return
     end
 
-    -- Extract quoted arguments; an empty pair counts too, or its second quote would pair with the next one
+    -- Split the input into the parameters
     local raw_input = command_event.parameter or ''
-    local quote_params = {}
-    local input_string = raw_input:gsub('"[^"]*"', function(word)
-        -- escape the spaces so the phrase survives the %S+ split below
-        local no_spaces = word:gsub('%s', '%%s')
-        -- keep the unquoted content, keyed by its escaped placeholder
-        quote_params[no_spaces] = word:sub(2, -2)
-        -- pad with spaces so the placeholder is split out as a single token
-        return ' '..no_spaces..' '
-    end)
-
-    -- Extract unquoted arguments
-    local raw_params = {}
-    local last_index = 0
-    local param_number = 0
-    for word in input_string:gmatch('%S+') do
-        param_number = param_number + 1
-        if param_number > command_data.max_param_count then
-            -- there are too many params given to the command
-            if not command_data.auto_concat then
-                -- error as they should not be more
-                command_log(player, command_data, 'Invalid Input: Too Many Params', raw_params, raw_input)
-                Commands.error{'expcore-commands.invalid-inputs', command_data.name, command_data.description}
-                return
-            else
-                -- concat to the last param
-                if quote_params[word] then
-                    raw_params[last_index] = raw_params[last_index]..' "'..quote_params[word]..'"'
-                else
-                    raw_params[last_index] = raw_params[last_index]..' '..word
-                end
-            end
-        else
-            -- new param that needs to be added
-            if quote_params[word] then
-                last_index = last_index + 1
-                raw_params[last_index] = quote_params[word]
-            else
-                last_index = last_index + 1
-                raw_params[last_index] = word
-            end
-        end
+    local raw_params, too_many = split_params(raw_input, command_data.max_param_count, command_data.auto_concat)
+    if too_many then
+        command_log(player, command_data, 'Invalid Input: Too Many Params', raw_params, raw_input)
+        Commands.error{'expcore-commands.invalid-inputs', command_data.name, command_data.description}
+        return
     end
 
     -- Check the param count
@@ -759,7 +756,7 @@ function Commands.run_command(command_event)
         local function reject(error_message)
             rejected = true
             error_message = error_message or ''
-            command_log(player, command_data, 'Invalid Param Given', raw_params, input_string)
+            command_log(player, command_data, 'Invalid Param Given', raw_params, raw_input)
             return Commands.error{'expcore-commands.invalid-param', param_name, error_message}
         end
 
