@@ -14,6 +14,7 @@ local Gui = require 'expcore.gui.prototype'
 @tparam[opt='alignment'] string name the name of the alignment flow which is added
 @tparam[opt='right'] string horizontal_align the horizontal alignment of the elements in the flow
 @tparam[opt='center'] string vertical_align the vertical alignment of the elements in the flow
+@tparam[opt] number index the place in the parent the flow is added at, at the end when not given
 @treturn LuaGuiElement the alignment flow that was created
 
 @usage-- Adding a right align flow
@@ -24,10 +25,11 @@ local alignment = Gui.alignment(element, 'example_center_top_alignment', 'center
 
 ]]
 Gui.alignment =
-Gui.element(function(_, parent, name, _,_)
+Gui.element(function(_, parent, name, _,_, index)
     return parent.add{
         name = name or 'alignment',
         type = 'flow',
+        index = index,
     }
 end)
 :style(function(style, _,_, horizontal_align, vertical_align)

@@ -80,7 +80,7 @@ function methods.add(self, data, define)
         end
     end
     local child = new_element(define, self, data.player_index)
-    table.insert(data.children, child)
+    table.insert(data.children, define.index or #data.children + 1, child)
     return child
 end
 

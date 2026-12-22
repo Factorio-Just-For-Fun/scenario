@@ -11,14 +11,20 @@ local Global = require 'utils.global' --- @dep utils.global
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 local format_time = _C.format_time --- @dep expcore.common
 
---- One row of the player table: the player's name (coloured, clickable) and their online time
+-- Name, location and time
+local column_count = 3
+
+--- One row of the player table: the player's name (coloured, clickable), where they are and their online time;
+-- added as the given row, at the end when none is given
 -- @element add_player_base
 local add_player_base =
-Gui.element(function(_, parent, player_data)
+Gui.element(function(_, parent, player_data, row)
+    local index = row and (row - 1) * column_count + 1
     -- Add the player name (caption doubles as the name used by the click handler)
     local player_name = parent.add{
         type = 'label',
         name = 'player-name-'..player_data.index,
+        index = index,
         caption = player_data.name,
         tooltip = {'player-list.open-map', player_data.name, player_data.tag, player_data.role_name}
     }
@@ -29,12 +35,13 @@ Gui.element(function(_, parent, player_data)
     parent.add{
         type = 'label',
         name = 'player-location-'..player_data.index,
+        index = index and index + 1,
         caption = player_data.location_icon,
         tooltip = {'player-list.location', player_data.location}
     }
 
     -- Add the time played label (in a right-aligned flow)
-    local alignment = Gui.alignment(parent, 'player-time-'..player_data.index)
+    local alignment = Gui.alignment(parent, 'player-time-'..player_data.index, nil, nil, index and index + 2)
     local time_label = alignment.add{
         name = 'label',
         type = 'label',
@@ -60,13 +67,13 @@ end)
 
 --[[-- Remove a player's row elements from the table
 @tparam LuaGuiElement parent the table element
-@tparam LuaPlayer player the leaving player
+@tparam number player_index the player whose row it is
 ]]
 -- Removes the elements that are added as part of the base (rows are named by player index)
-local function remove_player_base(parent, player)
-    Gui.destroy_if_valid(parent['player-name-'..player.index])
-    Gui.destroy_if_valid(parent['player-location-'..player.index])
-    Gui.destroy_if_valid(parent['player-time-'..player.index])
+local function remove_player_base(parent, player_index)
+    Gui.destroy_if_valid(parent['player-name-'..player_index])
+    Gui.destroy_if_valid(parent['player-location-'..player_index])
+    Gui.destroy_if_valid(parent['player-time-'..player_index])
 end
 
 --[[-- Update a row's time label (caption + tooltip) without redrawing the table
@@ -92,7 +99,7 @@ Gui.element(function(definition, parent)
     local container = Gui.container(parent, definition.name, 200)
 
     -- Draw the scroll table for the players
-    local scroll_table = Gui.scroll_table(container, 184, 3)
+    local scroll_table = Gui.scroll_table(container, 184, column_count)
 
     -- Change the style of the scroll table
     local scroll_table_style = scroll_table.style
@@ -104,11 +111,25 @@ end)
 :static_name(Gui.unique_static_name)
 :add_to_left_flow(true) -- open by default on join
 
+--- Get the table of a player's list, or nil when the list is not drawn or closed: a closed list is not kept up to date,
+-- it is redrawn when it is opened
+local function get_open_table(player)
+    if not Gui.left_flow_loaded(player, player_list_container) then return end
+    local frame = Gui.get_left_element(player, player_list_container)
+    return frame.visible and frame.container.scroll.table or nil
+end
+
+-- defined below, once there is data to draw
+local redraw_player_list
+
 --- Button on the top flow used to toggle the player list container
 -- @element toggle_player_list
 -- the returned button define is registered on the top flow by left_toolbar_button; no local handle needed
 Gui.left_toolbar_button('entity/character', {'player-list.main-tooltip'}, player_list_container, function(player)
     return Roles.player_allowed(player, 'gui/player-list')
+end)
+:on_event(Gui.events.on_toolbar_button_toggled, function(player, _, event)
+    if event.state then redraw_player_list(player) end
 end)
 
 --[[-- Build the caption (online time) and tooltip (share of total map time online + last moved ago) for a player row
@@ -195,93 +216,106 @@ end
 Event.on_nth_tick(1800, function()
     local player_times = get_player_times()
     for _, player in pairs(game.connected_players) do
-        -- Skip players whose gui has not loaded, get_left_element would assert
-        if Gui.left_flow_loaded(player, player_list_container) then
-            local frame = Gui.get_left_element(player, player_list_container)
-            local scroll_table = frame.container.scroll.table
+        local list = get_open_table(player)
+        if list then
             for _, player_time in pairs(player_times) do
-                update_player_base(scroll_table, player_time)
+                update_player_base(list, player_time)
             end
         end
     end
 end)
 
---- When a player leaves only remove they entry
+--- When a player leaves only remove their entry
 Event.add(defines.events.on_player_left_game, function(event)
-    local remove_player = game.players[event.player_index]
     for _, player in pairs(game.connected_players) do
-        -- Skip players whose gui has not loaded, get_left_element would assert
-        if Gui.left_flow_loaded(player, player_list_container) then
-            local frame = Gui.get_left_element(player, player_list_container)
-            local scroll_table = frame.container.scroll.table
-            remove_player_base(scroll_table, remove_player)
-        end
+        local list = get_open_table(player)
+        if list then remove_player_base(list, event.player_index) end
     end
 end)
 
---- All other events require a full redraw of the table
--- Redraws every player's table, sorted by role, with fresh times
-local function redraw_player_list()
-    local player_list_order = get_player_list_order()
-    for _, player in pairs(game.connected_players) do
-        -- Skip players whose gui has not loaded, get_left_element would assert
-        if Gui.left_flow_loaded(player, player_list_container) then
-            local frame = Gui.get_left_element(player, player_list_container)
-            local scroll_table = frame.container.scroll.table
-            scroll_table.clear()
-            for _, next_player_data in ipairs(player_list_order) do
-                add_player_base(scroll_table, next_player_data)
-            end
-        end
+--- Redraw the whole list of one player, sorted by role, with fresh times
+function redraw_player_list(player)
+    local list = get_open_table(player)
+    if not list then return end
+    list.clear()
+    for _, player_data in ipairs(get_player_list_order()) do
+        add_player_base(list, player_data)
     end
 end
 
--- A join usually raises several role events in the same tick, and each full redraw costs (players x players)
--- rows: collect them into one redraw on the next tick. The flag is kept in storage so a save taken between
--- the two ticks carries it to joining clients.
-local pending = { redraw = false }
+-- The players whose row has to be drawn again, by index, and those among them whose whole list has to be. A join
+-- usually raises several role events in the same tick, so they are collected and drawn on the next tick. Kept in
+-- storage so a save taken between the two ticks carries them to joining clients.
+local pending = { rows = {}, lists = {} }
 Global.register(pending, function(tbl)
     pending = tbl
 end)
 
-local function queue_redraw()
-    pending.redraw = true
+--- Draw the row of a player again in every list: their role (which decides the place), name, tag or colour changed
+local function queue_row(player_index)
+    pending.rows[player_index] = true
 end
 
 Event.add(defines.events.on_tick, function()
-    if pending.redraw then
-        pending.redraw = false
-        redraw_player_list()
+    if not next(pending.rows) then return end
+    local rows, lists = pending.rows, pending.lists
+    pending.rows, pending.lists = {}, {}
+
+    local player_list_order = get_player_list_order()
+    for _, player in pairs(game.connected_players) do
+        local list = get_open_table(player)
+        if list and lists[player.index] then
+            redraw_player_list(player)
+        elseif list then
+            -- take the rows out, then put each back in its place: the other rows are in order already
+            for player_index in pairs(rows) do
+                remove_player_base(list, player_index)
+            end
+            for row, player_data in ipairs(player_list_order) do
+                if rows[player_data.index] then add_player_base(list, player_data, row) end
+            end
+        end
     end
 end)
 
-Event.add(defines.events.on_player_joined_game, queue_redraw)
+-- A player who joins needs a row in every list, and a list of who is here now
+Event.add(defines.events.on_player_joined_game, function(event)
+    queue_row(event.player_index)
+    pending.lists[event.player_index] = true
+end)
 
 -- A player moved to another planet or platform: update just their location cell in every list
 Event.add(defines.events.on_player_changed_surface, function(event)
     local moved = game.players[event.player_index]
     local icon, location = _C.surface_location(moved.physical_surface)
     for _, player in pairs(game.connected_players) do
-        if Gui.left_flow_loaded(player, player_list_container) then
-            local cell = Gui.get_left_element(player, player_list_container).container.scroll.table['player-location-'..moved.index]
-            if cell and cell.valid then
-                cell.caption = icon
-                cell.tooltip = {'player-list.location', location}
-            end
+        local list = get_open_table(player)
+        local cell = list and list['player-location-'..moved.index]
+        if cell and cell.valid then
+            cell.caption = icon
+            cell.tooltip = {'player-list.location', location}
         end
     end
 end)
-Event.add(Roles.events.on_role_assigned, queue_redraw)
-Event.add(Roles.events.on_role_unassigned, queue_redraw)
+
+local function queue_event_row(event)
+    queue_row(event.player_index)
+end
+Event.add(Roles.events.on_role_assigned, queue_event_row)
+Event.add(Roles.events.on_role_unassigned, queue_event_row)
 
 -- Rows show each player's tag and chat colour, which change outside the events above: listen to the
 -- datastores that set them (made by modules/data/tag.lua and player-colours.lua, which load first; looked up
 -- rather than combined again, since combine would reset them). The handlers return nothing, so they never
 -- change the stored value. A datastore is missing only if its module is not loaded.
+local function queue_named_row(player_name)
+    local player = game.players[player_name]
+    if player then queue_row(player.index) end
+end
 for _, name in ipairs{'Tag', 'TagColor', 'Colour'} do
     local datastore = PlayerData.Settings.children[name]
     if datastore then
-        datastore:on_update(queue_redraw)
-        datastore:on_load(queue_redraw)
+        datastore:on_update(queue_named_row)
+        datastore:on_load(queue_named_row)
     end
 end

@@ -289,6 +289,41 @@ test('RT-006: a player gets one damage popup every 10 ticks', function()
     equal(popups, 6, 'popups in 30 ticks, of damage and of health')
 end)
 
+--- The names in a player's player list from top to bottom, and the table it is in
+local function listed(player)
+    local names, list = {}, panel(player, 'modules/gui/player-list').container.scroll.table
+    for index, element in ipairs(list.children) do
+        local kinds = { 'player%-name%-', 'player%-location%-', 'player%-time%-' }
+        equal(element.name:find(kinds[(index - 1) % 3 + 1]) ~= nil, true, 'column of '..element.name)
+        if index % 3 == 1 then table.insert(names, element.caption) end
+    end
+    return names, list
+end
+
+test('RT-007: the player list only redraws the rows that changed', function()
+    for _, player in ipairs{ table.unpack(game.connected_players) } do Engine.leave(player) end
+    local a, b, c = new_player('Moderator'), new_player(), new_player('Regular')
+    equal(table.concat(listed(a), ' '), a.name..' '..c.name..' '..b.name, 'by role')
+    local _, list = listed(a)
+    local kept = list['player-name-'..c.index]
+    local moved = list['player-name-'..b.index]
+    Roles.assign_player(b, 'Supporter')
+    Engine.advance(10)
+    equal(table.concat(listed(a), ' '), a.name..' '..b.name..' '..c.name, 'after a promotion')
+    equal(kept.valid, true, 'the row of somebody else')
+    equal(moved.valid, false, 'the old row')
+    Engine.leave(c)
+    equal(table.concat(listed(a), ' '), a.name..' '..b.name, 'after somebody left')
+
+    open(a, 'modules/gui/player-list') -- closes it, it is open by default
+    Engine.join(c)
+    Engine.advance(2)
+    equal(#listed(a), 2, 'rows in a closed list')
+    open(a, 'modules/gui/player-list')
+    equal(table.concat(listed(a), ' '), a.name..' '..b.name..' '..c.name, 'once it is opened')
+    equal(table.concat(listed(c), ' '), a.name..' '..b.name..' '..c.name, 'the list of who joined')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true
