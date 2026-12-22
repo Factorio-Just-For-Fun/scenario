@@ -18,6 +18,7 @@ end })
 local group = { add_player = function() end, set_allows_action = function() end }
 game.permissions = { get_group = function() return group end }
 
+local Datastore = require 'expcore.datastore'
 local Commands = require 'expcore.commands'
 local Groups = require 'expcore.permission_groups'
 require 'config.expcore.permission_groups'
@@ -248,6 +249,26 @@ test('BUG-011: a teleport leaves remote view first, and says so when it can not'
     target.character = { health = 100 }
     equal(Harness.command(staff, 'bring', target.name), 'expcore-commands.command-fail', 'on a platform')
     equal(steps, { 'exit' }, 'steps of /bring')
+end)
+
+test('BUG-014: the tag of an offline player stays cleared', function()
+    local player = player_with('Regular')
+    local function load(text) Datastore.ingest('request', 'PlayerData', player.name, text) end
+    local stored = '{"Settings":{"Tag":"rude","JoinMessage":"hi"}}'
+    load(stored)
+    equal(player.tag, '- rude', 'the stored tag')
+    Harness.leave(player)
+    Harness.command(nil, 'tag-clear', player.name)
+    equal(player.tag, '', 'the tag while offline')
+    Harness.join(player)
+    Harness.advance(300) -- the placeholder for a late answer
+    load(stored)
+    equal(player.tag, '', 'the tag after joining')
+    equal(PlayerData.Settings.JoinMessage:get(player), 'hi', 'other settings')
+    Harness.leave(player)
+    Harness.join(player)
+    load(stored)
+    equal(player.tag, '- rude', 'a tag set again later')
 end)
 
 Harness.finish()

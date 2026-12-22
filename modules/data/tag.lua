@@ -5,6 +5,7 @@
 
 local Commands = require 'expcore.commands' --- @dep expcore.commands
 local Roles = require 'expcore.roles' --- @dep expcore.roles
+local Global = require 'utils.global' --- @dep utils.global
 require 'config.expcore.command_general_parse'
 require 'config.expcore.command_role_parse'
 require 'config.expcore.command_color_parse'
@@ -40,6 +41,26 @@ local set_tag = function (player, tag, color)
         player.tag = '- '..tag
     end
 end
+
+--- Names whose tag was cleared while their data was not loaded, e.g. when offline: only the external data service has
+--- the stored tag then, so it is dropped when the data loads and with the next save
+local cleared_tags = {}
+Global.register(cleared_tags, function(tbl)
+    cleared_tags = tbl
+end)
+
+local function clear_tag(player)
+    PlayerTags:remove(player)
+    local player_data = PlayerData.All:raw_get(player.name)
+    if not player_data or player_data.valid ~= true then cleared_tags[player.name] = true end
+end
+
+--- When the settings load, drop a tag that was cleared before. Done here since a handler of Tag can't return nothing
+PlayerData.Settings:on_load(function(player_name, settings)
+    if not cleared_tags[player_name] or PlayerData.is_placeholder_load() then return end
+    cleared_tags[player_name] = nil
+    settings.Tag = nil
+end)
 
 --- on_update (tag changed): re-apply the combined tag + current colour
 PlayerTags:on_update(function(player_name, player_tag)
@@ -96,11 +117,11 @@ end}
         return Commands.error('A player must be given when run from the server console')
     elseif player and action_player.index == player.index then
         -- no player given so removes your tag
-        PlayerTags:remove(action_player)
+        clear_tag(action_player)
 
     elseif Roles.player_allowed(player, 'command/clear-tag/always') then
         -- player given and the user holds command/clear-tag/always so clears that player's tag
-        PlayerTags:remove(action_player)
+        clear_tag(action_player)
 
     else
         -- user is not allowed and tried to clear another user's tag
