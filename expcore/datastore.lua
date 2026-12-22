@@ -174,10 +174,6 @@ DatastoreManager.metatable = {
 @tparam string datastoreName The name that you want the new datastore to have, this can not have any whitespace
 @tparam[opt=false] boolean saveToDisk When set to true, the save and request methods write to ext/datastore.out
 @treturn table The new datastore connection that can be used to access and modify data in the datastore
-
-@usage-- Connecting to the test datastore which will allow saving to disk
-local ExampleData = Datastore.connect('ExampleData', true) -- saveToDisk
-
 ]]
 function DatastoreManager.connect(datastoreName, saveToDisk)
     if Datastores[datastoreName] then return Datastores[datastoreName] end
@@ -211,10 +207,6 @@ end
 @tparam string valueJson The json string for the value being ingested
 @tparam[opt] string|number tag The tag of the request this is the reply to, passed on to the accept callback
 @treturn string What was done with the value: 'loaded', or 'ignored' when the datastore did not accept it (see set_accept)
-
-@usage-- Replying to a data request
-Datastore.ingest('request', 'ExampleData', 'TestKey', 'Foo')
-
 ]]
 function DatastoreManager.ingest(action, datastoreName, key, valueJson, tag)
     local datastore = assert(Datastores[datastoreName], 'Datastore ingest error, Datastore not found '..tostring(datastoreName))
@@ -250,13 +242,6 @@ end
 
 --[[-- Debug, Use to get all datastores, or return debug info on a datastore
 @tparam[opt] string datastoreName The name of the datastore to get the debug info of
-
-@usage-- Get all the datastores
-local datastores = Datastore.debug()
-
-@usage-- Getting the debug info for a datastore
-local debug_info = Datastore.debug('ExampleData')
-
 ]]
 function DatastoreManager.debug(datastoreName)
     if not datastoreName then return Datastores end
@@ -267,11 +252,6 @@ end
 --[[-- Commonly used serializer, returns the name of the object
 @tparam any rawKey The raw key that will be serialized, this can be things like player, force, surface, etc
 @treturn string The name of the object that was passed
-
-@usage-- Using the name serializer for your datastore
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:set_serializer(Datastore.name_serializer)
-
 ]]
 function DatastoreManager.name_serializer(rawKey)
     return rawKey.name
@@ -282,11 +262,6 @@ end
 
 --[[-- Debug, Get the debug info for this datastore
 @treturn table The debug info for this datastore, contains stuff like parent, settings, children, etc
-
-@usage-- Get the debug info for a datastore
-local ExampleData = Datastore.connect('ExampleData')
-local debug_info = ExampleData:debug()
-
 ]]
 function Datastore:debug()
     local debug_info = {}
@@ -315,10 +290,6 @@ end
 @tparam string key The key to get the value of from this datastore
 @tparam[opt=false] boolean fromChild If the get request came from a child of this datastore
 @treturn any The value that was stored at this key in this datastore
-
-@usage-- Internal, Get the data from a datastore
-local value = self:raw_get('TestKey')
-
 ]]
 function Datastore:raw_get(key, fromChild)
     local data
@@ -338,10 +309,6 @@ end
 --[[-- Internal, Set data following combine logic
 @tparam string key The key to set the value of in this datastore
 @tparam any value The value that will be set at this key
-
-@usage-- Internal, Set the value in a datastore
-self:raw_set('TestKey', 'Foo')
-
 ]]
 function Datastore:raw_set(key, value)
     if self.parent then
@@ -359,14 +326,11 @@ local function logging_handler(label)
 end
 
 local function serialize_error(err) error('An error occurred in a datastore serializer: '..trace(err)) end
+
 --[[-- Internal, Resolve the serializer for a datastore, walking up to the parent if this one
 -- has none (a child's serializer is always the same as the parent's, see combine)
 @tparam Datastore self The datastore to resolve the serializer for
 @treturn function|nil The serializer to use, or nil if none is set up the chain
-
-@usage-- Internal, Get the serializer to use for this datastore
-local serializer = get_serializer(self)
-
 ]]
 local function get_serializer(self)
     local ds = self
@@ -379,13 +343,10 @@ local function get_serializer(self)
     end
     return nil
 end
+
 --[[-- Internal, Return the serialized key
 @tparam any rawKey The key that needs to be serialized, if it is already a string then it is returned
 @treturn string The key after it has been serialized
-
-@usage-- Internal, Ensure that the key is a string
-key = self:serialize(key)
-
 ]]
 function Datastore:serialize(rawKey)
     if type(rawKey) == 'string' then return rawKey end
@@ -399,13 +360,6 @@ end
 @tparam string action The action that should be written, request or save
 @tparam string key The key that the action is being preformed on
 @tparam any value The value that should be used with the action: the data for a save, the optional tag for a request
-
-@usage-- Write a data request to ext/datastore.out
-self:write_action('request', 'TestKey')
-
-@usage-- Write a data save to ext/datastore.out
-self:write_action('save', 'TestKey', 'Foo')
-
 ]]
 function Datastore:write_action(action, key, value)
     local data = {action, self.name, key}
@@ -421,11 +375,6 @@ end
 --[[-- Create a new datastore which is stores its data inside of this datastore
 @tparam string subDatastoreName The name of the datastore that will have its data stored in this datastore
 @treturn table The new datastore that was created inside of this datastore
-
-@usage-- Add a new sub datastore
-local ExampleData = Datastore.connect('ExampleData')
-local BarData = ExampleData:combine('Bar')
-
 ]]
 function Datastore:combine(subDatastoreName)
     local new_datastore = DatastoreManager.connect(self.name..'.'..subDatastoreName)
@@ -439,13 +388,6 @@ end
 
 --[[-- Set a callback that will be used to serialize keys which aren't strings
 @tparam function callback The function that will be used to serialize non string keys passed as an argument
-
-@usage-- Set a custom serializer, this would be the same as Datastore.name_serializer
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:set_serializer(function(rawKey)
-    return rawKey.name
-end)
-
 ]]
 function Datastore:set_serializer(callback)
     assert(type(callback) == 'function', 'Callback must be a function')
@@ -470,11 +412,6 @@ end
 --[[-- Set a default value to be returned by get if no other default is given, using will mean get will never return nil, set using the default will set to nil to save space
 @tparam any value The value that will be deep copied by get if the value is nil and no other default is given
 @tparam boolean allowSet When true if the default is passed as the value for set it will be set rather than setting nil
-
-@usage-- Set a default value to be returned by get
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:set_default('Foo')
-
 ]]
 function Datastore:set_default(value, allowSet)
     rawset(self, 'default', value)
@@ -483,15 +420,6 @@ end
 
 --[[-- Set metadata tags on this datastore which can be accessed by other scripts
 @tparam table tags A table of tags that you want to set in the metadata for this datastore
-
-@usage-- Adding metadata that could be used by a gui to help understand the stored data
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:set_metadata{
-    caption = 'Test Data',
-    tooltip = 'Data used for testing datastores',
-    type = 'table'
-}
-
 ]]
 function Datastore:set_metadata(tags)
     local metadata = self.metadata
@@ -500,14 +428,9 @@ function Datastore:set_metadata(tags)
     end
 end
 
---[[-- Get a value from local storage, option to have a default value, do not edit the data returned as changes may not save, use update if you want to make changes
+--[[-- Get a value from local storage, option to have a default value which is deep copied, do not edit the data returned as changes may not save, use update if you want to make changes
 @tparam any key The key that you want to get the value of, must be a string unless a serializer is set
 @tparam[opt] any default The default value that will be returned if no value is found in the datastore
-
-@usage-- Get a key from the datastore, the default will be deep copied if no value exists in the datastore
-local ExampleData = Datastore.connect('ExampleData')
-local value = ExampleData:get('TestKey')
-
 ]]
 function Datastore:get(key, default)
     key = self:serialize(key)
@@ -519,11 +442,6 @@ end
 --[[-- Set a value in local storage, will trigger on_update
 @tparam any key The key that you want to set the value of, must be a string unless a serializer is set
 @tparam any value The value that you want to set for this key
-
-@usage-- Set a value in the datastore, this will trigger on_update
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:set('TestKey', 'Foo')
-
 ]]
 function Datastore:set(key, value)
     key = self:serialize(key)
@@ -537,14 +455,9 @@ function Datastore:set(key, value)
     return value
 end
 
---[[-- Increment the value in local storage, only works for number values, will trigger on_update
+--[[-- Increment the value in local storage, only works for number values and starts from 0 when there is none, will trigger on_update
 @tparam any key The key that you want to increment the value of, must be a string unless a serializer is set
 @tparam[opt=1] number delta The amount that you want to increment the value by, can be negative or a decimal
-
-@usage-- Increment a value in a datastore, the value must be a number or nil, if nil 0 is used as the start value
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:increment('TestNumber')
-
 ]]
 function Datastore:increment(key, delta)
     key = self:serialize(key)
@@ -553,16 +466,10 @@ function Datastore:increment(key, delta)
 end
 
 local update_error = logging_handler('update')
---[[-- Use a function to update the value locally, will trigger on_update
+
+--[[-- Use a function to update the value locally, a returned value becomes the new value, will trigger on_update
 @tparam any key The key that you want to apply the update to, must be a string unless a serializer is set
 @tparam function callback The function that will be used to update the value at this key
-
-@usage-- Using a function to update a value, if a value is returned then this will be the new value
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:increment('TestKey', function(key, value)
-    return value..value
-end)
-
 ]]
 function Datastore:update(key, callback)
     key = self:serialize(key)
@@ -583,11 +490,6 @@ end
 
 --[[-- Remove a value locally, will trigger on_update
 @tparam any key The key that you want to remove, must be a string unless a serializer is set
-
-@usage-- Remove a key
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:remove('TestKey')
-
 ]]
 function Datastore:remove(key)
     key = self:serialize(key)
@@ -597,16 +499,11 @@ function Datastore:remove(key)
 end
 
 local filter_error = logging_handler('filter')
+
 --[[-- Internal, Used to filter elements from a table
 @tparam table tbl The table that will have the filter applied to it
-@tparam[opt] function callback The function that will be used as a filter, if none giving then the provided table is returned
+@tparam[opt] function callback The function that will be used as a filter, returns true to keep the pair, if none given then the provided table is returned
 @treturn table The table which has only the key values pairs which passed the filter
-
-@usage-- Internal, Filter a table by the values it contains, return true to keep the key value pair
-local filtered_table = filter({5,3,4,1,2}, function(key, value)
-    return value > 2
-end)
-
 ]]
 local function filter(tbl, callback)
     if not callback then return tbl end
@@ -621,17 +518,6 @@ end
 --[[-- Get all keys in this datastore, optional filter callback
 @tparam[opt] function callback The filter function that can be used to filter the results returned
 @treturn table All the data that is in this datastore, filtered if a filter was provided
-
-@usage-- Get all the data in this datastore
-local ExampleData = Datastore.connect('ExampleData')
-local data = ExampleData:get_all()
-
-@usage-- Get all the data in this datastore, with a filter
-local ExampleData = Datastore.connect('ExampleData')
-local data = ExampleData:get_all(function(key, value)
-    return type(value) == 'string'
-end)
-
 ]]
 function Datastore:get_all(callback)
     if not self.parent then
@@ -646,14 +532,7 @@ function Datastore:get_all(callback)
 end
 
 --[[-- Update all keys in this datastore using the same update function
-@tparam function callback The update function that will be applied to each key
-
-@usage-- Get all the data in this datastore, with a filter
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:update_all(function(key, value)
-    return value..value
-end)
-
+@tparam function callback The update function that will be applied to each key, a returned value becomes the new value
 ]]
 function Datastore:update_all(callback)
     local data = self:get_all()
@@ -674,11 +553,6 @@ end
 --[[-- Request a value from an external source, will trigger on_load when data is received
 @tparam any key The key that you want to request from an external source, must be a string unless a serializer is set
 @tparam[opt] string|number tag Written after the key and sent back with the reply, to tell which request it answers; no whitespace
-
-@usage-- Request a key from an external source, on_load is triggered when data is received
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:request('TestKey')
-
 ]]
 function Datastore:request(key, tag)
     if self.parent then return self.parent:request(key, tag) end
@@ -688,11 +562,6 @@ end
 
 --[[-- Save a value to an external source, will trigger on_save before data is saved, save_to_disk must be set to true
 @tparam any key The key that you want to save to an external source, must be a string unless a serializer is set
-
-@usage-- Save a key to an external source, save_to_disk must be set to true for there to be any effect
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:save('TestKey')
-
 ]]
 function Datastore:save(key)
     if self.parent then return self.parent:save(key) end
@@ -703,13 +572,8 @@ function Datastore:save(key)
     self:write_action('save', key, value)
 end
 
---[[-- Save a value to an external source and remove it locally, will trigger on_save (save_to_disk must be set for the save)
+--[[-- Save a value to an external source and remove it locally so get returns nil, will trigger on_save (save_to_disk must be set for the save)
 @tparam any key The key that you want to unload from the datastore, must be a string unless a serializer is set
-
-@usage-- Unload a key from the datastore, get will now return nil and value will be saved externally if save_to_disk is set to true
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:unload('TestKey')
-
 ]]
 function Datastore:unload(key)
     if self.parent then return self.parent:unload(key) end
@@ -722,6 +586,7 @@ end
 -- @section events
 
 local event_error = logging_handler('event handler')
+
 --[[-- Internal, Raise an event on this datastore
 @tparam string event_name The name of the event to raise for this datastore
 @tparam string key The key that this event is being raised for
@@ -729,10 +594,6 @@ local event_error = logging_handler('event handler')
 @tparam[opt] any old_value The previous value that this key has, might be a deep copy of the value
 @tparam[opt] string source Where this call came from, used to do event recursion so can be parent or child
 @treturn any The value that is left after being passed through all the event handlers
-
-@usage-- Internal, Getting the value that should be saved
-value = self:raise_event('on_save', key, value)
-
 ]]
 function Datastore:raise_event(event_name, key, value, old_value, source)
     -- Raise the event for the children of this datastore
@@ -771,10 +632,6 @@ end
 --[[-- Internal, Returns a function which will add a callback to an event
 @tparam string event_name The name of the event that this should create a handler adder for
 @treturn function The function that can be used to add handlers to this event
-
-@usage-- Internal, Get the function to add handlers to on_load
-Datastore.on_load = event_factory('on_load')
-
 ]]
 local function event_factory(event_name)
     return function(self, callback)
@@ -790,31 +647,16 @@ end
 
 --[[-- Register a callback that triggers when data is loaded from an external source, returned value is saved locally
 @tparam function callback The handler that will be registered to the on_load event
-@usage-- Adding a handler to on_load, returned value will be saved locally, can be used to deserialize the value beyond a normal json
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:on_load(function(key, value)
-    game.print('Test data loaded for: '..key)
-end)
 ]]
 Datastore.on_load = event_factory('on_load')
 
 --[[-- Register a callback that triggers before data is saved, returned value is saved externally
 @tparam function callback The handler that will be registered to the on_save event
-@usage-- Adding a handler to on_save, returned value will be saved externally, can be used to serialize the value beyond a normal json
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:on_save(function(key, value)
-    game.print('Test data saved for: '..key)
-end)
 ]]
 Datastore.on_save = event_factory('on_save')
 
 --[[-- Register a callback that triggers any time a value is changed, returned value is ignored
 @tparam function callback The handler that will be registered to the on_update event
-@usage-- Adding a handler to on_update, returned value is ignored, can be used to update guis or send messages when data is changed
-local ExampleData = Datastore.connect('ExampleData')
-ExampleData:on_update(function(key, value)
-    game.print('Test data updated for: '..key)
-end)
 ]]
 Datastore.on_update = event_factory('on_update')
 
