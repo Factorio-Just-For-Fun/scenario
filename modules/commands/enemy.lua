@@ -19,14 +19,14 @@ end)
 
 --- Destroys every 'enemy' force unit on one surface and disables enemy-base spawning there
 -- @command remove-biters
--- @tparam[opt=caller's surface] LuaSurface surface the surface to clear (defaults to the caller's surface)
+-- @tparam[opt=caller's surface] LuaSurface surface the surface to clear (defaults to the surface the caller stands on)
 -- nb: admin only (admin_only flag) and requires the command/remove-biters role permission
 Commands.new_command('remove-biters', {'expcom-enemy.description-remove'})
 :set_flag('admin_only')
 :add_param('surface', true, 'surface')
 :set_defaults{surface=function(player)
     -- rcon has no player, so a surface must be given
-    return player and player.surface
+    return player and player.physical_surface -- where they stand, not what they look at in remote view
 end}
 :register(function(_, surface)
     if not surface then return Commands.error{'expcore-commands.reject-surface'} end

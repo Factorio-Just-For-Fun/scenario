@@ -195,6 +195,18 @@ test('the player lists keep their selection when players join and leave', functi
     equal(dropdown('modules/gui/surveillance', player.name).selected_index, 0, 'selection after they left')
 end)
 
+test('BUG-015: /remove-biters clears the surface the player stands on, not the one they look at', function()
+    local player = new_player('Administrator')
+    player.admin = true
+    local searched
+    local function surface(name)
+        return { name = name, map_gen_settings = {}, find_entities_filtered = function() searched = name return {} end }
+    end
+    player.surface, player.physical_surface = surface('viewed'), surface('standing')
+    Engine.command(player, 'remove-biters')
+    equal(searched, 'standing', 'surface')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true
