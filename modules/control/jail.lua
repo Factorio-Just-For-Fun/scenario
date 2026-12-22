@@ -35,6 +35,7 @@ local Jail = {
         -- @event on_player_unjailed
         -- @tparam number player_index the unjailed player
         -- @tparam string by_player_name who unjailed them
+        -- @tparam[opt] string reason why, nil when none was given
         on_player_unjailed = script.generate_event_name(),
     }
 }
@@ -84,8 +85,9 @@ end
 --- Moves a player out of jail and restores all roles previously removed
 -- @tparam LuaPlayer player the player that will be unjailed
 -- @tparam string by_player_name the name of the player that is doing the unjail
+-- @tparam[opt] string reason why the player is unjailed, passed on in on_player_unjailed
 -- @treturn boolean whether the player was unjailed successfully
-function Jail.unjail_player(player, by_player_name)
+function Jail.unjail_player(player, by_player_name, reason)
     player = valid_player(player)
     if not player then return end
     if not by_player_name then return end
@@ -99,7 +101,8 @@ function Jail.unjail_player(player, by_player_name)
 
     script.raise_event(Jail.events.on_player_unjailed, {
         player_index = player.index,
-        by_player_name = by_player_name
+        by_player_name = by_player_name,
+        reason = (reason and reason:find('%S')) and reason or nil
     })
     return true
 end

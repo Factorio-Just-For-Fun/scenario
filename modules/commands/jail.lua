@@ -33,18 +33,24 @@ end)
 --- Removes a player from jail.
 -- @command unjail
 -- @tparam LuaPlayer action_player the player that will be unjailed
+-- @tparam[opt] string reason the reason why the player is being unjailed
 -- nb: no admin_only flag; target must be a lower role than the caller and not report-immune (player-role parse)
 -- nb: restores the roles removed at jail time (they were deferred while jailed)
 Commands.new_command('unjail', {'expcom-jail.description-unjail'})
 :add_param('player', false, 'player-role-nonimmune')
+:add_param('reason', true)
 :add_alias('clear-jail', 'remove-jail')
 :enable_auto_concat()
-:register(function(player, action_player)
+:register(function(player, action_player, reason)
     local action_player_name_color = format_chat_player_name(action_player)
     local by_player_name_color = format_chat_player_name(player)
     local player_name = get_actor_name(player)
-    if Jail.unjail_player(action_player, player_name) then
-        game.print{'expcom-jail.remove', action_player_name_color, by_player_name_color}
+    if Jail.unjail_player(action_player, player_name, reason) then
+        if reason then
+            game.print{'expcom-jail.remove-reason', action_player_name_color, by_player_name_color, reason}
+        else
+            game.print{'expcom-jail.remove', action_player_name_color, by_player_name_color}
+        end
     else
         return Commands.error{'expcom-jail.not-jailed', action_player_name_color}
     end

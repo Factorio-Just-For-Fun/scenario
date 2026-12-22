@@ -146,4 +146,15 @@ test('BUG-005: unjail works after Jail was assigned a second time', function()
     equal(role_names(player), { 'Guest', 'Regular', 'Veteran' }, 'roles after')
 end)
 
+test('BUG-006: /unjail takes a reason', function()
+    for text, reason in pairs{ [''] = false, [' sorry, wrong person'] = 'sorry, wrong person' } do
+        local player = player_with('Regular')
+        Harness.command(nil, 'jail', player.name..' test')
+        Harness.reset()
+        Harness.command(nil, 'unjail', player.name..text)
+        equal(role_names(player), { 'Guest', 'Regular' }, 'roles')
+        equal(Harness.decode(Harness.lines('ext/moderation.out', '')[1]).reason or false, reason, 'reason in the feed')
+    end
+end)
+
 Harness.finish()

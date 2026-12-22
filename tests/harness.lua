@@ -171,6 +171,7 @@ package.preload['util'] = function()
     return { table = { deepcopy = deep_copy } }
 end
 require 'overrides.table'
+require 'overrides.math'
 _C = require 'expcore.common'
 
 -- /interface offers these to invocations when they can be loaded; the tests do not need them
@@ -188,7 +189,7 @@ end
 function Harness.new_player(name)
     local player = {
         name = name, index = #players + 1, valid = true, connected = false, afk_time = 0, online_time = 0,
-        game_view_settings = {}, printed = {}, translations = 0,
+        game_view_settings = {}, color = { r = 1, g = 1, b = 1 }, chat_color = { r = 1, g = 1, b = 1 }, printed = {}, translations = 0,
     }
     player.print = function(message) player.printed[#player.printed+1] = type(message) == 'table' and message[1] or message end
     player.play_sound = function() end
