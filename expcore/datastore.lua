@@ -208,13 +208,14 @@ end
 @tparam string datastoreName The name of the datastore that should have the action done to it
 @tparam string key The key of that datastore that is having the action done to it
 @tparam string valueJson The json string for the value being ingested
+@tparam[opt] string|number tag The tag of the request this is the reply to, passed on to the accept callback
 @treturn string What was done with the value: 'loaded', or 'ignored' when the datastore did not accept it (see set_accept)
 
 @usage-- Replying to a data request
 Datastore.ingest('request', 'ExampleData', 'TestKey', 'Foo')
 
 ]]
-function DatastoreManager.ingest(action, datastoreName, key, valueJson)
+function DatastoreManager.ingest(action, datastoreName, key, valueJson, tag)
     local datastore = assert(Datastores[datastoreName], 'Datastore ingest error, Datastore not found '..tostring(datastoreName))
     assert(type(action) == 'string', 'Datastore ingest error, Action is not a string got: '..type(action))
     assert(type(key) == 'string', 'Datastore ingest error, Key is not a string got: '..type(key))
@@ -233,7 +234,7 @@ function DatastoreManager.ingest(action, datastoreName, key, valueJson)
         end
         -- Checked before any on_load handler runs, since those already act on the value
         local accept = rawget(datastore, 'accept')
-        if accept and not accept(key, value) then return 'ignored' end
+        if accept and not accept(key, value, tag) then return 'ignored' end
         local old_value = datastore:raw_get(key)
         value = datastore:raise_event('on_load', key, value, old_value)
         datastore:set(key, value)
@@ -396,7 +397,7 @@ end
 --[[-- Internal, Writes an action to ext/datastore.out for the external data service
 @tparam string action The action that should be written, request or save
 @tparam string key The key that the action is being preformed on
-@tparam any value The value that should be used with the action
+@tparam any value The value that should be used with the action: the data for a save, the optional tag for a request
 
 @usage-- Write a data request to datastore.pipe
 self:write_action('request', 'TestKey')
@@ -451,7 +452,7 @@ function Datastore:set_serializer(callback)
 end
 
 --[[-- Set a callback that decides if an ingested value is used, without one every value is
-@tparam function callback Called with the key and the ingested value, the value is ignored unless it returns true
+@tparam function callback Called with the key, the ingested value and the tag of the request (nil if the reply had none), the value is ignored unless it returns true
 
 @usage-- Only load a value once
 local ExampleData = Datastore.connect('ExampleData')
@@ -671,16 +672,17 @@ end
 
 --[[-- Request a value from an external source, will trigger on_load when data is received
 @tparam any key The key that you want to request from an external source, must be a string unless a serializer is set
+@tparam[opt] string|number tag Written after the key and sent back with the reply, to tell which request it answers; no whitespace
 
 @usage-- Request a key from an external source, on_load is triggered when data is received
 local ExampleData = Datastore.connect('ExampleData')
 ExampleData:request('TestKey')
 
 ]]
-function Datastore:request(key)
-    if self.parent then return self.parent:request(key) end
+function Datastore:request(key, tag)
+    if self.parent then return self.parent:request(key, tag) end
     key = self:serialize(key)
-    self:write_action('request', key)
+    self:write_action('request', key, tag)
 end
 
 --[[-- Save a value to an external source, will trigger on_save before data is saved, save_to_disk must be set to true

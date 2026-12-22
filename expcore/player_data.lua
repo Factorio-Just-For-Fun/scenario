@@ -53,10 +53,14 @@ PlayerData:set_serializer(Datastore.name_serializer) -- use player name
 
 --- Use an answer only while the player's data has not loaded: a second answer in the same session (a repeated
 -- request, or the bot reading its file again) holds older data than what the player has collected since.
--- An answer for a player who has left is of no use either, the next join requests the data again
-PlayerData:set_accept(function(player_name)
+-- An answer for a player who has left is of no use either, the next join requests the data again.
+-- Requests are tagged with the tick of the join, so a late answer to a request from an earlier session, which
+-- is older than the save made when that session ended, is ignored too (a reply without a tag is trusted)
+PlayerData:set_accept(function(player_name, _, tag)
     local player = game.players[player_name]
     if not player or not player.connected then return false end
+    local join_ticks = storage.player_data_join_ticks
+    if tag and join_ticks and tonumber(tag) ~= join_ticks[player.index] then return false end
     local held_data = PlayerData:raw_get(player_name)
     return not (held_data and held_data.valid == true)
 end)
@@ -107,23 +111,43 @@ local function is_placeholder_load()
     return loading_placeholder
 end
 
---- Async function called after 5 seconds (300 ticks) with no player data loaded;
--- tells the player the load failed and ingests a {"valid":false} placeholder as if it
--- were the external data, so a later successful load can detect it and announce the restore
--- join_tick is the tick of the join that queued this check; the check is never cancelled, so it is ignored
--- if the player has left, or has left and rejoined since (a newer join recorded a different tick)
-local check_data_loaded = Async.register(function(player, join_tick)
-    if not player.valid or not player.connected then return end
+--- How often the data is requested again while it has not loaded, in seconds: the first retries are close
+-- together to get over a short fault, then once a minute for as long as the player stays
+local retry_delay, retry_delay_long, short_retries = 10, 60, 6
+
+--- True while player is still in the session that started on join_tick and their data has not loaded.
+-- Timeouts are never cancelled, so each checks this: the player may have left, or left and rejoined since
+-- (a newer join recorded a different tick)
+local function is_waiting_for_data(player, join_tick)
+    if not player.valid or not player.connected then return false end
     local join_ticks = storage.player_data_join_ticks
-    if not join_ticks or join_ticks[player.index] ~= join_tick then return end
-    local player_data = PlayerData:get(player)
-    if not player_data or not player_data.valid then
-        player.print{'expcore-data.data-failed'}
-        loading_placeholder = true
-        local success, err = pcall(Datastore.ingest, 'request', 'PlayerData', player.name, '{"valid":false}')
-        loading_placeholder = false
-        if not success then error(err, 0) end
-    end
+    if not join_ticks or join_ticks[player.index] ~= join_tick then return false end
+    local player_data = PlayerData:raw_get(player.name)
+    return not (player_data and player_data.valid)
+end
+
+--- Async function that requests a player's data again, and queues itself until it has loaded; without this a
+-- single fault in the external service would lose the whole session
+local retry_request
+retry_request = Async.register(function(player, join_tick, attempt)
+    if not is_waiting_for_data(player, join_tick) then return end
+    PlayerData:request(player, join_tick)
+    local delay = attempt < short_retries and retry_delay or retry_delay_long
+    Async.wait(delay * 60, retry_request, player, join_tick, attempt + 1)
+end)
+
+--- Async function called after 5 seconds (300 ticks) with no player data loaded;
+-- tells the player the load failed, ingests a {"valid":false} placeholder as if it were the external data, so a
+-- later successful load can detect it and announce the restore, and starts requesting the data again
+-- join_tick is the tick of the join that queued this check
+local check_data_loaded = Async.register(function(player, join_tick)
+    if not is_waiting_for_data(player, join_tick) then return end
+    player.print{'expcore-data.data-failed'}
+    Async.wait(retry_delay * 60, retry_request, player, join_tick, 1)
+    loading_placeholder = true
+    local success, err = pcall(Datastore.ingest, 'request', 'PlayerData', player.name, '{"valid":false}')
+    loading_placeholder = false
+    if not success then error(err, 0) end
 end)
 
 --- When player data loads (via Datastore.ingest) mark it valid and tell the player if
@@ -182,8 +206,8 @@ Event.add(defines.events.on_player_joined_game, function(event)
     -- Drop any locally stored data from a previous session so it is not mistaken for loaded data
     PlayerData:raw_set(player.name)
     -- Write a 'request' line to ext/datastore.out; the external datastore pipe answers it
-    -- by calling Datastore.ingest('request', 'PlayerData', name, json), which triggers on_load
-    PlayerData:request(player)
+    -- by calling Datastore.ingest('request', 'PlayerData', name, json, tag), which triggers on_load
+    PlayerData:request(player, game.tick)
 end)
 
 --- Unload player data when they leave
