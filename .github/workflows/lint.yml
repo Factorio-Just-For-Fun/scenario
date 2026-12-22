@@ -28,6 +28,9 @@ jobs:
       - name: Run the command tests
         run: lua5.3 tests/commands.lua
 
+      - name: Run the whole scenario with players on the engine stub
+        run: lua5.3 tests/game.lua
+
   contract:
     name: contract with the Control bot
     runs-on: ubuntu-latest

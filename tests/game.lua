@@ -1,0 +1,203 @@
+--- Loads the whole scenario on the engine stub and plays through it: players join, use every gui element and command,
+-- change role, go to jail and leave. Any caught error fails the test it happened in.
+-- Run from the repository root: lua tests/game.lua
+
+local Engine = dofile('tests/engine.lua')
+local write = io.write -- the scenario sends print() to the log
+Engine.start()
+
+local Gui = require 'expcore.gui'
+local Roles = require 'expcore.roles'
+local Datastore = require 'expcore.datastore'
+local PlayerData = require 'expcore.player_data'
+local Jail = require 'modules.control.jail'
+
+local passed, failed = 0, 0
+local function test(name, callback)
+    Engine.logged = {}
+    local success, err = xpcall(callback, debug.traceback)
+    local errors = Engine.errors()
+    if success and #errors == 0 then
+        passed = passed + 1
+    else
+        failed = failed + 1
+        write('FAIL ', name, '\n', success and errors[1] or err, '\n')
+    end
+end
+local function equal(actual, expected, what)
+    if actual ~= expected then
+        error(string.format('%s: expected %s, got %s', what, tostring(expected), tostring(actual)), 2)
+    end
+end
+
+local next_id = 0
+local function new_player(...)
+    next_id = next_id + 1
+    local player = Engine.new_player('Player'..next_id)
+    Engine.join(player)
+    for _, role in ipairs{ ... } do Roles.assign_player(player, role, nil, nil, true) end
+    Engine.advance(10) -- roles set the permission group and flags through the task queue
+    return player
+end
+local function answer(player, json)
+    Datastore.ingest('request', 'PlayerData', player.name, json or '{}')
+end
+
+--- The left panel or toolbar button of the element that has this text in the place it was defined
+local function panel(player, file)
+    for _, define in ipairs(Gui.left_elements) do
+        if define.defined_at:find(file, 1, true) then
+            return Gui.left_flow_loaded(player, define) and Gui.get_left_element(player, define), define
+        end
+    end
+end
+local function open(player, file)
+    local _, define = panel(player, file)
+    Engine.click(Gui.get_top_element(player, define.toolbar_button))
+    return panel(player, file)
+end
+
+--- Click and change everything a player can see, once for each element that is still there when its turn comes
+local function use_everything(player)
+    for _, root in ipairs{ 'top', 'left', 'center', 'screen' } do
+        for _, element in ipairs(Engine.elements(player.gui[root])) do
+            if element.valid and element.enabled then
+                local kind = element.type
+                if kind == 'checkbox' then
+                    Engine.set_checked(element, not element.state)
+                    if element.valid then Engine.set_checked(element, not element.state) end
+                elseif kind == 'drop-down' then
+                    for index = 1, #element.items do Engine.select(element, index) end
+                else
+                    Engine.click(element)
+                    if element.valid then Engine.click(element, defines.mouse_button_type.right) end
+                end
+            end
+        end
+    end
+end
+
+test('the scenario loads without errors', function()
+    equal(#Engine.errors(), 0, 'errors')
+end)
+
+test('players of every role can join, use the whole gui and leave', function()
+    for _, role in ipairs(Roles.config.order) do
+        local player = new_player(role ~= 'Guest' and role or nil)
+        use_everything(player) -- before the data arrives
+        answer(player)
+        use_everything(player)
+        Engine.advance(1800) -- the slowest of the regular gui updates
+        Engine.leave(player)
+        Engine.join(player)
+        answer(player, '{"Settings":{"Tag":"hi","ToolbarState":[[],[],[],true]},"Statistics":{"Playtime":100}}')
+        use_everything(player)
+        Engine.leave(player)
+    end
+end)
+
+test('the debug window opens and every tab can be used', function()
+    local player = new_player('Administrator')
+    player.admin = true
+    Engine.command(player, 'debug')
+    equal(#player.gui.center.children, 1, 'windows')
+    use_everything(player)
+end)
+
+test('panels follow the role', function()
+    local player = new_player()
+    answer(player)
+    equal(panel(player, 'surveillance'), false, 'camera panel of a Guest')
+    Roles.assign_player(player, 'Moderator')
+    Engine.advance(10)
+    equal(open(player, 'surveillance').visible, true, 'camera panel of a Moderator')
+    Roles.unassign_player(player, 'Moderator')
+    Engine.advance(10)
+    equal(panel(player, 'surveillance'), false, 'camera panel after losing the role')
+end)
+
+test('jail and unjail', function()
+    local player = new_player('Regular')
+    Jail.jail_player(player, 'Someone', 'test')
+    Engine.advance(10)
+    equal(player.permission_group.name, 'Restricted', 'group in jail')
+    Engine.leave(player)
+    Engine.join(player)
+    Engine.advance(10)
+    equal(player.permission_group.name, 'Restricted', 'group after rejoining')
+    Jail.unjail_player(player, 'Someone')
+    Engine.advance(10)
+    equal(player.permission_group.name, 'Standard', 'group after')
+end)
+
+test('BUG-018, BUG-019: the player data panel shows real values as soon as it opens', function()
+    local player = new_player('Moderator')
+    answer(player, '{"Statistics":{"Playtime":120,"MachinesBuilt":10,"MachinesRemoved":0}}')
+    local container = open(player, 'modules/gui/playerdata').container
+    local dropdown
+    for _, element in ipairs(Engine.elements(container)) do
+        if element.type == 'drop-down' then dropdown = element end
+    end
+    for index, name in ipairs(dropdown.items) do
+        if name == player.name then Engine.select(dropdown, index) end
+    end
+    local values = container.pd_st_2.disp.table
+    equal(values.BuildRatio.caption[2], '10.00', 'build ratio')
+    local toggle = select(2, panel(player, 'modules/gui/playerdata')).toolbar_button
+    Engine.click(Gui.get_top_element(player, toggle))
+    PlayerData.Statistics.MachinesBuilt:set(player, 20)
+    Engine.click(Gui.get_top_element(player, toggle))
+    equal(values.BuildRatio.caption[2], '20.00', 'build ratio after opening the panel again')
+end)
+
+test('BUG-020: a player whose role allows no toolbar button gets a gui', function()
+    local authenticators = {}
+    for _, define in ipairs(Gui.top_elements) do
+        authenticators[define], define.authenticator = define.authenticator, function() return false end
+    end
+    local player = new_player()
+    for define, authenticator in pairs(authenticators) do define.authenticator = authenticator end
+    Gui.update_top_flow(player)
+    equal(Gui.get_left_flow(player).gui_core_buttons ~= nil, true, 'core buttons')
+    equal(panel(player, 'player-list') ~= nil, true, 'player list once it is allowed')
+end)
+
+test('BUG-021: the toolbar menu can be opened after a role change with no favourites', function()
+    local player = new_player()
+    answer(player)
+    for _, element in ipairs(Engine.elements(panel(player, 'toolbar'))) do
+        if element.type == 'checkbox' and element.state then Engine.set_checked(element, false) end
+    end
+    Roles.assign_player(player, 'Regular')
+    Engine.advance(10)
+    local button = Gui.get_left_flow(player).gui_core_buttons[Gui.core_defines.show_top_flow.name]
+    equal(button.visible, true, 'the button that opens the menu')
+end)
+
+test('every command answers without an internal error', function()
+    local staff, target = new_player('Administrator'), new_player('Regular')
+    staff.admin = true
+    answer(staff)
+    answer(target)
+    local parameters = {
+        nil, '', target.name, target.name..' some text', 'iron-plate', '5', 'red', 'All', target.name..' '..staff.name,
+        target.name..' Veteran', staff.name, 'NoSuchPlayer', 'nauvis',
+    }
+    for name in pairs(Engine.commands) do
+        if name ~= 'interface' then
+            Engine.command(staff, name)
+            Engine.command(nil, name)
+            for index = 1, 13 do
+                Engine.command(staff, name, parameters[index])
+                Engine.command(nil, name, parameters[index])
+                target.character = target.character or staff.character or { health = 1, die = function() end }
+                staff.character = staff.character or target.character
+                staff.ticks_to_respawn, target.ticks_to_respawn = nil, nil
+            end
+        end
+    end
+    Engine.advance(10)
+end)
+
+write(string.format('%d passed, %d failed\n', passed, failed))
+os.exit(failed == 0 and 0 or 1)
