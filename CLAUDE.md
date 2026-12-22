@@ -31,7 +31,7 @@ luacheck .                          # what CI runs (luacheck 1.2.0-1)
 lua tests/player_data.lua           # player data load/save tests in plain Lua, also in CI
 lua tests/commands.lua              # command, role and moderation tests in plain Lua, also in CI
 lua tests/game.lua                  # loads the whole scenario, players use the gui and commands; also in CI
-git config core.hooksPath .githooks # enable the pre-commit hook (lints staged Lua)
+git config core.hooksPath .githooks # enable the pre-commit hook (lints staged Lua, or everything when .luacheckrc changes)
 FACTORIO_VERSION=2.1.25 .github/scripts/smoke-test.sh
 ```
 
@@ -49,8 +49,10 @@ scenario, runs the console commands in `console_commands` in the script, saves,
 loads the save, repeats, and reloads once more. Any Lua error, "Internal Error"
 reply, early exit or missing save fails it. No player joins, so new commands
 must refuse cleanly when `player` is nil; add commands worth exercising to that
-list. Logs go to `.smoke/logs/`. CI (`.github/workflows/lint.yml`) runs luacheck
-and the smoke test, pinned to 2.1.25, on every push and PR.
+list, each followed by a text its answer must contain. `GAME_PORT`/`RCON_PORT`
+let it run beside another server; `SCENARIO_DEBUG=1` makes caught errors stop
+the server. Logs go to `.smoke/logs/`. CI (`.github/workflows/lint.yml`) runs luacheck
+and the smoke test, pinned to 2.1.25, on pushes to `hard-fork` and on PRs.
 `.github/workflows/factorio-update.yml` runs it weekly on the current stable and
 experimental builds, to catch an update that breaks the scenario.
 
