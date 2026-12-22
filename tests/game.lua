@@ -278,6 +278,17 @@ test('RT-004: damage by and to players is counted and shown, other damage is not
     equal(PlayerData.Statistics:get(player).DamageDealt, 10, 'damage dealt after that')
 end)
 
+test('RT-006: a player gets one damage popup every 10 ticks', function()
+    local player, popups = new_player(), 0
+    player.create_local_flying_text = function() popups = popups + 1 end
+    for _ = 1, 30 do
+        hit(entity('unit'), player.character, 1)
+        hit(player.character, entity('unit'), 1)
+        Engine.advance(1)
+    end
+    equal(popups, 6, 'popups in 30 ticks, of damage and of health')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

@@ -4,15 +4,32 @@
 
 local Game = require 'utils.game' --- @dep utils.game
 local PlayerDamage = require 'modules.control.player-damage' --- @dep modules.control.player-damage
+local Global = require 'utils.global' --- @dep utils.global
 local config = require 'config.popup_messages' --- @dep config.popup_messages
+
+--- The tick of the last popup, by player index: for damage they did and for their own health
+local last_popup = { damage = {}, health = {} }
+Global.register(last_popup, function(tbl)
+    last_popup = tbl
+end)
+
+--- Whether it is time for another popup for this character; counts it as shown if so
+local function popup_due(shown, character)
+    local player = character.player
+    if not player then return true end
+    local index, tick = player.index, game.tick
+    if shown[index] and tick - shown[index] < config.damage_popup_interval then return false end
+    shown[index] = tick
+    return true
+end
 
 --- Shows the remaining health when a player (character) is hit, or the damage dealt when a player hits an enemy
 PlayerDamage.on_damage(function(event, entity, attacker)
     local message
     if entity.type == 'character' then
-        if not config.show_player_health then return end
+        if not config.show_player_health or not popup_due(last_popup.health, entity) then return end
         message = {'damage-popup.player-health', math.floor(entity.health)}
-    elseif attacker and config.show_player_damage then
+    elseif attacker and config.show_player_damage and popup_due(last_popup.damage, attacker) then
         message = {'damage-popup.player-damage', math.floor(event.original_damage_amount)}
     else
         return
