@@ -111,7 +111,9 @@ Roles.new_role('Veteran')
 
     -- FJFF
     -- Pasted from removed role Member
-    'gui/surveillance'
+    'gui/surveillance',
+    -- see in the player list when somebody last moved
+    'gui/player-list/idle-time'
 }
 :set_auto_assign_condition(function(player)
     if player.online_time >= hours10 then

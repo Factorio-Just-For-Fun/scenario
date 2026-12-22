@@ -18,6 +18,13 @@ local function may_see_view(player, target)
     return Roles.player_has_flag(player, 'report-immune') or not Roles.player_has_flag(target, 'report-immune')
 end
 
+--- The tooltip of a time label: since when somebody is idle tells a griefer when nobody is watching, so it is only for
+-- those with the permission
+local function time_tooltip(list, player_time)
+    local viewer = game.players[list.player_index]
+    return Roles.player_allowed(viewer, 'gui/player-list/idle-time') and player_time.tooltip or player_time.public_tooltip
+end
+
 -- Name, location and time
 local column_count = 3
 
@@ -53,7 +60,7 @@ Gui.element(function(_, parent, player_data, row)
         name = 'label',
         type = 'label',
         caption = player_data.caption,
-        tooltip = player_data.tooltip
+        tooltip = time_tooltip(parent, player_data)
     }
     time_label.style.padding = 0
 
@@ -93,7 +100,7 @@ local function update_player_base(parent, player_time)
     if time_element and time_element.valid then
         -- the time label is the 'label' child of the 'player-time-N' alignment flow
         time_element.label.caption = player_time.caption
-        time_element.label.tooltip = player_time.tooltip
+        time_element.label.tooltip = time_tooltip(parent, player_time)
     end
 end
 
@@ -144,6 +151,7 @@ end)
 @tparam number afk_time ticks since the player last moved
 @treturn string the caption
 @treturn table the tooltip
+@treturn table the tooltip for those who may not see when a player last moved
 ]]
 -- Get caption and tooltip format for a player
 local function get_time_formats(online_time, afk_time)
@@ -152,7 +160,7 @@ local function get_time_formats(online_time, afk_time)
     local percent = math.round(online_time/tick, 3)*100
     local caption = format_time(online_time)
     local tooltip = {'player-list.afk-time', percent, format_time(afk_time, {minutes=true, long=true})}
-    return caption, tooltip
+    return caption, tooltip, {'player-list.map-time', percent}
 end
 
 --[[-- Collect the time label updates for all connected players
@@ -165,11 +173,12 @@ local function get_player_times()
     for _, player in pairs(game.connected_players) do
         ctn = ctn + 1
         -- Add the player time details to the array
-        local caption, tooltip = get_time_formats(player.online_time, player.afk_time)
+        local caption, tooltip, public_tooltip = get_time_formats(player.online_time, player.afk_time)
         player_times[ctn] = {
             element_name = 'player-time-'..player.index,
             caption = caption,
-            tooltip = tooltip
+            tooltip = tooltip,
+            public_tooltip = public_tooltip
         }
     end
 
@@ -199,7 +208,7 @@ local function get_player_list_order()
             for _, player in pairs(players[role_name]) do
                 ctn = ctn + 1
                 -- Add the player data to the array
-                local caption, tooltip = get_time_formats(player.online_time, player.afk_time)
+                local caption, tooltip, public_tooltip = get_time_formats(player.online_time, player.afk_time)
                 local location_icon, location = _C.surface_location(player.physical_surface)
                 player_list_order[ctn] = {
                     location_icon = location_icon,
@@ -210,7 +219,8 @@ local function get_player_list_order()
                     role_name = role_name,
                     chat_color = player.chat_color,
                     caption = caption,
-                    tooltip = tooltip
+                    tooltip = tooltip,
+                    public_tooltip = public_tooltip
                 }
             end
         end

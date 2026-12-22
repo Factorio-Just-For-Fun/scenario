@@ -349,6 +349,16 @@ test('TB-021: only those who may use the cameras see where somebody is looking, 
     equal(shown(staff, staff), 'view', 'staff')
 end)
 
+test('TB-022: only a Veteran and above see when somebody last moved', function()
+    local veteran, guest = new_player('Veteran'), new_player()
+    local function tooltip(viewer) return select(2, listed(viewer))['player-time-'..guest.index].label.tooltip[1] end
+    for _, when in ipairs{ 'at first', 'after an update' } do
+        equal(tooltip(veteran), 'player-list.afk-time', 'a Veteran '..when)
+        equal(tooltip(guest), 'player-list.map-time', 'a Guest '..when)
+        Engine.advance(1800)
+    end
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true
