@@ -9,6 +9,8 @@ local PriorityQueue = require 'utils.priority_queue' --- @dep utils.priority_que
 local Event = require 'utils.event' --- @dep utils.event
 local Token = require 'utils.token' --- @dep utils.token
 
+local trace = debug.traceback
+
 local Task = {}
 
 -- Persistent async state, all kept in Factorio's storage table so it survives a reload.
@@ -52,7 +54,7 @@ local function on_tick()
         local task = Queue.peek(queue)
         if task == nil then break end
         -- result is error if not success else result is a boolean for if the task should stay in the queue.
-        local success, result = pcall(Token.get(task.func_token), task.params)
+        local success, result = xpcall(Token.get(task.func_token), trace, task.params)
         Queue.pop(queue)
         if not success then
             -- task threw: log it (or re-raise in _DEBUG), then drop it and account for its weight
@@ -60,7 +62,7 @@ local function on_tick()
             if _DEBUG then
                 error(result)
             else
-                log(result)
+                log('[ERROR] Error in a queued task:\n\t'..result)
             end
         elseif not result then
             -- task signalled it is done (returned false/nil): drop it and account for its weight
@@ -81,12 +83,12 @@ local function on_tick()
     firing_timeouts = true
     while callback ~= nil and game.tick >= callback.time do
         -- timeouts are one-shot: fire each that is due, then pop it off the heap
-        local success, result = pcall(Token.get(callback.func_token), callback.params)
+        local success, result = xpcall(Token.get(callback.func_token), trace, callback.params)
         if not success then
             if _DEBUG then
                 error(result)
             else
-                log(result)
+                log('[ERROR] Error in a timeout:\n\t'..result)
             end
         end
         PriorityQueue.pop(callbacks, comp)
