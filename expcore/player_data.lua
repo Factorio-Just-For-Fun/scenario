@@ -33,7 +33,7 @@ Playtime:on_update(function(player_name, playtime)
 end)
 
 -- Update playtime for players, data is only loaded for online players so update_all can be used
-Event.add_on_nth_tick(3600, function()
+Event.on_nth_tick(3600, function()
     Playtime:update_all(function(player_name, playtime)
         return playtime + 1
     end)
@@ -88,7 +88,7 @@ DataSavingPreference:set_metadata{
 --- Sets your data saving preference; saved at once, so that it does not depend on how the session ends.
 -- Saving replaces the stored data, so this also removes what the preference does not cover. The local copy stays
 -- complete until the player leaves, so going back to a higher preference before then restores it
--- @command set-data-preference
+-- @command set-preference
 Commands.new_command('set-preference', 'Allows you to set your data saving preference')
 :set_flag('player_only') -- refused from the server console (rcon has no player)
 :add_param('option', false, 'string-options', PreferenceEnum)
@@ -103,7 +103,7 @@ Commands.new_command('set-preference', 'Allows you to set your data saving prefe
 end)
 
 --- Gets your data saving preference
--- @command data-preference
+-- @command preference
 Commands.new_command('preference', 'Shows you what your current data saving preference is')
 :set_flag('player_only') -- refused from the server console (rcon has no player)
 :register(function(player)
@@ -111,6 +111,7 @@ Commands.new_command('preference', 'Shows you what your current data saving pref
 end)
 
 --- Gets your data and writes it to a file
+-- @command save-data
 Commands.new_command('save-data', 'Writes all your player data to a file on your computer')
 :set_flag('player_only') -- refused from the server console (rcon has no player)
 :register(function(player)
