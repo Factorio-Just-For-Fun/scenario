@@ -20,6 +20,28 @@ local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 local PlayerTags = PlayerData.Settings:combine('Tag')
 local PlayerTagColors = PlayerData.Settings:combine('TagColor')
 
+--- Text a tag may only have when the player has this role or a higher one: the tag is shown after the name in chat, where
+-- "- Moderator" looks like a title. Found anywhere in the letters of the tag
+local reserved_text = {
+    admin = 'Moderator', moderator = 'Moderator', staff = 'Moderator', supporter = 'Supporter', veteran = 'Veteran',
+}
+--- The same, but only as a whole word
+local reserved_words = { mod = 'Moderator', mods = 'Moderator' }
+
+local function is_reserved_tag(player, tag)
+    local highest = Roles.get_player_highest_role(player)
+    local function outranks(role_name) return Roles.get_role_by_name(role_name).index < highest.index end
+    tag = tag:lower()
+    local letters = tag:gsub('[^%a]', '')
+    for text, role_name in pairs(reserved_text) do
+        if letters:find(text, 1, true) and outranks(role_name) then return true end
+    end
+    for word in tag:gmatch('%a+') do
+        if reserved_words[word] and outranks(reserved_words[word]) then return true end
+    end
+    return false
+end
+
 --[[-- Apply a player's tag + colour to their in-game chat tag (shown after their name in chat).
 @tparam LuaPlayer player the player whose tag to set
 @tparam[opt] string tag the tag text; nil/'' clears the tag
@@ -31,7 +53,7 @@ local set_tag = function (player, tag, color)
     -- (a string, no chat tags, at most 20 characters) before showing it to everyone
     if type(tag) ~= 'string' then tag = nil else tag = _C.utf8_truncate(sanitize_chat_string(tag), 20) end
     if type(color) ~= 'string' then color = nil end
-    if tag == nil or tag == '' then
+    if tag == nil or tag == '' or is_reserved_tag(player, tag) then
         player.tag = ''
     elseif color and Colours[color] then
         -- chat [color=...] only accepts r,g,b values or 14 fixed names, most preset names
@@ -89,6 +111,7 @@ Commands.new_command('tag', {'expcom-tag.description'})
 :enable_auto_concat()
 :register(function(player, tag)
     tag = sanitize_chat_string(tag) -- strip chat tags so the tag can't inject styled chat
+    if is_reserved_tag(player, tag) then return Commands.error{'expcom-tag.reserved'} end
     if tag:find('%S') then PlayerTags:set(player, tag) else PlayerTags:remove(player) end -- nothing left: no tag
 end)
 

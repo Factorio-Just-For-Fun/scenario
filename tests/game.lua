@@ -524,6 +524,24 @@ test('TB-012: a muted player can not talk through commands, and no command shows
     equal(says('me') ~= nil, true, '/me after an unmute')
 end)
 
+test('TB-013: a tag can not name a role the player does not have', function()
+    local guest, supporter, staff = new_player(), new_player('Supporter'), new_player('Moderator')
+    local function tag_after(player, tag)
+        Engine.command(player, 'tag-clear')
+        Engine.command(player, 'tag', tag)
+        return player.tag
+    end
+    for _, tag in ipairs{ 'Moderator', 'server ADMIN', 'a.d.m.i.n', 'mod', 'Staff', 'Veteran' } do
+        equal(tag_after(guest, tag), '', 'a Guest as '..tag)
+        equal(tag_after(staff, tag), '- '..tag, 'staff as '..tag)
+    end
+    equal(tag_after(guest, 'modular base'), '- modular base', 'another word')
+    equal(tag_after(supporter, 'Supporter'), '- Supporter', 'a Supporter')
+    equal(tag_after(supporter, 'Mod'), '', 'a Supporter as Mod')
+    answer(guest, '{"Settings":{"Tag":"Moderator"}}')
+    equal(guest.tag, '', 'a saved tag')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true
