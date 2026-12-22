@@ -222,10 +222,12 @@ function DatastoreManager.ingest(action, datastoreName, key, valueJson)
         if not success or value == nil then value = tonumber(valueJson) or valueJson end
         -- A datastore with children (e.g. PlayerData) keeps each child's data in a field of its value, so its
         -- value must be a table: a string or number from the external source would make every child access
-        -- index a non-table. Treat it as "no data" instead.
-        if value ~= nil and type(value) ~= 'table' and next(datastore.children) then
-            log('[ERROR] Datastore ingest: ignoring non-table value for '..datastoreName..' key '..key)
-            value = nil
+        -- index a non-table. Such an answer is refused rather than read as "no data", since the near-empty
+        -- value would then be saved over the real one. The error is the reply the external service gets.
+        if type(value) ~= 'table' and next(datastore.children) then
+            local message = 'Datastore ingest error, Value is not a json object for '..datastoreName..' key '..key
+            log('[ERROR] '..message)
+            error(message, 0)
         end
         local old_value = datastore:raw_get(key)
         value = datastore:raise_event('on_load', key, value, old_value)

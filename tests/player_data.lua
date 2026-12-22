@@ -66,4 +66,15 @@ test('a lower preference saves only what it covers', function()
     equal(saved.DataSavingPreference, 'Settings', 'preference')
 end)
 
+test('PD-011: an answer that is not a json object is refused and never saved', function()
+    for _, json in ipairs{'{"Statistics":{"Playtime":6000}', '"text"', '12', 'null'} do
+        Harness.reset()
+        local player = joined_player()
+        equal(pcall(Datastore.ingest, 'request', 'PlayerData', player.name, json), false, 'accepted '..json)
+        equal(PlayerData.All:get(player.name, {}).valid, nil, 'valid')
+        Harness.leave(player)
+        equal(#saves(player), 0, 'saves')
+    end
+end)
+
 Harness.finish()
