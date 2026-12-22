@@ -102,42 +102,12 @@ local function amount_sort(data)
     return data.count
 end
 
---- Get a list of players sorted by the quantity of an item in their inventory
--- @command search-amount
--- @tparam LuaItemPrototype item The item to search for in players inventories
--- nb: no admin_only flag; requires the command/search-amount role permission
-Commands.new_command('search-amount', {'expcom-inv-search.description-ia'})
-:add_alias('ia')
-:add_param('item', false, item_parse)
-:enable_auto_concat()
-:register(function(player, item)
-    local players = search_players(game.players, item)
-    if #players == 0 then return {'expcom-inv-search.results-none', item.name} end
-    local top_players = sort_players(players, amount_sort)
-    display_players(player, top_players, item)
-end)
-
 --- Return the index of the player, higher means they joined more recently
 local function recent_sort(data)
     return data.player.index
 end
 
---- Get a list of players who have the given item, sorted by how recently they joined
--- @command search-recent
--- @tparam LuaItemPrototype item The item to search for in players inventories
--- nb: no admin_only flag; requires the command/search-recent role permission
-Commands.new_command('search-recent', {'expcom-inv-search.description-ir'})
-:add_alias('ir')
-:add_param('item', false, item_parse)
-:enable_auto_concat()
-:register(function(player, item)
-    local players = search_players(game.players, item)
-    if #players == 0 then return {'expcom-inv-search.results-none', item.name} end
-    local top_players = sort_players(players, recent_sort)
-    display_players(player, top_players, item)
-end)
-
---- Return the the amount of an item a player has divided by their playtime
+--- Return the amount of an item a player has divided by their playtime
 local function combined_sort(data)
     if data.online_time == 0 then
         return math.huge
@@ -145,32 +115,40 @@ local function combined_sort(data)
     return data.count/data.online_time
 end
 
+--- Register a command that lists the players who hold the most of an item
+-- nb: no admin_only flag; each requires its own command/<name> role permission
+-- @tparam string name the name of the command
+-- @tparam string alias a shorter name, also the end of the locale key of its description
+-- @tparam function sort returns the value which players are ranked by
+-- @tparam[opt=false] boolean online_only true to search only the players who are online
+local function register_search(name, alias, sort, online_only)
+    Commands.new_command(name, {'expcom-inv-search.description-'..alias})
+    :add_alias(alias)
+    :add_param('item', false, item_parse)
+    :enable_auto_concat()
+    :register(function(player, item)
+        local players = search_players(online_only and game.connected_players or game.players, item)
+        if #players == 0 then return {'expcom-inv-search.results-none', item.name} end
+        display_players(player, sort_players(players, sort), item)
+    end)
+end
+
+--- Get a list of players sorted by the quantity of an item in their inventory
+-- @command search-amount
+-- @tparam LuaItemPrototype item The item to search for in players inventories
+register_search('search-amount', 'ia', amount_sort)
+
+--- Get a list of players who have the given item, sorted by how recently they joined
+-- @command search-recent
+-- @tparam LuaItemPrototype item The item to search for in players inventories
+register_search('search-recent', 'ir', recent_sort)
+
 --- Get a list of players sorted by quantity held and play time
 -- @command search
 -- @tparam LuaItemPrototype item The item to search for in players inventories
--- nb: no admin_only flag; requires the command/search role permission
-Commands.new_command('search', {'expcom-inv-search.description-i'})
-:add_alias('i')
-:add_param('item', false, item_parse)
-:enable_auto_concat()
-:register(function(player, item)
-    local players = search_players(game.players, item)
-    if #players == 0 then return {'expcom-inv-search.results-none', item.name} end
-    local top_players = sort_players(players, combined_sort)
-    display_players(player, top_players, item)
-end)
+register_search('search', 'i', combined_sort)
 
 --- Get a list of online players sorted by quantity held and play time
 -- @command search-online
 -- @tparam LuaItemPrototype item The item to search for in players inventories
--- nb: no admin_only flag; requires the command/search-online role permission
-Commands.new_command('search-online', {'expcom-inv-search.description-io'})
-:add_alias('io')
-:add_param('item', false, item_parse)
-:enable_auto_concat()
-:register(function(player, item)
-    local players = search_players(game.connected_players, item)
-    if #players == 0 then return {'expcom-inv-search.results-none', item.name} end
-    local top_players = sort_players(players, combined_sort)
-    display_players(player, top_players, item)
-end)
+register_search('search-online', 'io', combined_sort, true)
