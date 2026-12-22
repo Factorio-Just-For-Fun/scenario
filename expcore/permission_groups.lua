@@ -118,6 +118,8 @@ end
 --[[-- Sets the allow state of an action for this group, used internally but is safe to use else where
 @tparam ?string|defines.input_action action the action that you want to set the state of
 @tparam boolean state the state that you want to set it to, true = allow, false = disallow
+nb: a name this Factorio version does not have is logged and skipped: a world keeps its scripts, so raising an error
+here would stop every existing world from loading after an update that removes or renames an action
 @treturn Permissions_Groups._prototype returns self so function can be chained
 
 @usage-- Set an action to be disallowed
@@ -126,6 +128,10 @@ group:set_action('toggle_map_editor', false)
 ]]
 function Permissions_Groups._prototype:set_action(action, state)
     local input_action = defines.input_action[action]
+    if input_action == nil and type(action) == 'string' then
+        log('[WARN] Factorio update: the input action "'..action..'" of permission group '..self.name..' no longer exists, it was not '..(state and 'allowed' or 'disallowed'))
+        return self
+    end
     if input_action == nil then input_action = action end
     assert(type(input_action) == 'number', tostring(action)..' is not a valid input action')
     self.actions[input_action] = state

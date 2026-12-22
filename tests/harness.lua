@@ -113,7 +113,10 @@ helpers = {
 }
 rcon = { print = function(message) Harness.replies[#Harness.replies+1] = type(message) == 'table' and message[1] or message end }
 commands = { commands = {}, game_commands = {}, add_command = function() end }
-script = { generate_event_name = function() return {} end }
+script = {
+    generate_event_name = function() return {} end,
+    raise_event = function(id, event) Harness.raise(id, event) end,
+}
 table_size = function(tbl)
     local size = 0
     for _ in pairs(tbl) do size = size + 1 end
@@ -144,13 +147,13 @@ package.preload['utils.event'] = function()
 end
 package.preload['utils.global'] = function() return { register = function() end } end
 package.preload['expcore.async'] = function()
-    return {
+    return setmetatable({
         register = function(callback) return callback end,
         wait = function(ticks, callback, ...)
             assert(ticks >= 1 and ticks % 1 == 0, 'a wait must be a whole number of ticks')
             waits[#waits+1] = { tick = game.tick + ticks, callback = callback, args = table.pack(...) }
         end,
-    }
+    }, { __call = function(_, callback, ...) callback(...) end })
 end
 
 local function deep_copy(value)

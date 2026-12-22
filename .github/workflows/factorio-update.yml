@@ -1,0 +1,32 @@
+name: Factorio update
+
+# Worlds keep the scripts they were created with, so a Factorio release that breaks the scenario has to be
+# found before the servers update. lint.yml is pinned to one version; this runs on the current ones.
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+jobs:
+  smoke-test:
+    name: smoke test (${{ matrix.version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [stable, experimental]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Run smoke test
+        run: .github/scripts/smoke-test.sh
+        env:
+          FACTORIO_VERSION: ${{ matrix.version }}
+
+      - name: Upload server logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: factorio-update-logs-${{ matrix.version }}
+          path: ${{ runner.temp }}/logs

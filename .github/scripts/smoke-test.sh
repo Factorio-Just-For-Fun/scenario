@@ -74,6 +74,9 @@ fail() {
 # Lua errors: Factorio's own script error reports and the scenario's [ERROR] log lines
 check_log() {
     local log=$1
+    if grep -n '\[WARN\] Factorio update' "$log"; then
+        fail "this Factorio version conflicts with the scenario in $(basename "$log") (lines above)"
+    fi
     if grep -nE '\[ERROR\]|Error while running|Lua error|script error|Error in event handler|Mod-loading error' "$log"; then
         fail "Lua errors in $(basename "$log") (lines above)"
     fi

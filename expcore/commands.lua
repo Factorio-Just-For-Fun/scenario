@@ -532,9 +532,14 @@ function Commands._prototype:register(callback)
         xpcall(Commands.run_command, command_error, event)
     end
 
-    -- Registers the command under its own name
+    -- Registers the command under its own name; add_command raises an error for the name of a built-in command, which
+    -- would stop every existing world from loading after a Factorio update that adds one, so the command is dropped
     local help = {'expcore-commands.command-help', self.description, self.help}
-    commands.add_command(self.name, help, command_callback)
+    if commands.game_commands[self.name] then
+        log('[WARN] Factorio update: /'..self.name..' is now a built-in command, the command of the scenario was not added')
+    else
+        commands.add_command(self.name, help, command_callback)
+    end
 
     -- Adds any aliases that it has
     for _, alias in pairs(self.aliases) do
