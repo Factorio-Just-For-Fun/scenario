@@ -99,6 +99,10 @@ local guest_denied = {
     'instantly_create_space_platform',
     'cancel_delete_space_platform',
     'providing_to_other_platforms',
+    -- other ways to turn a machine, change its recipe or empty its pipes; setting a recipe stays allowed, so that Guests can build production (owner decision)
+    'flip_entity',
+    'paste_entity_settings',
+    'flush_opened_entity_fluid_system',
 }
 
 --- Trusted role group (Supporter, Veteran)
