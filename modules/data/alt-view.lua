@@ -15,11 +15,14 @@ UsesAlt:set_metadata{
 
 --- When your data loads apply the saved alt-view state (show_entity_info on/off)
 UsesAlt:on_load(function(player_name, uses_alt)
+    -- the stored value comes from the external data service: anything but a boolean becomes the default
+    if uses_alt ~= nil and type(uses_alt) ~= 'boolean' then uses_alt = false end
     local player = game.players[player_name]
     if not player then
-        return
+        return uses_alt
     end
     player.game_view_settings.show_entity_info = uses_alt or false
+    return uses_alt
 end)
 
 --- on_player_toggled_alt_mode: the player pressed the alt-mode key, so record the new

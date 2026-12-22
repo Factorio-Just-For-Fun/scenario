@@ -229,4 +229,31 @@ test('PD-009, PD-010: a chosen preference is saved at once and can be undone bef
     equal(saves(player)[2].Statistics.Playtime, 7, 'Statistics after undoing')
 end)
 
+test('PD-012: malformed colour and alt mode values are replaced', function()
+    for _, colour in ipairs{ 'red', 5, { 1, 2 }, { { 1, 2 }, { 1, 2, 3 } }, { {}, {} } } do
+        local player = joined_player()
+        answer(player, { Settings = { Colour = colour, UsesAlt = 'yes' } })
+        equal(#Harness.logged, 0, 'handler errors')
+        equal(player.game_view_settings.show_entity_info, false, 'alt mode')
+        Harness.leave(player)
+        local saved = saves(player)[1].Settings
+        equal(type(saved.Colour[1][3]), 'number', 'saved colour')
+        equal(saved.UsesAlt, false, 'saved alt mode')
+    end
+end)
+
+test('PD-012: valid colour and alt mode values are applied and kept', function()
+    local player = joined_player()
+    answer(player, { Settings = { Colour = { { 1, 2, 3 }, { 4, 5, 6 } }, UsesAlt = true } })
+    equal(player.color, { 1, 2, 3 }, 'colour')
+    equal(player.chat_color, { 4, 5, 6 }, 'chat colour')
+    equal(player.game_view_settings.show_entity_info, true, 'alt mode')
+    Harness.leave(player)
+    equal(saves(player)[1].Settings, { Colour = { { 1, 2, 3 }, { 4, 5, 6 } }, UsesAlt = true }, 'saved settings')
+    local plain = joined_player()
+    answer(plain, {})
+    Harness.leave(plain)
+    equal((saves(plain)[1].Settings or {}).Colour, nil, 'a random colour is not saved')
+end)
+
 Harness.finish()

@@ -33,13 +33,30 @@ local function lighten(c)
     return {r = 255 - (255 - c.r) * 0.5, g = 255 - (255 - c.g) * 0.5, b = 255 - (255 - c.b) * 0.5, a = 255}
 end
 
+-- Returns a stored colour as a {r,g,b} array, or nil if it is not a colour; also reads the {r=,g=,b=} form
+local function read_colour(value)
+    if type(value) ~= 'table' then return end
+    local rtn = {}
+    for i, key in ipairs{'r', 'g', 'b'} do
+        local channel = value[i] or value[key]
+        if type(channel) ~= 'number' then return end
+        rtn[i] = channel
+    end
+    return rtn
+end
+
 --- When a player's data loads, apply their saved colour; if none is saved pick their preset
 --- colour, else a random one (re-rolling until it is not in the disallow list).
-PlayerColours:on_load(function(player_name, player_colour)
+PlayerColours:on_load(function(player_name, stored_colour)
+    -- The stored value comes from the external data service: only use it if it holds two colours, and replace it
+    -- with the picked colour otherwise, or it would fail again on every load
+    local main = type(stored_colour) == 'table' and read_colour(stored_colour[1])
+    local chat = type(stored_colour) == 'table' and read_colour(stored_colour[2])
+    local player_colour = main and chat and {main, chat} or nil
     if not player_colour then
         -- a colour was already picked if this follows a failed load, don't change it again mid session
         local held_data = PlayerData.All:raw_get(player_name)
-        if held_data and held_data.valid == false then return end
+        if stored_colour == nil and held_data and held_data.valid == false then return end
         local preset = config.players[player_name]
         if preset then
             player_colour = {preset, lighten(preset)} -- [main colour, lightened chat colour]
@@ -58,6 +75,7 @@ PlayerColours:on_load(function(player_name, player_colour)
     end
     player.color = player_colour[1]
     player.chat_color = player_colour[2]
+    if stored_colour ~= nil then return {read_colour(player_colour[1]), read_colour(player_colour[2])} end
 end)
 
 --- on_console_command: a player ran /color with a value, so persist their chosen

@@ -114,6 +114,11 @@ helpers = {
 rcon = { print = function(message) Harness.replies[#Harness.replies+1] = type(message) == 'table' and message[1] or message end }
 commands = { commands = {}, game_commands = {}, add_command = function() end }
 script = { generate_event_name = function() return {} end }
+table_size = function(tbl)
+    local size = 0
+    for _ in pairs(tbl) do size = size + 1 end
+    return size
+end
 log = function(message) Harness.logged[#Harness.logged+1] = message end
 
 local players = {}
