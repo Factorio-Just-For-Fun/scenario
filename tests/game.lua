@@ -688,6 +688,15 @@ test('mining what somebody else marked does not count, marking it does', functio
     equal(in_jail(clumsy), false, 'whose mark was taken back')
 end)
 
+test('an entity without a known builder belongs to its last user', function()
+    local owner, guest = new_player('Regular'), new_player()
+    local function revived(last_user)
+        return function() local target = built('boiler') target.last_user = last_user return target end
+    end
+    equal(removals_until_jail(guest, revived(guest)), nil, 'their own')
+    equal(removals_until_jail(guest, revived(owner)), 9, 'those of others')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

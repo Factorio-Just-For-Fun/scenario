@@ -75,9 +75,9 @@ local function count_removal(player, entity)
     if config.ignore_permission and Roles.player_allowed(player, config.ignore_permission) then return end -- holds the bypass-entity-protection permission
 
     if not is_protected(entity) then return end
-    local builder = builders[entity.unit_number]
-    if builder == player.index then return end -- you may remove what you built
-    if not builder and entity.last_user == nil then return end -- nobody's, e.g. placed by a script
+    -- the builder is not known for what a script built, such as a ghost revived with /repair: its last user is used then
+    local builder = builders[entity.unit_number] or entity.last_user and entity.last_user.index
+    if not builder or builder == player.index then return end -- nobody's, or what you built yourself
 
     -- Update repeats
     local player_repeats = repeats[player.name]
