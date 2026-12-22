@@ -5,23 +5,20 @@ local Event = require 'utils.event' ---@dep utils.event
 
 --- Stores the visible state of alt mode (show entity info)
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
--- UsesAlt lives under PlayerData.Settings and defaults to off (alt view not used)
+-- UsesAlt lives under PlayerData.Settings; off is saved as well, since nothing saved means the view is left alone
 local UsesAlt = PlayerData.Settings:combine('UsesAlt')
-UsesAlt:set_default(false)
+UsesAlt:set_default(false, true)
 -- metadata.stringify is used by the playerdata GUI to render the stored boolean as text
 UsesAlt:set_metadata{
     stringify = function(value) return value and 'Visible' or 'Hidden' end
 }
 
---- When your data loads apply the saved alt-view state (show_entity_info on/off)
+--- When your data loads apply the saved alt-view state (show_entity_info on/off), if there is one
 UsesAlt:on_load(function(player_name, uses_alt)
     -- the stored value comes from the external data service: anything but a boolean becomes the default
     if uses_alt ~= nil and type(uses_alt) ~= 'boolean' then uses_alt = false end
     local player = game.players[player_name]
-    if not player then
-        return uses_alt
-    end
-    player.game_view_settings.show_entity_info = uses_alt or false
+    if player and uses_alt ~= nil then player.game_view_settings.show_entity_info = uses_alt end
     return uses_alt
 end)
 

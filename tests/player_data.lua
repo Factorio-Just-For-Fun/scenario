@@ -252,6 +252,22 @@ test('PD-012: valid colour and alt mode values are applied and kept', function()
     equal(saves(player)[1].Settings, { Colour = { { 1, 2, 3 }, { 4, 5, 6 } }, UsesAlt = true }, 'saved settings')
 end)
 
+test('BUG-017: alt mode is only set when there is a saved setting', function()
+    local player = joined_player()
+    player.game_view_settings.show_entity_info = true
+    answer(player, {})
+    equal(player.game_view_settings.show_entity_info, true, 'nothing saved')
+    player.game_view_settings.show_entity_info = false
+    Harness.raise('on_player_toggled_alt_mode', { player_index = player.index })
+    Harness.leave(player)
+    local saved = saves(player)[1]
+    equal(saved.Settings.UsesAlt, false, 'saved setting')
+    Harness.join(player)
+    player.game_view_settings.show_entity_info = true
+    answer(player, saved)
+    equal(player.game_view_settings.show_entity_info, false, 'saved as off')
+end)
+
 test('BUG-016: a player without a saved colour keeps the first random one', function()
     for _, wait in ipairs{ 0, 300 } do -- 300: the data arrives after the load was given up
         local player = joined_player()
