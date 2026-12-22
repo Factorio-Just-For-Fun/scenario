@@ -282,4 +282,14 @@ test('PD-001: /save-players saves every online player with loaded data', functio
     equal(#saves(waiting), 0, 'saves of data that has not loaded')
 end)
 
+test('PD-003: a stored valid flag does not make an answer a failed load', function()
+    local player = joined_player()
+    Harness.advance(300)
+    answer(player, { valid = false, Statistics = { Playtime = 100 } })
+    local count = requests(player)
+    Harness.advance(7200)
+    equal(requests(player), count, 'requests after the load')
+    equal(Playtime:get(player), 102, 'Playtime')
+end)
+
 Harness.finish()

@@ -175,8 +175,9 @@ end)
 -- the previous attempt had timed out; existing_data is the locally stored old value
 PlayerData:on_load(function(player_name, player_data, existing_data)
     if not player_data then return end
-    -- Keep the timed-out placeholder as-is (do not mark it valid) so the failure state stays detectable
-    if player_data.valid == false then
+    -- Keep the timed-out placeholder as-is (do not mark it valid) so the failure state stays detectable. A stored
+    -- document that says valid = false is still an answer: treating it as a failure would request it for ever
+    if is_placeholder_load() then
         return player_data
     end
     if existing_data and existing_data.valid == false then
