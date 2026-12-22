@@ -27,11 +27,10 @@ Permission_Groups.new_group('Admin')
     'set_infinity_pipe_filter'
 }
 
---- Trusted role group (Supporter, Veteran)
-Permission_Groups.new_group('Trusted')
-:allow_all()
-:disallow{
-    'add_permission_group', -- admin
+--- The groups below Admin are tiers: each denies everything the tier above it does, and some more.
+-- Add an action to the highest tier that must not have it
+local admin_only = {
+    'add_permission_group',
     'delete_permission_group',
     'edit_permission_group',
     'import_permissions_string',
@@ -43,50 +42,19 @@ Permission_Groups.new_group('Trusted')
     'set_infinity_container_filter_item',
     'set_infinity_container_remove_unfiltered_items',
     'set_infinity_pipe_filter',
-    'admin_action' -- trusted
 }
 
---- Standard role group (Regular)
-Permission_Groups.new_group('Standard')
-:allow_all()
-:disallow{
-    'add_permission_group', -- admin
-    'delete_permission_group',
-    'edit_permission_group',
-    'import_permissions_string',
-    'map_editor_action',
-    'toggle_map_editor',
-    'change_multiplayer_config',
-    'set_heat_interface_mode',
-    'set_heat_interface_temperature',
-    'set_infinity_container_filter_item',
-    'set_infinity_container_remove_unfiltered_items',
-    'set_infinity_pipe_filter',
-    'admin_action', -- trusted
-    'change_programmable_speaker_alert_parameters', -- standard
-    'drop_item'
+local trusted_denied = {
+    'admin_action',
 }
 
---- Guest role group (Guest, the default role)
-Permission_Groups.new_group('Guest')
-:allow_all()
-:disallow{
-    'add_permission_group', -- admin
-    'delete_permission_group',
-    'edit_permission_group',
-    'import_permissions_string',
-    'map_editor_action',
-    'toggle_map_editor',
-    'change_multiplayer_config',
-    'set_heat_interface_mode',
-    'set_heat_interface_temperature',
-    'set_infinity_container_filter_item',
-    'set_infinity_container_remove_unfiltered_items',
-    'set_infinity_pipe_filter',
-    'admin_action', -- trusted
-    'change_programmable_speaker_alert_parameters', -- standard
+local standard_denied = {
+    'change_programmable_speaker_alert_parameters',
     'drop_item',
-    'change_programmable_speaker_parameters', -- guest
+}
+
+local guest_denied = {
+    'change_programmable_speaker_parameters',
     'change_train_stop_station',
     'deconstruct',
     'remove_cables',
@@ -105,8 +73,29 @@ Permission_Groups.new_group('Guest')
     'add_train_interrupt',
     'drag_train_schedule_interrupt',
     'edit_interrupt',
-    'remove_train_interrupt'
+    'remove_train_interrupt',
 }
+
+--- Trusted role group (Supporter, Veteran)
+Permission_Groups.new_group('Trusted')
+:allow_all()
+:disallow(admin_only)
+:disallow(trusted_denied)
+
+--- Standard role group (Regular)
+Permission_Groups.new_group('Standard')
+:allow_all()
+:disallow(admin_only)
+:disallow(trusted_denied)
+:disallow(standard_denied)
+
+--- Guest role group (Guest, the default role)
+Permission_Groups.new_group('Guest')
+:allow_all()
+:disallow(admin_only)
+:disallow(trusted_denied)
+:disallow(standard_denied)
+:disallow(guest_denied)
 
 --- Jail role group: everything denied except writing to chat
 Permission_Groups.new_group('Restricted')
