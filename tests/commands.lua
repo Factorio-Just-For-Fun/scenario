@@ -166,6 +166,7 @@ end)
 test('BUG-008: only protected entities that were really removed count', function()
     local owner, player = player_with('Regular'), player_with()
     local event = { player_index = player.index, entity = {
+        to_be_deconstructed = function() return false end,
         name = 'boiler', type = 'boiler', last_user = owner, surface = { name = 'nauvis' }, position = { x = 0, y = 0 }
     } }
     for _ = 1, 50 do Harness.raise(defines.events.on_pre_player_mined_item, event) end

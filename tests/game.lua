@@ -662,6 +662,32 @@ test('TB-018: areas are logged for everyone but staff, single entities also not 
     equal(lines(new_player('Moderator')), '', 'a Moderator')
 end)
 
+--- Mark an entity as a player; returns whether the mark stays
+local function mark(player, target)
+    local marked = true
+    target.to_be_deconstructed = function() return marked end
+    target.cancel_deconstruction = function() marked = false end
+    Engine.raise(defines.events.on_marked_for_deconstruction, { player_index = player.index, entity = target })
+    return marked
+end
+local function in_jail(player) return Roles.player_has_role(player, 'Jail') end
+
+test('mining what somebody else marked does not count, marking it does', function()
+    local owner, staff = new_player('Regular'), new_player('Moderator')
+    local helper = new_player()
+    local silo = built('rocket-silo', owner)
+    equal(mark(staff, silo), true, 'a mark by staff')
+    remove(helper, silo)
+    equal(in_jail(helper), false, 'the helper in jail')
+    -- changing a setting makes them the last user, so the mark stays, but it is still the silo of the owner
+    local sneaky = new_player()
+    mark(sneaky, built('rocket-silo', owner, sneaky))
+    equal(in_jail(sneaky), true, 'who marked a silo they only changed a setting of')
+    local clumsy = new_player()
+    equal(mark(clumsy, built('rocket-silo', owner)), false, 'a mark that is taken back')
+    equal(in_jail(clumsy), false, 'whose mark was taken back')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

@@ -100,13 +100,21 @@ end
 
 --- on_player_mined_entity fires once a player has mined an entity, just before it is destroyed. on_pre_player_mined_item
 --- is not used because it also fires when the entity stays, e.g. each time a player with a full inventory tries.
+--- An entity that is marked for deconstruction was counted, if at all, for the player who marked it: mining it helps them.
 Event.add(defines.events.on_player_mined_entity, function(event)
-    count_removal(game.get_player(event.player_index), event.entity)
+    local entity = event.entity
+    if not is_protected(entity) or entity.to_be_deconstructed() then return end
+    count_removal(game.get_player(event.player_index), entity)
 end)
 
---- Destroying an entity of your own force counts like removing it, whether with a weapon or by driving into it. What a
---- player marks for robots is not counted here: those without the bypass permission can't mark what others built, see
---- modules/addons/orders.lua
+--- Marking an entity counts like removing it, unless modules/addons/orders.lua (loaded before this) took the mark off
+Event.add(defines.events.on_marked_for_deconstruction, function(event)
+    local entity = event.entity
+    if not event.player_index or not entity.valid or not is_protected(entity) or not entity.to_be_deconstructed() then return end
+    count_removal(game.get_player(event.player_index), entity)
+end)
+
+--- Destroying an entity of your own force counts like removing it, whether with a weapon or by driving into it.
 Event.add(defines.events.on_entity_died, function(event)
     local entity, cause = event.entity, event.cause
     -- most deaths are those of enemies and most causes are turrets, so check the entity first

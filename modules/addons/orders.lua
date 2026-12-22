@@ -77,6 +77,7 @@ end)
 Event.add(Jail.events.on_player_jailed, function(event)
     local player, list = game.players[event.player_index], orders[event.player_index]
     orders[event.player_index] = nil
+    last_check.tick = -1 -- the rest of an order that led to the jail is taken back too
     for _, order in ipairs(list or {}) do
         local surface = game.get_surface(order.surface_index)
         if surface and game.tick - order.tick <= max_order_age then
