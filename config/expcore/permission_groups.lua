@@ -42,6 +42,16 @@ local admin_only = {
     'set_infinity_container_filter_item',
     'set_infinity_container_remove_unfiltered_items',
     'set_infinity_pipe_filter',
+    -- cheats and map editor settings
+    'cheat',
+    'spawn_item',
+    'set_cheat_mode_quality',
+    'instantly_create_space_platform',
+    'set_infinity_container_logistic_mode',
+    'swap_infinity_container_filter_items',
+    'set_entity_energy_property',
+    'set_equipment_energy_property',
+    'set_linked_container_link_i_d',
 }
 
 local trusted_denied = {
@@ -96,7 +106,6 @@ local guest_denied = {
     'launch_rocket',
     'set_rocket_silo_send_to_orbit_automated_mode',
     'create_space_platform',
-    'instantly_create_space_platform',
     'cancel_delete_space_platform',
     'providing_to_other_platforms',
     -- other ways to turn a machine, change its recipe or empty its pipes; setting a recipe stays allowed, so that Guests can build production (owner decision)
