@@ -78,21 +78,28 @@ local function parse_preference(value)
         if name:lower() == value:lower() then return name end
     end
 end
-DataSavingPreference:set_default('All')
+DataSavingPreference:set_default('All', true) -- stored even when it is the default, so that choosing it is remembered
 DataSavingPreference:set_metadata{
     name = {'expcore-data.preference'},
     tooltip = {'expcore-data.preference-tooltip'},
     value_tooltip ={'expcore-data.preference-value-tooltip'}
 }
 
---- Sets your data saving preference
+--- Sets your data saving preference; saved at once, so that it does not depend on how the session ends.
+-- Saving replaces the stored data, so this also removes what the preference does not cover. The local copy stays
+-- complete until the player leaves, so going back to a higher preference before then restores it
 -- @command set-data-preference
 Commands.new_command('set-preference', 'Allows you to set your data saving preference')
 :set_flag('player_only') -- refused from the server console (rcon has no player)
 :add_param('option', false, 'string-options', PreferenceEnum)
 :register(function(player, option)
     DataSavingPreference:set(player, option)
-    return {'expcore-data.set-preference', option}
+    local player_data = PlayerData:raw_get(player.name)
+    -- not loaded yet: DataSavingPreference:on_load keeps the choice when the data arrives
+    if not player_data or player_data.valid ~= true then return {'expcore-data.set-preference-pending', option} end
+    PlayerData:save(player)
+    if option == 'All' then return {'expcore-data.set-preference', option} end
+    return {'expcore-data.set-preference-lower', option}
 end)
 
 --- Gets your data saving preference
@@ -204,9 +211,11 @@ PlayerData:on_save(function(player_name, player_data)
 end)
 
 --- Check your data preference when your data loads, and display it.
--- An unknown value becomes the default: a lower one would remove saved data that can't be brought back
-DataSavingPreference:on_load(function(player_name, dataPreference)
-    if is_placeholder_load() then return end -- the real preference is not known yet
+-- An unknown value becomes the default: a lower one would remove saved data that can't be brought back.
+-- A preference chosen before the data loaded is newer than the stored one and is kept
+DataSavingPreference:on_load(function(player_name, dataPreference, chosen_preference)
+    if is_placeholder_load() then return chosen_preference end -- the stored preference is not known yet
+    if chosen_preference ~= nil then dataPreference = chosen_preference end
     local preference = parse_preference(dataPreference) or DataSavingPreference.default
     if dataPreference ~= nil and preference ~= dataPreference then
         log('Player data: read the saving preference "'..tostring(dataPreference)..'" of '..player_name..' as '..preference)
@@ -216,13 +225,16 @@ DataSavingPreference:on_load(function(player_name, dataPreference)
     return dataPreference ~= nil and preference or nil
 end)
 
---- Clear the local data of a player, but keep the statistics of a session whose data never loaded: nothing
--- of it was saved, and the statistics are added to the real ones by the next load (see Statistics:on_load).
--- Settings are dropped, the saved ones are more likely to be what the player wants
+--- Clear the local data of a player, but keep the statistics and the chosen saving preference of a session whose
+-- data never loaded: nothing of it was saved, and the next load adds the statistics to the real ones (see
+-- Statistics:on_load) and keeps the preference. Settings are dropped, the player was told they would not be saved
 local function clear_player_data(player_name)
     local held_data = PlayerData:raw_get(player_name)
-    if held_data and held_data.valid ~= true and held_data.Statistics and next(held_data.Statistics) then
-        PlayerData:raw_set(player_name, { Statistics = held_data.Statistics })
+    if held_data and held_data.valid ~= true then
+        PlayerData:raw_set(player_name, {
+            Statistics = held_data.Statistics,
+            DataSavingPreference = held_data.DataSavingPreference
+        })
     else
         PlayerData:raw_set(player_name)
     end

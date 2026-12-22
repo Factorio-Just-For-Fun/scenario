@@ -154,6 +154,10 @@ local function deep_copy(value)
     for key, v in pairs(value) do rtn[key] = deep_copy(v) end
     return rtn
 end
+-- the real one tells a LuaPlayer from a table by type(), and the players here are tables
+local Game = require 'utils.game'
+Game.get_player_from_any = function(player) return type(player) == 'table' and player or players[player] end
+
 package.preload['util'] = function()
     rawset(table, 'deepcopy', deep_copy)
     return { table = { deepcopy = deep_copy } }

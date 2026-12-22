@@ -197,4 +197,36 @@ test('PD-017: a save with no data is not written', function()
     equal(#Harness.lines('ext/datastore.out', 'save SaveTest'), 0, 'saves')
 end)
 
+test('PD-009: a preference chosen before the data loads is kept', function()
+    for _, choice in ipairs{ 'Required', 'All' } do
+        local stored = choice == 'All' and 'Required' or 'All'
+        for _, rejoin in ipairs{ false, true } do
+            local player = joined_player()
+            Harness.command(player, 'set-preference', choice)
+            equal(player.printed[1], 'expcore-data.set-preference-pending', 'reply')
+            Harness.advance(300)
+            if rejoin then
+                Harness.leave(player)
+                Harness.join(player)
+            end
+            answer(player, { DataSavingPreference = stored, Statistics = { Playtime = 1 } })
+            Harness.leave(player)
+            equal(#saves(player), 1, 'saves')
+            equal(saves(player)[1].DataSavingPreference, choice, 'saved preference')
+            equal(saves(player)[1].Statistics ~= nil, choice == 'All', 'Statistics saved')
+        end
+    end
+end)
+
+test('PD-009, PD-010: a chosen preference is saved at once and can be undone before leaving', function()
+    local player = joined_player()
+    answer(player, { Statistics = { Playtime = 7 } })
+    Harness.command(player, 'set-preference', 'Required')
+    equal(saves(player)[1].DataSavingPreference, 'Required', 'saved preference')
+    equal(saves(player)[1].Statistics, nil, 'Statistics')
+    Harness.command(player, 'set-preference', 'All')
+    equal(saves(player)[2].DataSavingPreference, 'All', 'saved preference after undoing')
+    equal(saves(player)[2].Statistics.Playtime, 7, 'Statistics after undoing')
+end)
+
 Harness.finish()
