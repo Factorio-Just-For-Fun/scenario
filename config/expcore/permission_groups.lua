@@ -75,6 +75,10 @@ local guest_denied = {
     'drag_train_schedule_interrupt',
     'edit_interrupt',
     'remove_train_interrupt',
+    -- wires and power switches: removing one wire or flipping one switch can cut the power of the whole factory
+    'wire_dragging',
+    'switch_power_switch_state',
+    'toggle_selected_entity',
 }
 
 --- Trusted role group (Supporter, Veteran)
