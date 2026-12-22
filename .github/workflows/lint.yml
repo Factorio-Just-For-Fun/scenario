@@ -25,6 +25,34 @@ jobs:
       - name: Run the player data tests
         run: lua5.3 tests/player_data.lua
 
+  contract:
+    name: contract with the Control bot
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Its test/contract.test.js runs tests/contract.lua from here against the bot
+      - name: Checkout Control
+        uses: actions/checkout@v7
+        with:
+          repository: Factorio-Just-For-Fun/Control
+          path: .smoke/Control
+
+      - name: Install Lua
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lua5.3
+
+      - name: Run the contract test
+        working-directory: .smoke/Control
+        run: |
+          npm ci
+          node --test test/contract.test.js
+        env:
+          SCENARIO_DIR: ${{ github.workspace }}
+          LUA: lua5.3
+
   smoke-test:
     name: smoke test (headless Factorio)
     runs-on: ubuntu-latest

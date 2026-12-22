@@ -77,7 +77,9 @@ and talks to the scenario through files and RCON:
 - Discord chat is sent with `/sc game.print(...)`; the bot's string escaping is
   written against the scenario's command parsing and `sanitize_chat_string`.
 
-Changing any of these formats needs a matching change in Control. Only servers
+Changing any of these formats needs a matching change in Control.
+`tests/contract.lua` feeds what this repo writes to Control's contract test
+(`npm test` in `../Control`, also run by CI here), which fails when they differ. Only servers
 marked `scenario` in the bot's settings use them.
 
 ## Conventions
