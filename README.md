@@ -55,7 +55,7 @@ When the service is present:
 
 * **Jail** (`/jail`, `/unjail`): a jailed player loses their roles until unjailed and is moved to the `Restricted` permission group, so they can chat but not act in the world. Of the commands, they keep only `/list-roles` and the data preference commands (`/preference`, `/set-preference`, `/save-data`), plus the player list. The list is the Jail role's `allow{}` in `config/expcore/roles.lua`.
 * **Report jail**: a player is jailed automatically when at least two reports against them have not yet been acted on, from players who are Regular or above and online. The reported player has to be online and below Supporter. Reports that led to a jail stop counting once the player is unjailed; they stay listed for staff in `/get-reports`.
-* **Protection jail**: removing protected entities repeatedly jails a player on the third repeat violation. Leaving and rejoining does not reset the count.
+* **Protection jail**: a Guest who removes or destroys protected entities that others built (boilers, generators, offshore pumps, power switches and so on) gets a strike for every 3 within 20 minutes, and is jailed on the third strike. Removing one rocket silo, nuclear reactor or fusion reactor jails at once. Strikes are forgotten 24 hours of game time after the last one; leaving and rejoining does not reset them. The numbers are in `config/protection.lua`.
 * **AFK kick**: every 5 minutes the server checks for an active player (input within the last 10 minutes). If none has been seen for 30 minutes, everyone is kicked. The timings are in `config/afk_kick.lua`.
 
 ## Contributing

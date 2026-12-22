@@ -609,6 +609,19 @@ test('TB-016: destroying a protected entity counts like removing it', function()
     equal(removals_until_jail(new_player(), of_owner, die(function() end)), nil, 'by nobody')
 end)
 
+test('TB-020: the ninth boiler or the first reactor leads to jail, old strikes are forgotten', function()
+    local owner = new_player('Regular')
+    local function boiler() return built('boiler', owner) end
+    equal(removals_until_jail(new_player(), boiler), 9, 'boilers')
+    equal(removals_until_jail(new_player(), function() return built('reactor', owner) end), 1, 'nuclear reactors')
+    equal(removals_until_jail(new_player(), function() return built('rocket-silo', owner) end), 1, 'rocket silos')
+    local player = new_player()
+    for _ = 1, 8 do remove(player, boiler()) end
+    game.tick = game.tick + 25*216000
+    Engine.advance(18000 - game.tick % 18000) -- protection.lua forgets old removals every 5 minutes
+    equal(removals_until_jail(player, boiler), 9, 'boilers after a day')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

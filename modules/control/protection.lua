@@ -14,6 +14,7 @@ local EntityProtection = {
         -- @event on_repeat_violation
         -- @tparam number player_index the player index of the player who got mined the entities
         -- @tparam LuaEntity entity the last entity which was mined
+        -- @tparam boolean severe true when this entity alone is reason enough to act, see always_trigger_repeat_names
         on_repeat_violation = script.generate_event_name(),
     }
 }
@@ -87,9 +88,10 @@ local function count_removal(player, entity)
     player_repeats.last = game.tick -- when this player last hit a protected entity
     player_repeats.count = player_repeats.count + 1 -- protected entities hit in the current streak
 
-    if check_always_trigger_repeat(entity) or player_repeats.count >= config.repeat_count then
+    local severe = check_always_trigger_repeat(entity)
+    if severe or player_repeats.count >= config.repeat_count then
         player_repeats.count = 0 -- Reset to avoid spamming of events
-        script.raise_event(EntityProtection.events.on_repeat_violation, { player_index = player.index, entity = entity })
+        script.raise_event(EntityProtection.events.on_repeat_violation, { player_index = player.index, entity = entity, severe = severe })
     end
 end
 
