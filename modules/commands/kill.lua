@@ -22,7 +22,7 @@ Commands.new_command('kill', {'expcom-kill.description'})
 end}
 :register(function(player, action_player)
     -- rcon has no player, so a target must be given
-    if not action_player then return Commands.error('A player must be given when run from the server console') end
+    if not action_player then return Commands.error{'expcore-commands.console-needs-player'} end
     if player == action_player then
         local character = player.character
         if character and character.valid and character.health > 0 then

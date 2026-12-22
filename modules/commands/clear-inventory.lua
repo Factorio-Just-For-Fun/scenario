@@ -18,12 +18,12 @@ Commands.new_command('clear-inventory', {'expcom-clr-inv.description'})
   local inv = player.get_main_inventory()
   if not inv then
     -- nil when the target has no character (ghost/spectator)
-    return Commands.error('clear-inventory: could not get the players inventory')
+    return Commands.error{'expcom-clr-inv.no-inventory'}
   end
   -- moves the stacks into nearby chests; move_items_stack removes what it moved from the inventory itself
   local _, moved_all = move_items_stack(inv, player.physical_surface, player.physical_position)
   if not moved_all then
     -- items that could not be placed stay in the inventory rather than being destroyed
-    return Commands.error('clear-inventory: not every item could be moved into a chest, the rest were left in the inventory')
+    return Commands.error{'expcom-clr-inv.not-all-moved'}
   end
 end)

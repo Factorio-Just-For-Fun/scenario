@@ -95,5 +95,5 @@ Commands.new_command('bring', {'expcom-tp.description-bring'})
         -- return if the teleport failed
         return Commands.error{'expcom-tp.no-position-found'}
     end
-    from_player.print('Come here my friend')
+    from_player.print{'expcom-tp.brought'}
 end)

@@ -114,7 +114,7 @@ end}
 :register(function(player, action_player)
     if not action_player then
         -- rcon has no player, so a target must be given
-        return Commands.error('A player must be given when run from the server console')
+        return Commands.error{'expcore-commands.console-needs-player'}
     elseif player and action_player.index == player.index then
         -- no player given so removes your tag
         clear_tag(action_player)
