@@ -285,7 +285,7 @@ end
 
 -- Top-flow button (power armor icon) that toggles the panel; only visible if the role allows 'gui/playerdata'
 Gui.left_toolbar_button('item/power-armor-mk2', 'Player Data GUI', pd_container, function(player)
-	return Roles.player_allowed(player, 'gui/playerdata')
+    return Roles.player_allowed(player, 'gui/playerdata')
 end)
 :on_event(Gui.events.on_toolbar_button_toggled, function(player, _, event)
     -- the panel is drawn with placeholder values, so fill it in when it is opened

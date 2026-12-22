@@ -505,26 +505,26 @@ move_items_stack(game.player.get_main_inventory())
 
 ]]
 function Common.move_items_stack(items, surface, position, radius, chest_type)
-	chest_type = chest_type or 'steel-chest'
-	surface = surface or game.surfaces[1]
+    chest_type = chest_type or 'steel-chest'
+    surface = surface or game.surfaces[1]
 
-	if position and type(position) ~= 'table' then
+    if position and type(position) ~= 'table' then
         return nil, false
     end
 
-	-- items may be a plain array of stacks or a LuaInventory (userdata)
-	if type(items) ~= 'table' and type(items) ~= 'userdata' then
+    -- items may be a plain array of stacks or a LuaInventory (userdata)
+    if type(items) ~= 'table' and type(items) ~= 'userdata' then
         return nil, false
     end
 
-	-- Finds all chests of the given type; only neutral ones, as those are the ones this function creates,
-	-- so player-owned chests in the area are never filled
-	local p = position or {x=0, y=0}
-	local r = radius or 32
-	-- existing iron chests are reused as well, not just the target chest type
-	local entities = surface.find_entities_filtered{area={{p.x - r, p.y - r}, {p.x + r, p.y + r}}, name={chest_type, 'iron-chest'}, force='neutral'} or {}
-	local count = #entities
-	local current = 0
+    -- Finds all chests of the given type; only neutral ones, as those are the ones this function creates,
+    -- so player-owned chests in the area are never filled
+    local p = position or {x=0, y=0}
+    local r = radius or 32
+    -- existing iron chests are reused as well, not just the target chest type
+    local entities = surface.find_entities_filtered{area={{p.x - r, p.y - r}, {p.x + r, p.y + r}}, name={chest_type, 'iron-chest'}, force='neutral'} or {}
+    local count = #entities
+    local current = 0
     local last_entity = nil
 
     -- Removes the moved amount from the source stack, so the source only ever holds what was not moved

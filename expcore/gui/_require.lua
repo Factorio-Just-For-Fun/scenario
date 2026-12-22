@@ -133,12 +133,12 @@ local Event = _C.opt_require('utils.event')
 
 -- re-run the top flow auth checks when a player's roles change
 if Roles and Event then
-	Event.add(Roles.events.on_role_assigned, function(e)
-		Gui.update_top_flow(game.get_player(e.player_index))
-	end)
-	Event.add(Roles.events.on_role_unassigned, function(e)
-		Gui.update_top_flow(game.get_player(e.player_index))
-	end)
+    Event.add(Roles.events.on_role_assigned, function(e)
+        Gui.update_top_flow(game.get_player(e.player_index))
+    end)
+    Event.add(Roles.events.on_role_unassigned, function(e)
+        Gui.update_top_flow(game.get_player(e.player_index))
+    end)
 end
 
 

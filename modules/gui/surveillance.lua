@@ -146,7 +146,7 @@ end)
 
 -- Top-flow button (radar icon) that toggles the panel; only visible if the role allows 'gui/surveillance'
 Gui.left_toolbar_button('entity/radar', {'surveillance.main-tooltip'}, cctv_container, function(player)
-	return Roles.player_allowed(player, 'gui/surveillance')
+    return Roles.player_allowed(player, 'gui/surveillance')
 end)
 
 --[[-- Refresh the connected-players dropdowns in every player's panel
