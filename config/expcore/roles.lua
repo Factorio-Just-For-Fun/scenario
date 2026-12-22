@@ -95,7 +95,7 @@ Roles.new_role('Supporter')
     'command/return'
 }
 
--- hours10 = 10 hours in ticks (player.online_time is per-session ticks);
+-- hours10 = 10 hours in ticks (player.online_time is ticks played on this map, all sessions);
 -- hours25_min = 25 hours expressed in minutes, the unit stats.Playtime/AfkTime use (cumulative)
 local hours10, hours25_min = 10*216000, 25*60
 Roles.new_role('Veteran')
@@ -124,7 +124,7 @@ Roles.new_role('Veteran')
 end)
 
 --- Standard User Roles
--- hours3 = 3 hours in ticks (player.online_time is per-session ticks);
+-- hours3 = 3 hours in ticks (player.online_time is ticks played on this map, all sessions);
 -- hours5_min = 5 hours expressed in minutes, the unit stats.Playtime/AfkTime use (cumulative)
 local hours3, hours5_min = 3*216000, 5*60
 Roles.new_role('Regular')
