@@ -15,6 +15,8 @@
 #                     or ./.smoke/factorio); downloaded if bin/x64/factorio is missing
 #   FACTORIO_VERSION  version to download (default: stable)
 #   TICK_SECONDS      how long each phase runs once in game (default: 15)
+#   GAME_PORT         UDP port for the game (default: 34197); change both to run beside another server
+#   RCON_PORT         TCP port for the console (default: 27015)
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -23,7 +25,8 @@ factorio_dir=${FACTORIO_DIR:-$work_dir/factorio}
 version=${FACTORIO_VERSION:-stable}
 tick_seconds=${TICK_SECONDS:-15}
 scenario_name=fjff
-rcon_port=27015
+game_port=${GAME_PORT:-34197}
+rcon_port=${RCON_PORT:-27015}
 rcon_password=smoke-test
 rcon="python3 $repo_root/.github/scripts/rcon.py 127.0.0.1 $rcon_port $rcon_password"
 log_dir=$work_dir/logs
@@ -92,7 +95,7 @@ start_server() {
     local log=$1; shift
     "$binary" "$@" \
         --server-settings "$settings" \
-        --rcon-port "$rcon_port" --rcon-password "$rcon_password" \
+        --port "$game_port" --rcon-port "$rcon_port" --rcon-password "$rcon_password" \
         > "$log" 2>&1 &
     server_pid=$!
     # wait for the map to be running
