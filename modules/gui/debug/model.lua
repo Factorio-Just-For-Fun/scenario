@@ -1,8 +1,5 @@
-local Gui = require 'utils.gui' --- @dep utils.gui
 local table = require 'overrides.table' --- @dep overrides.table
 
--- Optional element-name map (utils.gui does not currently define `names`, so this is nil and the raw name is used)
-local gui_names = Gui.names
 local type = type
 local concat = table.concat
 local inspect = table.inspect
@@ -87,9 +84,7 @@ local function inspect_process(item)
 
         return concat(luaEntity)
     elseif obj_type == 'LuaGuiElement' then
-        local name = item.name
-        -- resolve the element name via Gui.names when available
-        luaGuiElement[2] = gui_names and gui_names[name] or name or 'nil'
+        luaGuiElement[2] = item.name or 'nil'
 
         return concat(luaGuiElement)
     else
