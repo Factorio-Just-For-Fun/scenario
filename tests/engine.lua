@@ -121,7 +121,7 @@ end
 ----- Script, events and storage -----
 
 storage = {}
-local handlers, nth_tick_handlers, on_init = {}, {}, nil
+local handlers, nth_tick_handlers, event_filters, on_init = {}, {}, {}, nil
 local next_event = 1000
 
 script = strict('LuaBootstrap', {
@@ -129,6 +129,10 @@ script = strict('LuaBootstrap', {
     on_init = function(handler) on_init = handler end,
     on_load = function() end,
     on_event = function(id, handler) handlers[id] = handler end,
+    set_event_filter = function(id, filters)
+        if not handlers[id] then error('no handler for the event') end
+        event_filters[id] = filters
+    end,
     on_nth_tick = function(tick, handler) nth_tick_handlers[tick] = handler end,
     generate_event_name = function() next_event = next_event + 1 return next_event end,
     raise_event = function(id, event) Engine.raise(id, event) end,
@@ -159,7 +163,13 @@ defines.riding = { acceleration = defines_group('acceleration'), direction = def
 function Engine.raise(id, event)
     event = event or {}
     event.name, event.tick = id, game.tick
-    if handlers[id] then handlers[id](event) end
+    if not handlers[id] then return end
+    if event_filters[id] then -- only filters on the type are known here
+        local matches = false
+        for _, filter in ipairs(event_filters[id]) do matches = matches or filter.type == event.entity.type end
+        if not matches then return end
+    end
+    handlers[id](event)
 end
 
 --- Run the game for some ticks
@@ -261,6 +271,7 @@ function Engine.new_player(name)
     local index = #players + 1
     local player
     local character = strict('LuaEntity', {
+        get_health_ratio = function() return 1 end, get_radius = function() return 0.4 end, surface = nauvis, position = { x = 0, y = 0 },
         valid = true, health = 250, selected_gun_index = 1, name = 'character', type = 'character',
         get_inventory = function() return {} end,
         die = function() player.character, player.ticks_to_respawn = nil, 600 end,
@@ -291,6 +302,7 @@ function Engine.new_player(name)
     player = strict('LuaPlayer', fields, {
         'character', 'ticks_to_respawn', 'vehicle', 'physical_vehicle', 'selected', 'opened', 'cursor_stack', 'hub',
     })
+    character.player, character.force = player, force
     players[index] = player
     Engine.raise(defines.events.on_player_created, { player_index = index })
     return player

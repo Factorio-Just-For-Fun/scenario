@@ -1,6 +1,7 @@
 
 local Event = require 'utils.event' ---@dep utils.event
 local Global = require 'utils.global' ---@dep utils.global
+local PlayerDamage = require 'modules.control.player-damage' --- @dep modules.control.player-damage
 local config = require 'config.statistics' ---@dep config.statistics
 local format_time = _C.format_time
 local floor = math.floor
@@ -167,15 +168,12 @@ end
 --- (non-neutral) force, incremented by the final (post-mitigation) damage amount.
 if config.DamageDealt then
     local stat = Statistics:combine('DamageDealt')
-    -- on_entity_damaged: only count damage dealt by a character (player)
-    Event.add(defines.events.on_entity_damaged, function(event)
-        local character = event.cause -- Check character is valid
-        if not character or not character.valid or character.type ~= 'character' then return end
-        local player = character.player -- Check player is valid
+    -- only count damage dealt by a character (player), to the types of entity listed in player-damage.lua
+    PlayerDamage.on_damage(function(event, entity, attacker)
+        local player = attacker and attacker.player -- Check player is valid
         if not player or not player.valid or not player.connected then return end
-        local entity = event.entity -- Check entity is valid
         -- skip friendly-fire and neutral entities
-        if not entity.valid or entity.force == player.force or entity.force.name == 'neutral' then return end
+        if entity.force == player.force or entity.force.name == 'neutral' then return end
         stat:increment(player, floor(event.final_damage_amount))
     end)
 end

@@ -32,6 +32,7 @@ commands = { commands = {}, game_commands = {}, add_command = function() end }
 script = {
     generate_event_name = function() return {} end,
     raise_event = function(id, event) Harness.raise(id, event) end,
+    set_event_filter = function() end,
 }
 table_size = function(tbl)
     local size = 0

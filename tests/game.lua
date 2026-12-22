@@ -243,6 +243,41 @@ test('RT-003: the log lines of one tick are written at once', function()
     equal(select(2, Engine.files[1].text:gsub('[^\n]*,built_entity,nauvis,stone%-wall,%d,0,0,0\n', '')), 3, 'lines')
 end)
 
+--- An entity that can be hit, mined or marked
+local function entity(kind, fields)
+    fields = fields or {}
+    fields.name, fields.type, fields.valid = fields.name or kind, kind, true
+    fields.force = fields.force or { name = 'enemy', valid = true }
+    fields.surface, fields.position = game.surfaces.nauvis, fields.position or { x = 0, y = 0 }
+    fields.surface_index = 1
+    fields.health, fields.get_health_ratio, fields.get_radius = 50, function() return 0.5 end, function() return 1 end
+    fields.to_be_deconstructed = fields.to_be_deconstructed or function() return false end
+    return fields
+end
+local function hit(target, cause, amount)
+    Engine.raise(defines.events.on_entity_damaged, {
+        entity = target, cause = cause, final_damage_amount = amount, original_damage_amount = amount,
+    })
+end
+
+test('RT-004: damage by and to players is counted and shown, other damage is not', function()
+    local player, popups = new_player(), 0
+    answer(player)
+    player.create_local_flying_text = function() popups = popups + 1 end
+    hit(entity('unit'), player.character, 10.7)
+    equal(PlayerData.Statistics:get(player).DamageDealt, 10, 'damage dealt')
+    equal(popups, 1, 'popups')
+    Engine.advance(60)
+    hit(player.character, entity('unit'), 5)
+    equal(popups, 2, 'popups after being hit')
+    Engine.advance(60)
+    hit(entity('unit'), entity('ammo-turret'), 5)
+    hit(entity('unit'), nil, 5)
+    hit(entity('wall'), player.character, 5)
+    equal(popups, 2, 'popups after damage without a player')
+    equal(PlayerData.Statistics:get(player).DamageDealt, 10, 'damage dealt after that')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

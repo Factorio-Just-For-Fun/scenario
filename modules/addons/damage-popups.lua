@@ -3,22 +3,16 @@
 -- @addon Damage-Popups
 
 local Game = require 'utils.game' --- @dep utils.game
-local Event = require 'utils.event' --- @dep utils.event
+local PlayerDamage = require 'modules.control.player-damage' --- @dep modules.control.player-damage
 local config = require 'config.popup_messages' --- @dep config.popup_messages
 
---- on_entity_damaged: any entity just took damage. Shows the target's remaining health
---- when a player (character) is hit, or the damage dealt when a player hits something else.
-Event.add(defines.events.on_entity_damaged, function(event)
-    local entity = event.entity
-    local cause = event.cause
-
-    -- Decide whether there is anything to show before doing any other work: this event fires for every
-    -- damaged entity on the map (turrets vs biters, worms, ...), and almost none of them involve a character
+--- Shows the remaining health when a player (character) is hit, or the damage dealt when a player hits an enemy
+PlayerDamage.on_damage(function(event, entity, attacker)
     local message
-    if entity.name == 'character' then
+    if entity.type == 'character' then
         if not config.show_player_health then return end
         message = {'damage-popup.player-health', math.floor(entity.health)}
-    elseif cause and cause.valid and cause.name == 'character' and config.show_player_damage then
+    elseif attacker and config.show_player_damage then
         message = {'damage-popup.player-damage', math.floor(event.original_damage_amount)}
     else
         return
