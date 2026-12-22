@@ -6,7 +6,7 @@ local ignore = {tokens = true, globals = true, data_store = true, datastores = t
 -- Browsing the scenario's storage table.
 -- Thin browse_view variant: one entry per storage key; values are read lazily at click time
 -- (by key)
-return browse_view('global', function()
+return browse_view('storage', function()
     local entries = {}
     for key in pairs(storage) do
         if not ignore[key] then
