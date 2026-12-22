@@ -6,13 +6,13 @@
 @usage--- Using Role System (assignment):
 --When a map first starts you will want to define on mass all the players you expect to join and the roles to give them:
 Roles.override_player_roles{
-    Cooldude2606 = {'Owner', 'Admin', 'Member'},
-    NotCooldude2606 = {'Member'}
+    Cooldude2606 = {'Administrator', 'Moderator', 'Regular'},
+    NotCooldude2606 = {'Regular'}
 }
 
 --Once the game is running you still want to be able to give role and remove them which is when you would use:
-Roles.assign_player(player, 'Admin', by_player_name) -- this will give the "Admin" role to the player
-Roles.unassign_player(player, {'Admin', 'Moderator'}, by_player_name) -- this will remove "Admin" and "Moderator" role in one go
+Roles.assign_player(player, 'Moderator', by_player_name) -- this will give the "Moderator" role to the player
+Roles.unassign_player(player, {'Moderator', 'Veteran'}, by_player_name) -- this will remove "Moderator" and "Veteran" role in one go
 
 @usage--- Using Role System (role testing):
 --To comparer two players you can comparer the index of they highest roles, can be used when you want to allow a "write" down type system:
@@ -22,11 +22,12 @@ Roles.get_player_highest_role(playerOne).index < Roles.get_player_highest_role(p
 Roles.get_player_roles(player) -- the return is an array that can be looped over however this is not in particular order
 
 --Finally you may want to test if a player has a certain role, flag or action allowed which is when you would use:
-Roles.player_has_role(player, 'Admin') -- you can provide a role name if you only want a name based system
+Roles.player_has_role(player, 'Moderator') -- you can provide a role name if you only want a name based system
 Roles.player_has_flag(player, 'is_donator') -- your roles can be grouped together with flags such as is_donator
 Roles.player_allowed(player, 'game modifiers') -- or you can have an action based system where each action is something the player can do
 
 @usage--- Example Flag Define:
+--nb: is_donator is only an example, no role in config/expcore/roles.lua has this flag
 --Flags can be used to group multiple roles and actions under one catch all, for example if you want a piece of code to only
 --be active for your donators then you would add a "is_donator" flag to all your donator roles and then in the code test if
 --a player has that tag present:
