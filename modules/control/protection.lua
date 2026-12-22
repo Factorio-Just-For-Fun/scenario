@@ -51,6 +51,9 @@ Global.register(builders, function(tbl)
     builders = tbl
 end)
 
+-- The types of entity a player can drive and destroy something with
+local vehicle_types = { ['car'] = true, ['spider-vehicle'] = true, ['locomotive'] = true }
+
 ----- Local Functions -----
 
 --- Check if an entity is protected (its name or type is in the always_protected config)
@@ -97,6 +100,22 @@ end
 --- is not used because it also fires when the entity stays, e.g. each time a player with a full inventory tries.
 Event.add(defines.events.on_player_mined_entity, function(event)
     count_removal(game.get_player(event.player_index), event.entity)
+end)
+
+--- Destroying an entity of your own force counts like removing it, whether with a weapon or by driving into it. What a
+--- player marks for robots is not counted here: those without the bypass permission can't mark what others built, see
+--- modules/addons/orders.lua
+Event.add(defines.events.on_entity_died, function(event)
+    local entity, cause = event.entity, event.cause
+    -- most deaths are those of enemies and most causes are turrets, so check the entity first
+    if not entity.valid or not is_protected(entity) or not cause or not cause.valid then return end
+    local character = cause
+    if cause.type ~= 'character' then
+        character = vehicle_types[cause.type] and cause.get_driver() or nil
+    end
+    -- the driver is a player instead of a character when they have none, e.g. in the map editor
+    local player = character and (character.is_player() and character or character.player)
+    if player and entity.force == player.force then count_removal(player, entity) end
 end)
 
 --- Remember who built a protected entity; for one built by a robot that is who placed the ghost

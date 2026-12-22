@@ -592,6 +592,23 @@ test('TB-019: a protected entity belongs to who built it, not to who changed it 
     equal(removals_until_jail(guest, function() return built('boiler', owner, guest) end) ~= nil, true, 'those of others')
 end)
 
+test('TB-016: destroying a protected entity counts like removing it', function()
+    local owner = new_player('Regular')
+    local function of_owner() return built('boiler', owner) end
+    local function die(cause_of)
+        return function(player, target)
+            Engine.raise(defines.events.on_entity_died, { entity = target, cause = cause_of(player) })
+        end
+    end
+    local by_hand = removals_until_jail(new_player(), of_owner)
+    local function grenade(player) return player.character end
+    local function tank(player) return entity('car', { get_driver = function() return player.character end }) end
+    equal(removals_until_jail(new_player(), of_owner, die(grenade)), by_hand, 'with a grenade')
+    equal(removals_until_jail(new_player(), of_owner, die(tank)), by_hand, 'with a tank')
+    equal(removals_until_jail(new_player(), of_owner, die(function() return entity('unit') end)), nil, 'by a biter')
+    equal(removals_until_jail(new_player(), of_owner, die(function() end)), nil, 'by nobody')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

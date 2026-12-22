@@ -274,7 +274,7 @@ function Engine.new_player(name)
     local player
     local character = strict('LuaEntity', {
         get_health_ratio = function() return 1 end, get_radius = function() return 0.4 end, surface = nauvis, position = { x = 0, y = 0 },
-        valid = true, health = 250, selected_gun_index = 1, name = 'character', type = 'character',
+        valid = true, health = 250, selected_gun_index = 1, name = 'character', type = 'character', is_player = function() return false end,
         get_inventory = function() return {} end,
         die = function() player.character, player.ticks_to_respawn = nil, 600 end,
     })
