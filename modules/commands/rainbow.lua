@@ -4,6 +4,7 @@
 ]]
 
 local Commands = require 'expcore.commands' --- @dep expcore.commands
+local Mutes = require 'modules.control.mutes' --- @dep modules.control.mutes
 local format_chat_colour = _C.format_chat_colour --- @dep expcore.common
 local get_actor_name = _C.get_actor_name --- @dep expcore.common
 
@@ -60,6 +61,7 @@ Commands.new_command('rainbow', {'expcom-rainbow.description'})
 :add_param('message', false)
 :enable_auto_concat()
 :register(function(player, message)
+    if Mutes.is_muted(player) then return Commands.error{'expcore-commands.muted'} end
     local player_name = get_actor_name(player)
     local player_color = player and player.color or nil
     -- hue advances across the full 3-primary cycle over the whole message length (capped at 1 for short messages)

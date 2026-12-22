@@ -508,6 +508,22 @@ test('TB-011: only those who can act on a report see its reason', function()
     equal(Reports.count_reports(other), 1, 'a report on somebody who just left')
 end)
 
+test('TB-012: a muted player can not talk through commands, and no command shows chat tags', function()
+    local player = new_player('Regular')
+    local function says(command)
+        local before = #Engine.printed
+        Engine.command(player, command, 'hello [color=red]there[/color]')
+        return Engine.printed[before + 1]
+    end
+    equal(says('me'), '* '..player.name..' hello there *', '/me')
+    equal(says('rainbow') ~= nil, true, '/rainbow')
+    Engine.raise(defines.events.on_player_muted, { player_index = player.index })
+    equal(says('me'), nil, '/me while muted')
+    equal(says('rainbow'), nil, '/rainbow while muted')
+    Engine.raise(defines.events.on_player_unmuted, { player_index = player.index })
+    equal(says('me') ~= nil, true, '/me after an unmute')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true
