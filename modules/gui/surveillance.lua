@@ -160,20 +160,7 @@ local function gui_update()
             local frame = Gui.get_left_element(player, cctv_container)
             for i = 1, 2 do
                 local dropdown = frame.container.scroll['cctv_st_' .. i].buttons.table[cctv_player.name]
-
-                -- Replacing the items resets selected_index to 0, so restore the selection by name
-                local old_index = dropdown.selected_index
-                local selected_name = old_index > 0 and dropdown.get_item(old_index) or nil
-                dropdown.items = player_list
-
-                local new_index = 0
-                for index, name in ipairs(player_list) do
-                    if name == selected_name then
-                        new_index = index
-                        break
-                    end
-                end
-                dropdown.selected_index = new_index
+                Gui.set_dropdown_items(dropdown, player_list)
             end
         end
     end

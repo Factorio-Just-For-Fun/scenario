@@ -57,3 +57,29 @@ function Gui.sprite_style(size, padding, style)
     style.width = size
     return style
 end
+
+--[[-- Replace the items of a drop-down and keep the selected item selected, setting items alone resets the selection
+@tparam LuaGuiElement dropdown the drop-down to change
+@tparam table items the new items, an array of strings
+@treturn number the new selected index, 0 when the selected item is not in the new items
+@treturn ?string the item that was selected before, nil when there was none
+
+@usage-- Updating a list of players
+Gui.set_dropdown_items(dropdown, _C.connected_player_names())
+
+]]
+function Gui.set_dropdown_items(dropdown, items)
+    local old_index = dropdown.selected_index
+    local selected_item = old_index > 0 and dropdown.get_item(old_index) or nil
+    dropdown.items = items
+
+    local new_index = 0
+    for index, item in ipairs(items) do
+        if item == selected_item then
+            new_index = index
+            break
+        end
+    end
+    dropdown.selected_index = new_index
+    return new_index, selected_item
+end

@@ -174,6 +174,27 @@ test('BUG-021: the toolbar menu can be opened after a role change with no favour
     equal(button.visible, true, 'the button that opens the menu')
 end)
 
+test('the player lists keep their selection when players join and leave', function()
+    local before = { new_player(), new_player() }
+    local player, other = new_player('Moderator'), new_player()
+    answer(player)
+    local function dropdown(file, name)
+        for _, element in ipairs(Engine.elements(panel(player, file))) do
+            if element.type == 'drop-down' and table.array_contains(element.items, name) then return element end
+        end
+    end
+    for index_before, file in ipairs{ 'modules/gui/surveillance', 'modules/gui/playerdata' } do
+        local list = dropdown(file, other.name)
+        for index, name in ipairs(list.items) do
+            if name == other.name then Engine.select(list, index) end
+        end
+        Engine.leave(before[index_before]) -- moves the names after it up
+        equal(list.get_item(list.selected_index), other.name, 'selection in '..file)
+    end
+    Engine.leave(other)
+    equal(dropdown('modules/gui/surveillance', player.name).selected_index, 0, 'selection after they left')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true
