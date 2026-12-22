@@ -32,8 +32,9 @@ Commands.new_command('repair', {'expcom-repair.description'})
                     -- 2.x ghosts carry no marker telling a destroyed entity from a placed blueprint
                     -- (time_to_live is not readable on ghosts), so every ghost in range is revived
                     if not config.disallow[ghost.ghost_name] then
-                        revive_count = revive_count+1
-                        ghost.revive()
+                        -- no entity is returned when it could not be revived, e.g. when something is in the way
+                        local _, entity = ghost.revive()
+                        if entity then revive_count = revive_count+1 end
                     end
                 end
             end
