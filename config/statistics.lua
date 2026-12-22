@@ -16,7 +16,7 @@ return {
     Kills = true, --- @setting Kills If kills are tracked for a player, includes all kills not on same force or neutral
     RocketsLaunched = true, --- @setting RocketsLaunched If the number of rockets launched should be tracked, done for all players on the force
     ResearchCompleted = true, --- @setting ResearchCompleted If the number of researches completed should be tracked, done for all players on the force
-    counters = { --- @setting counters Simple statistics that just go up by one each time an event happens
+    counters = { --- @setting counters Simple statistics that just go up by one each time an event happens, whatever the event holds: a brush stroke of tiles or a stack picked up counts once; the names shown to players say so (locale data.cfg, and statLabels in Control)
         MachinesBuilt = e.on_built_entity,
         MapTagsMade = e.on_chart_tag_added,
         ChatMessages = e.on_console_chat,
