@@ -32,9 +32,15 @@ mkdir -p "$work_dir" "$log_dir"
 # ---- Install the headless server ------------------------------------------------------------
 binary=$factorio_dir/bin/x64/factorio
 if [ ! -x "$binary" ]; then
-    echo "Downloading Factorio headless ($version)"
-    curl -fsSL -o "$work_dir/headless.tar.xz" "https://factorio.com/get-download/$version/headless/linux64"
-    tar -xJf "$work_dir/headless.tar.xz" -C "$(dirname "$factorio_dir")"
+    # CI caches the archive of a numbered version; an incomplete one is never left under its final name
+    archive=$work_dir/headless-$version.tar.xz
+    case $version in stable|experimental) rm -f "$archive" ;; esac # these change
+    if [ ! -f "$archive" ]; then
+        echo "Downloading Factorio headless ($version)"
+        curl -fsSL --retry 3 -o "$archive.part" "https://factorio.com/get-download/$version/headless/linux64"
+        mv "$archive.part" "$archive"
+    fi
+    tar -xJf "$archive" -C "$(dirname "$factorio_dir")"
 fi
 "$binary" --version | head -n 1
 

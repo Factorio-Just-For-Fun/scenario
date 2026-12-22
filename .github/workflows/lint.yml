@@ -2,12 +2,15 @@ name: Lint
 
 on:
   push:
+    branches: [hard-fork] # a branch with a pull request would run everything twice
   pull_request:
+  workflow_dispatch: # for a branch without one
 
 jobs:
   luacheck:
     name: luacheck
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -34,6 +37,7 @@ jobs:
   contract:
     name: contract with the Control bot
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -62,15 +66,23 @@ jobs:
   smoke-test:
     name: smoke test (headless Factorio)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Pinned so a new Factorio release can't break CI without a change here; bump deliberately
+      FACTORIO_VERSION: 2.1.25
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # so a slow or unreachable factorio.com does not fail the test; the script downloads it if it is missing
+      - name: Cache the headless server
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/headless-${{ env.FACTORIO_VERSION }}.tar.xz
+          key: factorio-headless-${{ env.FACTORIO_VERSION }}
+
       - name: Run smoke test
         run: .github/scripts/smoke-test.sh
-        env:
-          # Pinned so a new Factorio release can't break CI without a change here; bump deliberately
-          FACTORIO_VERSION: 2.1.25
 
       - name: Upload server logs
         if: always()
