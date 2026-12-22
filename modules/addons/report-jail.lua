@@ -24,9 +24,8 @@ local function is_at_least(player, role_name)
     return Roles.get_player_highest_role(player).index <= Roles.get_role_by_name(role_name).index
 end
 
---- on_player_reported (raised by modules/control/reports whenever a report is added):
---- check whether the reported player has now crossed the jail threshold
-Event.add(Reports.events.on_player_reported, function(event)
+--- Check whether a player has crossed the jail threshold, and jail them if so
+local function check_reports(event)
     local player = game.get_player(event.player_index)
     if not player.connected or is_at_least(player, 'Supporter') then return end
     local reports = Reports.get_reports(player)
@@ -55,4 +54,9 @@ Event.add(Reports.events.on_player_reported, function(event)
             game.print{'report-jail.jail', player_name_color}
         end
     end
-end)
+end
+
+--- on_player_reported is raised by modules/control/reports whenever a report is added. A player can also be reported just
+--- after they left, that is checked when they return
+Event.add(Reports.events.on_player_reported, check_reports)
+Event.add(defines.events.on_player_joined_game, check_reports)

@@ -697,6 +697,22 @@ test('an entity without a known builder belongs to its last user', function()
     equal(removals_until_jail(guest, revived(owner)), 9, 'those of others')
 end)
 
+test('a player reported after they left is jailed when they return', function()
+    local Reports = require 'modules.control.reports'
+    local a, b, target = new_player('Regular'), new_player('Regular'), new_player()
+    Engine.leave(target)
+    for _, reporter in ipairs{ a, b } do Reports.report_player(target, reporter.name, 'test') end
+    equal(in_jail(target), false, 'in jail while offline')
+    Engine.join(target)
+    Engine.advance(5)
+    equal(in_jail(target), true, 'in jail after returning')
+    equal(target.permission_group.name, 'Restricted', 'group')
+    Jail.unjail_player(target, 'Someone')
+    Engine.leave(target)
+    Engine.join(target)
+    equal(in_jail(target), false, 'in jail again for the same reports')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true
