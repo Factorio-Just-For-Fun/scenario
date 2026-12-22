@@ -5,7 +5,7 @@
 
 @usage--- Full code example, see below for explanation
 Commands.new_command('repeat-name', 'Will repeat you name a number of times in chat.')
-:add_param('repeat-count', 'number-range-int', 1, 5) -- required int in range 1 to 5 inclusive
+:add_param('repeat-count', 'integer-range', 1, 5) -- required int in range 1 to 5 inclusive
 :add_param('smiley', true, function(input, player, reject) -- optional boolean default false
     if not input then return end
     input = input:lower()
@@ -38,8 +38,8 @@ end)
 Commands.new_command('repeat-name', 'Will repeat you name a number of times in chat.')
 
 -- Now for our first param, we have named it "repeat-count" and it will be a required value, between 1 and 5 inclusive:
--- By using "number-range-int" we are saying to use this parser to convert our input text, common ones exist in config.expcore.command_general_parse
-:add_param('repeat-count', 'number-range-int', 1, 5)
+-- By using "integer-range" we are saying to use this parser to convert our input text, common ones exist in config.expcore.command_general_parse
+:add_param('repeat-count', 'integer-range', 1, 5)
 
 -- Our second param needs a custom parser, meaning it isnt defined with add_parser, this is an option for when it is unlikely for
 -- any other command to use the same input type. In the example it is a boolean type and we are just showing it here as part of the example.
@@ -152,9 +152,9 @@ end)
 -- This module should be paired with a general command parse but you may want to create your own.
 
 -- For our example we will create a parse to accept only integer numbers in a given range:
--- 1) we will give it the name "number-range-int" this is the "type" that the input is expected to be
+-- 1) we will give it the name "integer-range" this is the "type" that the input is expected to be
 -- 2) when we define the type we will also define the min and max of the range so we can use the function more than once
-:add_param('repeat_count', 'number-range-int', 5, 10) -- "repeat_count" is a required "number-range-int" in a range 5 to 10 inclusive
+:add_param('repeat_count', 'integer-range', 5, 10) -- "repeat_count" is a required "integer-range" in a range 5 to 10 inclusive
 
 -- The command parse will be passed 3 arguments plus any other which you define, in our case:
 -- 1) input - the input that has been given by the user for this param, the role of this function is to transform this value
@@ -175,11 +175,11 @@ end)
 -- It should be noted that if you want to expand on an existing parse you can use Commands.parse(type, input, player, reject)
 -- this function will either return a new value for the input or nil, if it is nil you should return nil to prevent duplicate
 -- error messages to the user:
-input = Commands.parse('number-int', input, player, reject)
+input = Commands.parse('integer', input, player, reject)
 if not input then return end -- nil check
 
 -- Example Code:
-Commands.add_parse('number-range-int', function(input, player, reject, range_min, range_max)
+Commands.add_parse('integer-range', function(input, player, reject, range_min, range_max)
     local rtn = tonumber(input) and math.floor(tonumber(input)) or nil -- converts input to number
     if not rtn or rtn < range_min or rtn > range_max then
         -- the input is either not a number or is outside the range
@@ -300,7 +300,7 @@ nb: this is not required as you can use the callback directly this just allows i
 @treturn boolean Was the parse added, will be false if the name is already used
 
 @usage-- Adding a parse to validate integers in a given range
-Commands.add_parse('number-range-int', function(input, player, reject, range_min, range_max)
+Commands.add_parse('integer-range', function(input, player, reject, range_min, range_max)
     local rtn = tonumber(input) and math.floor(tonumber(input)) or nil -- converts input to number
     if not rtn or rtn < range_min or rtn > range_max then
         -- The input is either not a number or is outside the range
@@ -332,7 +332,7 @@ Commands.add_parse('number', function(input, player, reject)
     return reject('Input must be a number value')
 end)
 
-Commands.add_parse('number-int', function(input, player, reject)
+Commands.add_parse('integer', function(input, player, reject)
     local number = Commands.parse('number', input, player, reject)
     if not number then return end
     return math.floor(number)
@@ -390,7 +390,7 @@ end
 @treturn table Pass through to allow more functions to be called
 
 @usage-- Adding a required param which has a parser pre-defined
-command:add_param('repeat-count', 'number-range-int', 1, 5)
+command:add_param('repeat-count', 'integer-range', 1, 5)
 
 @usage-- Adding an optional param which has a custom parse, see Commands.add_parse for details
 command:add_param('smiley', true, function(input, player, reject)
