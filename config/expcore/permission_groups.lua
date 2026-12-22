@@ -103,6 +103,14 @@ local guest_denied = {
     'flip_entity',
     'paste_entity_settings',
     'flush_opened_entity_fluid_system',
+    -- research and the names shared by the whole team
+    'start_research',
+    'move_research',
+    'change_research_condition',
+    'drag_research_condition',
+    'set_research_finished_stops_game',
+    'delete_logistic_group',
+    'set_logistic_network_name',
 }
 
 --- Trusted role group (Supporter, Veteran)
