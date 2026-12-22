@@ -231,6 +231,12 @@ Event.add(defines.events.on_player_left_game, function(event)
         local list = get_open_table(player)
         if list then remove_player_base(list, event.player_index) end
     end
+
+    -- Their own list is drawn again when they return: until then it would only make the save larger
+    local player = game.players[event.player_index]
+    if Gui.left_flow_loaded(player, player_list_container) then
+        Gui.get_left_element(player, player_list_container).container.scroll.table.clear()
+    end
 end)
 
 --- Redraw the whole list of one player, sorted by role, with fresh times

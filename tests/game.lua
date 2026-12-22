@@ -324,6 +324,16 @@ test('RT-007: the player list only redraws the rows that changed', function()
     equal(table.concat(listed(c), ' '), a.name..' '..b.name..' '..c.name, 'the list of who joined')
 end)
 
+test('RT-011: the player list of somebody who left is empty', function()
+    local player = new_player()
+    equal(#listed(player) > 0, true, 'rows while playing')
+    Engine.leave(player)
+    equal(#listed(player), 0, 'rows after leaving')
+    Engine.join(player)
+    Engine.advance(2)
+    equal(#listed(player), #game.connected_players, 'rows after returning')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true
