@@ -37,6 +37,9 @@ end
 --- colour, else a random one (re-rolling until it is not in the disallow list).
 PlayerColours:on_load(function(player_name, player_colour)
     if not player_colour then
+        -- a colour was already picked if this follows a failed load, don't change it again mid session
+        local held_data = PlayerData.All:raw_get(player_name)
+        if held_data and held_data.valid == false then return end
         local preset = config.players[player_name]
         if preset then
             player_colour = {preset, lighten(preset)} -- [main colour, lightened chat colour]

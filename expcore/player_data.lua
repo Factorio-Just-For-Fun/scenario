@@ -115,6 +115,12 @@ end
 -- together to get over a short fault, then once a minute for as long as the player stays
 local retry_delay, retry_delay_long, short_retries = 10, 60, 6
 
+--- Convert real seconds to ticks at the current game speed: the external service answers in real time, so a
+-- fixed number of ticks would be too short to wait when the game runs fast (see /game-speed)
+local function seconds_to_ticks(seconds)
+    return math.max(1, math.ceil(seconds * 60 * game.speed))
+end
+
 --- True while player is still in the session that started on join_tick and their data has not loaded.
 -- Timeouts are never cancelled, so each checks this: the player may have left, or left and rejoined since
 -- (a newer join recorded a different tick)
@@ -133,17 +139,17 @@ retry_request = Async.register(function(player, join_tick, attempt)
     if not is_waiting_for_data(player, join_tick) then return end
     PlayerData:request(player, join_tick)
     local delay = attempt < short_retries and retry_delay or retry_delay_long
-    Async.wait(delay * 60, retry_request, player, join_tick, attempt + 1)
+    Async.wait(seconds_to_ticks(delay), retry_request, player, join_tick, attempt + 1)
 end)
 
---- Async function called after 5 seconds (300 ticks) with no player data loaded;
+--- Async function called 5 seconds after a join with no player data loaded;
 -- tells the player the load failed, ingests a {"valid":false} placeholder as if it were the external data, so a
 -- later successful load can detect it and announce the restore, and starts requesting the data again
 -- join_tick is the tick of the join that queued this check
 local check_data_loaded = Async.register(function(player, join_tick)
     if not is_waiting_for_data(player, join_tick) then return end
     player.print{'expcore-data.data-failed'}
-    Async.wait(retry_delay * 60, retry_request, player, join_tick, 1)
+    Async.wait(seconds_to_ticks(retry_delay), retry_request, player, join_tick, 1)
     loading_placeholder = true
     local success, err = pcall(Datastore.ingest, 'request', 'PlayerData', player.name, '{"valid":false}')
     loading_placeholder = false
@@ -189,6 +195,7 @@ end)
 
 --- Display your data preference when your data loads
 DataSavingPreference:on_load(function(player_name, dataPreference)
+    if is_placeholder_load() then return end -- the real preference is not known yet
     local player = game.players[player_name]
     if not player then return end -- data for a name that has never joined this map
     player.print{'expcore-data.get-preference', dataPreference or DataSavingPreference.default}
@@ -214,7 +221,7 @@ Event.add(defines.events.on_player_joined_game, function(event)
     storage.player_data_join_ticks = join_ticks
     join_ticks[player.index] = game.tick
     -- If the data has not loaded within 5 seconds, check_data_loaded reports the failure
-    Async.wait(300, check_data_loaded, player, game.tick)
+    Async.wait(seconds_to_ticks(5), check_data_loaded, player, game.tick)
     -- Drop any locally stored data from a previous session so it is not mistaken for loaded data
     clear_player_data(player.name)
     -- Write a 'request' line to ext/datastore.out; the external datastore pipe answers it

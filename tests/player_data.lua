@@ -141,4 +141,31 @@ test('PD-002: statistics of a session that never loaded are added to the next on
     equal(Playtime:get(player), 105, 'Playtime is added only once')
 end)
 
+test('PD-007: the load timeout is 5 real seconds at any game speed', function()
+    for _, speed in ipairs{0.2, 1, 8} do
+        game.speed = speed
+        local player = joined_player()
+        Harness.advance(300 * speed - 1)
+        equal(#player.printed, 0, 'messages before the timeout at speed '..speed)
+        Harness.advance(1)
+        equal(player.printed[1], 'expcore-data.data-failed', 'message at the timeout at speed '..speed)
+        Harness.leave(player)
+    end
+    game.speed = 1
+end)
+
+test('PD-007: a late load shows the custom join message and greets only once', function()
+    local player = joined_player()
+    Harness.advance(300)
+    equal(player.printed, { 'expcore-data.data-failed', 'join-message.greet' }, 'messages at the timeout')
+    local color = player.color
+    answer(player, { Settings = { JoinMessage = 'Hello' } })
+    equal(Harness.printed, { 'Hello' }, 'broadcast')
+    equal(player.color == color, true, 'colour kept')
+    local plain = joined_player()
+    Harness.advance(300)
+    answer(plain, {})
+    equal(plain.printed, { 'expcore-data.data-failed', 'join-message.greet', 'expcore-data.get-preference', 'expcore-data.data-restore' }, 'messages')
+end)
+
 Harness.finish()

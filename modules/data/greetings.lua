@@ -14,8 +14,9 @@ local sanitize_chat_string = _C.sanitize_chat_string --- @dep expcore.common
 local Event = require 'utils.event' --- @dep utils.event
 local Global = require 'utils.global' --- @dep utils.global
 
---- Players greeted this session: player data can load twice (the timed-out placeholder, then the real data)
---- or arrive after the player has left, and each of those must not greet again
+--- Players greeted this session, since player data can load twice (the timed-out placeholder, then the real data):
+--- 'custom' after a custom message, 'default' after the default welcome. A default welcome shown for the
+--- placeholder can still be followed by the player's custom message, nothing else greets twice
 local greeted = {}
 Global.register(greeted, function(tbl)
     greeted = tbl
@@ -29,10 +30,9 @@ end)
 --- per-player message from config.join_messages, then a default welcome if there is none at all.
 CustomMessages:on_load(function(player_name, player_message)
     local player = game.players[player_name]
-    if not player or not player.connected or greeted[player_name] then
+    if not player or not player.connected or greeted[player_name] == 'custom' then
         return
     end
-    greeted[player_name] = true
     -- the stored message comes from the external data service: apply the /join-message rules again
     if type(player_message) == 'string' then
         player_message = sanitize_chat_string(player_message):sub(1, 255)
@@ -42,8 +42,10 @@ CustomMessages:on_load(function(player_name, player_message)
     end
     local custom_message = player_message or config[player_name]
     if custom_message then
+        greeted[player_name] = 'custom'
         game.print(custom_message, {color = player.color}) -- broadcast to everyone, in the joining player's colour
-    else
+    elseif not greeted[player_name] then
+        greeted[player_name] = 'default'
         player.print{'join-message.greet', {'links.discord'}} -- no custom message: only they see the default welcome
     end
 end)
