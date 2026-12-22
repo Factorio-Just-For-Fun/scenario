@@ -309,4 +309,18 @@ test('QL-003: script errors are sent to the staff channel, once per place', func
     equal(Harness.decode(sent()[5]).tick, nil, 'an error in on_load')
 end)
 
+test('RT-005: increment adds up, with and without somebody listening for the change', function()
+    local plain, watched = Datastore.connect('IncrementPlain'), Datastore.connect('IncrementWatched')
+    local seen = 0
+    watched:on_update(function() seen = seen + 1 end)
+    for _, root in ipairs{ plain, watched } do
+        local child = root:combine('Stats'):combine('Count')
+        equal(child:increment('Someone'), 1, 'the first')
+        equal(child:increment('Someone', 5), 6, 'with an amount')
+        equal(child:increment('Someone', -2), 4, 'down')
+        equal(root:get('Someone').Stats.Count, 4, 'stored value')
+    end
+    equal(seen >= 3, true, 'updates seen')
+end)
+
 Harness.finish()

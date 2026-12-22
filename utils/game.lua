@@ -54,9 +54,10 @@ end
 ]]
 function Game.print_floating_text(surface, position, text, color)
     color = color or Color.white
+    local surface_index = surface.index
     -- local flying text is per-player, so only show it to players on the same surface as the spawn point
     for _, player in pairs(game.connected_players) do
-        if player.surface_index == surface.index then
+        if player.surface_index == surface_index then
             player.create_local_flying_text({text=text, color=color, position=position})
         end
     end

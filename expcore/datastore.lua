@@ -456,14 +456,37 @@ function Datastore:set(key, value)
     return value
 end
 
+--- Internal, Whether changing a value in this datastore calls an on_update handler, of its own or of a parent
+local function has_update_handler(datastore)
+    while datastore do
+        if rawget(datastore, 'events').on_update then return true end
+        datastore = rawget(datastore, 'parent')
+    end
+    return false
+end
+
 --[[-- Increment the value in local storage, only works for number values and starts from 0 when there is none, will trigger on_update
 @tparam any key The key that you want to increment the value of, must be a string unless a serializer is set
 @tparam[opt=1] number delta The amount that you want to increment the value by, can be negative or a decimal
 ]]
 function Datastore:increment(key, delta)
     key = self:serialize(key)
-    local value = self:raw_get(key) or 0
-    return self:set(key, value + (delta or 1))
+    if next(self.children) or has_update_handler(self) then
+        local value = self:raw_get(key) or 0
+        return self:set(key, value + (delta or 1))
+    end
+
+    -- Nobody is told about the change, as with every statistic: find the table that holds the value once and change it
+    -- there. This runs for every entity a player builds, mines or marks, and for every tile they walk
+    local parent, field, data = self.parent, key
+    if parent then
+        data, field = parent:raw_get(key, true), self.value_name
+    else
+        data = root_data(self)
+    end
+    local value = (data[field] or 0) + (delta or 1)
+    if value == self.default and not self.allow_set_to_default then data[field] = nil else data[field] = value end
+    return value
 end
 
 local update_error = logging_handler('update')
