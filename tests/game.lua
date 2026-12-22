@@ -461,6 +461,28 @@ test('TB-008: a player is never in a group that allows more than their role', fu
     equal(player.permission_group.name, 'Restricted', 'group in the tick they are jailed')
 end)
 
+test('TB-009: jail cancels what the player marked for robots', function()
+    local player, areas, upgrades = new_player('Regular'), {}, 0
+    local nauvis = game.surfaces.nauvis
+    local cancel, find = nauvis.cancel_deconstruct_area, nauvis.find_entities_filtered
+    nauvis.cancel_deconstruct_area = function(options) table.insert(areas, options.area) end
+    nauvis.find_entities_filtered = function(filter)
+        return filter.to_be_upgraded and { { cancel_upgrade = function() upgrades = upgrades + 1 end } } or {}
+    end
+    local function mark(name, x, y)
+        Engine.raise(defines.events[name], { player_index = player.index, entity = entity('wall', { position = { x = x, y = y } }) })
+    end
+    mark('on_marked_for_deconstruction', 0, 0) -- long ago
+    Engine.advance(31*3600)
+    for x = 1, 5 do mark('on_marked_for_deconstruction', x, -x) end
+    mark('on_marked_for_upgrade', 9, 9)
+    Jail.jail_player(player, 'Someone')
+    equal(#areas, 1, 'areas')
+    equal(table.concat({ areas[1][1][1], areas[1][1][2], areas[1][2][1], areas[1][2][2] }, ' '), '0.9 -5.1 5.1 -0.9', 'the area')
+    equal(upgrades, 1, 'upgrades')
+    nauvis.cancel_deconstruct_area, nauvis.find_entities_filtered = cancel, find
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

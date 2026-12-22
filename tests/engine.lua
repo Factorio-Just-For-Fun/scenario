@@ -215,7 +215,7 @@ local nauvis = strict('LuaSurface', {
     map_gen_settings = { autoplace_controls = { ['enemy-base'] = { size = 1 } } },
     find_non_colliding_position = function(_, position) return position end,
     find_entities_filtered = function() return {} end,
-    count_entities_filtered = function() return 0 end,
+    count_entities_filtered = function() return 0 end, cancel_deconstruct_area = function() end,
     get_tile = function() return { name = 'grass' } end,
     create_entity = function() return { valid = true } end,
 }, { 'platform' })
