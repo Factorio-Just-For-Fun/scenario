@@ -158,9 +158,8 @@ function Gui.update_top_flow(player)
     if not Gui.top_flow_has_visible_elements(player) then
         -- None are visible so hide the top_flow and its show button
         Gui.toggle_top_flow(player, false)
-        local left_flow = Gui.get_left_flow(player)
-        local show_button = left_flow.gui_core_buttons[show_top_flow]
-        show_button.visible = false
+        local core_buttons = Gui.get_left_flow(player).gui_core_buttons
+        if core_buttons then core_buttons[show_top_flow].visible = false end
     end
 end
 
@@ -200,12 +199,10 @@ function Gui.toggle_top_flow(player, state)
     local top_flow = Gui.get_top_flow(player).parent
     if state == nil then state = not top_flow.visible end
 
-    -- Get the show button for the top flow
-    local left_flow = Gui.get_left_flow(player)
-    local show_button = left_flow.gui_core_buttons[show_top_flow]
-
-    -- Change the visibility of the top flow and show top flow button
-    show_button.visible = not state
+    -- Change the visibility of the top flow and show top flow button; the button does not exist yet when this is
+    -- called during on_player_created, and is then added hidden
+    local core_buttons = Gui.get_left_flow(player).gui_core_buttons
+    if core_buttons then core_buttons[show_top_flow].visible = not state end
     top_flow.visible = state
 
     return state
