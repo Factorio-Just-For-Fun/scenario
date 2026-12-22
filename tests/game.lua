@@ -728,6 +728,28 @@ test('a player reported after they left is jailed when they return', function()
     equal(in_jail(target), false, 'in jail again for the same reports')
 end)
 
+test('the camera shows where staff look only to staff', function()
+    for _, player in ipairs{ table.unpack(game.connected_players) } do Engine.leave(player) end
+    local veteran, staff, regular = new_player('Veteran'), new_player('Moderator'), new_player('Regular')
+    for _, player in ipairs{ veteran, staff, regular } do player.position = { x = 100, y = 100 } end -- looking away
+    local function shown(viewer, index)
+        local container = panel(viewer, 'modules/gui/surveillance')
+        if not container.visible then container = open(viewer, 'modules/gui/surveillance') end
+        local camera, dropdowns = container.container.scroll.cctv_st_1, {}
+        for _, element in ipairs(Engine.elements(camera)) do
+            if element.type == 'drop-down' then table.insert(dropdowns, element) end
+        end
+        Engine.select(dropdowns[1], index)
+        Engine.select(dropdowns[2], 1) -- enabled
+        Engine.select(dropdowns[3], 4) -- player view
+        Engine.advance(1)
+        return camera.cctv_display.position.x == 100 and 'view' or 'body'
+    end
+    equal(shown(veteran, 2), 'body', 'staff for a Veteran')
+    equal(shown(veteran, 3), 'view', 'a Regular for a Veteran')
+    equal(shown(staff, 2), 'view', 'staff for staff')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true

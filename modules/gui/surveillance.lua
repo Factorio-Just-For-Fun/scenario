@@ -5,6 +5,7 @@ local Gui = require 'expcore.gui' --- @dep expcore.gui
 local Roles = require 'expcore.roles' --- @dep expcore.roles
 local Event = require 'utils.event' --- @dep utils.event
 local Global = require 'utils.global' --- @dep utils.global
+local PlayerView = require 'modules.control.player-view' --- @dep modules.control.player-view
 local connected_player_names = _C.connected_player_names --- @dep expcore.common
 
 -- Dropdown listing the connected players, used to pick who the camera follows
@@ -198,13 +199,14 @@ Event.add(defines.events.on_tick, function(_)
                     local dropdown = controls[cctv_player.name]
                     local selected_index = dropdown.selected_index
                     local selected_player = selected_index > 0 and game.players[dropdown.get_item(selected_index)]
-                    if selected_player and switch_index == 4 then
+                    if selected_player and switch_index == 4 and PlayerView.may_see(player, selected_player) then
                         -- position/surface_index: where the player is looking, which follows their map (remote) view
                         display.position = selected_player.position
                         display.surface_index = selected_player.surface_index
 
                     elseif selected_player then
-                        -- physical_*: follow the player's character, not where their map (remote) view is looking
+                        -- physical_*: follow the player's character, not where their map (remote) view is looking;
+                        -- also in 'player view' mode when the viewer may not see where this player looks
                         display.position = selected_player.physical_position
                         display.surface_index = selected_player.physical_surface_index
 
