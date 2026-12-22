@@ -123,4 +123,22 @@ test('PD-003: an answer to a request from an earlier session is ignored', functi
     equal(Datastore.ingest('request', 'PlayerData', player.name, '{}', tostring(game.tick)), 'loaded', 'new answer')
 end)
 
+test('PD-002: statistics of a session that never loaded are added to the next one', function()
+    local player = joined_player()
+    Harness.advance(3600 * 5) -- five minutes, Playtime counts one per minute
+    PlayerData.Settings.JoinMessage:set(player, 'Lost')
+    Harness.leave(player)
+    equal(#saves(player), 0, 'saves without loaded data')
+    Harness.join(player)
+    answer(player, { Statistics = { Playtime = 100, JoinCount = 1 } })
+    Harness.leave(player)
+    local saved = saves(player)[1]
+    equal(saved.Statistics.Playtime, 105, 'Playtime')
+    equal(saved.Statistics.JoinCount, 3, 'JoinCount')
+    equal((saved.Settings or {}).JoinMessage, nil, 'JoinMessage')
+    Harness.join(player)
+    answer(player, saved)
+    equal(Playtime:get(player), 105, 'Playtime is added only once')
+end)
+
 Harness.finish()
