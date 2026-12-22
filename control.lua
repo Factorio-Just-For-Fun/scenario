@@ -4,7 +4,7 @@
 -- all files which are loaded (including the config files) are present in ./config/_file_loader.lua
 -- this file is the landing point for all scenarios please DO NOT edit directly, further comments are to aid development
 
-log('[START] -----| Explosive Gaming Scenario Loader |-----')
+log('[START] -----| FJFF Scenario Loader |-----')
 log('[INFO] Setting up lua environment')
 
 -- Require the global overrides
@@ -63,4 +63,4 @@ log('[INFO] All files loaded with 0 errors')
 log('[INFO] Require Overwrite! No more requires can be made!')
 require 'overrides.require'
 
-log('[END] -----| Explosive Gaming Scenario Loader |-----')
+log('[END] -----| FJFF Scenario Loader |-----')
