@@ -4,6 +4,8 @@
 ]]
 
 local Commands = require 'expcore.commands' --- @dep expcore.commands
+local Event = require 'utils.event' --- @dep utils.event
+local Global = require 'utils.global' --- @dep utils.global
 require 'config.expcore.command_general_parse'
 
 --- Kills every unit owned by the 'enemy' force, on all surfaces
@@ -17,7 +19,24 @@ Commands.new_command('kill-biters', {'expcom-enemy.description-kill'})
     return Commands.success
 end)
 
---- Destroys every 'enemy' force unit on one surface and disables enemy-base spawning there
+--- The enemies /remove-biters still has to remove, the last of the list first. A map can have tens of thousands, too
+-- many to destroy in one tick
+local removals = {}
+Global.register(removals, function(tbl)
+    removals = tbl
+end)
+local removals_per_tick = 100
+
+Event.add(defines.events.on_tick, function()
+    for index = #removals, math.max(1, #removals - removals_per_tick + 1), -1 do
+        local entity = removals[index]
+        removals[index] = nil
+        if entity.valid then entity.destroy() end
+    end
+end)
+
+--- Destroys everything of the 'enemy' force on one surface, over the next ticks,
+-- and disables enemy-base spawning there
 -- @command remove-biters
 -- @tparam[opt=caller's surface] LuaSurface surface the surface to clear (defaults to the surface the caller stands on)
 -- nb: admin only (admin_only flag) and requires the command/remove-biters role permission
@@ -30,10 +49,14 @@ Commands.new_command('remove-biters', {'expcom-enemy.description-remove'})
 end}
 :register(function(_, surface)
     if not surface then return Commands.error{'expcore-commands.reject-surface'} end
-    local removed_count = 0
-    for _, entity in pairs(surface.find_entities_filtered({force='enemy'})) do
-        if entity.valid and entity.destroy() then removed_count = removed_count + 1 end
+    -- the spawners are added last so that they go first, before they make more
+    local enemies, spawners = surface.find_entities_filtered{force='enemy'}, {}
+    for _, entity in pairs(enemies) do
+        local list = entity.type == 'unit-spawner' and spawners or removals
+        list[#list + 1] = entity
     end
+    for _, entity in ipairs(spawners) do removals[#removals + 1] = entity end
+    local removed_count = #enemies
 
     -- autoplace_controls is per-surface map gen settings, so this only stops new bases on this surface;
     -- map_gen_settings returns a copy, so modify it and assign it back. Surfaces without one of these

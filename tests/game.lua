@@ -391,6 +391,25 @@ test('RT-008: an open camera follows its player, a closed one does not', functio
     equal(panel(viewer, 'modules/gui/surveillance'), false, 'the panel without the role')
 end)
 
+test('RT-009: /remove-biters removes everything over the next ticks, spawners first', function()
+    local enemies, destroyed = {}, {}
+    for index = 1, 250 do
+        enemies[index] = entity(index % 50 == 0 and 'unit-spawner' or 'unit', {
+            destroy = function() table.insert(destroyed, enemies[index].type) return true end
+        })
+    end
+    local find = game.surfaces.nauvis.find_entities_filtered
+    game.surfaces.nauvis.find_entities_filtered = function() return enemies end
+    Engine.command(nil, 'remove-biters', 'nauvis')
+    game.surfaces.nauvis.find_entities_filtered = find
+    equal(#destroyed, 0, 'removed by the command itself')
+    Engine.advance(1)
+    equal(#destroyed, 100, 'removed in one tick')
+    equal(table.concat(destroyed, ' ', 1, 6), ('unit-spawner '):rep(5)..'unit', 'order')
+    Engine.advance(5)
+    equal(#destroyed, 250, 'removed in the end')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true
