@@ -5,7 +5,7 @@
 #   2. load that save (on_load), run console commands again, tick, save again
 #   3. load the re-saved map once more
 #
-# Any Lua error in the server output, a command answering "Internal Error", a server that exits early,
+# Any Lua error in the server output, a command that does not answer as expected, a server that exits early,
 # or a save that is not written fails the run. Saving also proves storage holds nothing unsaveable
 # (e.g. functions). No player ever joins, so the commands exercise the server-console (player == nil)
 # paths: commands that need a player must refuse cleanly rather than error.
@@ -141,40 +141,68 @@ latest_save() {
 # Scenario commands run from the server console. Each must answer without an internal error; the
 # ones with a bad target or no player must reject cleanly. /interface also stores a value in its
 # persistent env (checked by the save) and must refuse to store a function.
+# Each is followed by a text that its answer must contain.
 console_commands=(
     '/list-roles'
+        'Moderator'
     '/get-reports'
+        'The following players have reports'
     '/save-players'
+        'Saved the data of 0 of 0'
     '/game-speed 1'
+        'Command Complete'
     '/search iron-plate'
+        'No players have'
     '/search-online iron-plate'
+        'No players have'
     '/kill-biters'
+        'Command Complete'
     '/remove-biters nauvis'
+        'enemies on nauvis and stopped'
     '/interface if game.planets.gleba then game.planets.gleba.create_surface() end return "gleba"'
+        'Command Complete'
     '/remove-biters gleba'
+        'enemies on gleba and stopped'
     '/interface local c = game.surfaces.gleba and game.surfaces.gleba.map_gen_settings.autoplace_controls.gleba_enemy_base return "gleba bases: "..(c and tostring(c.size) or "none")'
-    '/interface return 1 + 1'
+        'gleba bases: 0'
+    '/interface return "sum: "..(1 + 1)'
+        'sum: 2'
     '/interface assert(#'"'"'{"a":"","b":"x  y","c":"z"}'"'"' == 27, "quotes were changed")'
+        'Command Complete'
     '/interface smoke_value = {count = 1}'
+        'Command Complete'
     '/interface smoke_func = function() end'
+        'cannot store a function'
     '/rpromote NoSuchPlayer Moderator'
+        'Invalid Player Name'
     '/jail NoSuchPlayer smoke test'
+        'Invalid Player Name'
     '/report NoSuchPlayer smoke test'
+        'Invalid Player Name'
     '/home'
+        'only be used by an in-game player'
     '/bring NoSuchPlayer'
+        'only be used by an in-game player'
     '/debug'
+        'only be used by an in-game player'
 )
 
 run_console_commands() {
     local name=$1 log=$2
     local out=$log_dir/$name-rcon.log
-    $rcon "${console_commands[@]}" > "$out" 2>&1 || { cat "$out"; fail "rcon commands failed ($name)"; }
+    local commands=() i
+    for ((i = 0; i < ${#console_commands[@]}; i += 2)); do commands+=("${console_commands[i]}"); done
+    $rcon "${commands[@]}" > "$out" 2>&1 || { cat "$out"; fail "rcon commands failed ($name)"; }
     cat "$out"
+    for ((i = 0; i < ${#console_commands[@]}; i += 2)); do
+        # the lines after "rcon> <command>", up to the next command
+        if ! awk -v command="rcon> ${console_commands[i]//\\/\\\\}" \
+            '/^rcon> / { found = ($0 == command); next } found' "$out" | grep -F -- "${console_commands[i+1]}" > /dev/null; then
+            fail "${console_commands[i]} did not answer with \"${console_commands[i+1]}\" ($name)"
+        fi
+    done
     if grep -n 'Internal Error' "$out"; then
         fail "a console command hit an internal error ($name, lines above)"
-    fi
-    if grep -n 'quotes were changed$' "$out"; then
-        fail "/interface received other text than was sent ($name, lines above)"
     fi
     kill -0 "$server_pid" 2>/dev/null || { cat "$log"; fail "server stopped while running console commands ($name)"; }
 }
