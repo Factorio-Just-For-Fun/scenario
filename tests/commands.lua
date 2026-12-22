@@ -271,4 +271,13 @@ test('BUG-014: the tag of an offline player stays cleared', function()
     equal(player.tag, '- rude', 'a tag set again later')
 end)
 
+test('BUG-007: /jail refuses your own name', function()
+    local player = player_with('Moderator')
+    Harness.command(player, 'jail', player.name..' oops')
+    equal(Roles.player_has_role(player, 'Jail'), false, 'jailed')
+    local target = player_with('Regular')
+    Harness.command(player, 'jail', target.name..' test')
+    equal(Roles.player_has_role(target, 'Jail'), true, 'someone else is jailed')
+end)
+
 Harness.finish()

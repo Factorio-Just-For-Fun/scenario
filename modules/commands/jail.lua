@@ -19,6 +19,8 @@ Commands.new_command('jail', {'expcom-jail.description-jail'})
 :add_param('reason', true)
 :enable_auto_concat()
 :register(function(player, action_player, reason)
+    -- the jail role can not use /unjail, so by mistake they would be stuck until someone else releases them
+    if player and player.index == action_player.index then return Commands.error{'expcom-jail.self'} end
     reason = reason or 'No reason given'
     local action_player_name_color = format_chat_player_name(action_player)
     local by_player_name_color = format_chat_player_name(player)
