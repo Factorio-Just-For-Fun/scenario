@@ -40,6 +40,12 @@ local function format_number_n(n)
 end
 
 local playerStats = PlayerData.Statistics
+
+-- A statistic to divide by: at least 1, since one can be stored as 0 (e.g. after a cancelled deconstruction)
+local function divisor(stat_name, player_name)
+    return math.max(1, playerStats[stat_name]:get(player_name, 1))
+end
+
 -- Stats derived from the raw counters; each division uses a minimum of 1 to avoid divide-by-zero.
 -- inputs lists the statistics each one reads, see the filter below
 local computed_stats = {
@@ -47,42 +53,42 @@ local computed_stats = {
         inputs = {'DamageDealt', 'Deaths'},
         default = format_number_n(0),
         calculate = function(player_name)
-            return format_number_n(playerStats['DamageDealt']:get(player_name, 0) / playerStats['Deaths']:get(player_name, 1))
+            return format_number_n(playerStats['DamageDealt']:get(player_name, 0) / divisor('Deaths', player_name))
         end
     },
     KillDeathRatio = {
         inputs = {'Kills', 'Deaths'},
         default = format_number_n(0),
         calculate = function(player_name)
-            return format_number_n(playerStats['Kills']:get(player_name, 0) / playerStats['Deaths']:get(player_name, 1))
+            return format_number_n(playerStats['Kills']:get(player_name, 0) / divisor('Deaths', player_name))
         end
     },
     SessionTime = {
         inputs = {'Playtime', 'AfkTime', 'JoinCount'},
         default = format_time_short(0),
         calculate = function(player_name)
-            return format_time_short((playerStats['Playtime']:get(player_name, 0) - playerStats['AfkTime']:get(player_name, 0)) / playerStats['JoinCount']:get(player_name, 1))
+            return format_time_short((playerStats['Playtime']:get(player_name, 0) - playerStats['AfkTime']:get(player_name, 0)) / divisor('JoinCount', player_name))
         end
     },
     BuildRatio = {
         inputs = {'MachinesBuilt', 'MachinesRemoved'},
         default = format_number_n(0),
         calculate = function(player_name)
-            return format_number_n(playerStats['MachinesBuilt']:get(player_name, 0) / playerStats['MachinesRemoved']:get(player_name, 1))
+            return format_number_n(playerStats['MachinesBuilt']:get(player_name, 0) / divisor('MachinesRemoved', player_name))
         end
     },
     RocketPerHour = {
         inputs = {'RocketsLaunched', 'Playtime'},
         default = format_number_n(0),
         calculate = function(player_name)
-            return format_number_n(playerStats['RocketsLaunched']:get(player_name, 0) * 60 / playerStats['Playtime']:get(player_name, 1))
+            return format_number_n(playerStats['RocketsLaunched']:get(player_name, 0) * 60 / divisor('Playtime', player_name))
         end
     },
     TreeKillPerMinute = {
         inputs = {'TreesDestroyed', 'Playtime'},
         default = format_number_n(0),
         calculate = function(player_name)
-            return format_number_n(playerStats['TreesDestroyed']:get(player_name, 0) / playerStats['Playtime']:get(player_name, 1))
+            return format_number_n(playerStats['TreesDestroyed']:get(player_name, 0) / divisor('Playtime', player_name))
         end
     },
     NetPlayTime = {
@@ -96,7 +102,7 @@ local computed_stats = {
         inputs = {'AfkTime', 'Playtime'},
         default = format_number_n(0),
         calculate = function(player_name)
-            return format_number_n(playerStats['AfkTime']:get(player_name, 0) * 100 / playerStats['Playtime']:get(player_name, 1))
+            return format_number_n(playerStats['AfkTime']:get(player_name, 0) * 100 / divisor('Playtime', player_name))
         end
     },
 }
