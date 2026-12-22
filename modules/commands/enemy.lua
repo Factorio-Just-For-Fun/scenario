@@ -30,18 +30,26 @@ Commands.new_command('remove-biters', {'expcom-enemy.description-remove'})
 end}
 :register(function(_, surface)
     if not surface then return Commands.error{'expcore-commands.reject-surface'} end
+    local removed_count = 0
     for _, entity in pairs(surface.find_entities_filtered({force='enemy'})) do
-        entity.destroy()
+        if entity.valid and entity.destroy() then removed_count = removed_count + 1 end
     end
 
     -- autoplace_controls is per-surface map gen settings, so this only stops new bases on this surface;
-    -- map_gen_settings returns a copy, so modify it and assign it back. Surfaces without an enemy-base
-    -- control (e.g. Fulgora, Aquilo, space platforms) have nothing to disable.
+    -- map_gen_settings returns a copy, so modify it and assign it back. Surfaces without one of these
+    -- controls (e.g. Fulgora, Aquilo, space platforms) have nothing to disable.
     local map_gen_settings = surface.map_gen_settings
-    local autoplace_controls = map_gen_settings.autoplace_controls
-    if autoplace_controls and autoplace_controls['enemy-base'] then
-        autoplace_controls['enemy-base'].size = 'none'
-        surface.map_gen_settings = map_gen_settings
+    local autoplace_controls = map_gen_settings.autoplace_controls or {}
+    local disabled = false
+    for _, name in ipairs{'enemy-base', 'gleba_enemy_base'} do
+        if autoplace_controls[name] then
+            autoplace_controls[name].size = 'none'
+            disabled = true
+        end
     end
-    return Commands.success
+    if disabled then
+        surface.map_gen_settings = map_gen_settings
+        return Commands.success{'expcom-enemy.removed-disabled', removed_count, surface.name}
+    end
+    return Commands.success{'expcom-enemy.removed', removed_count, surface.name}
 end)
