@@ -190,6 +190,7 @@ function DatastoreManager.connect(datastoreName, saveToDisk)
         value_name = datastoreName,
         save_to_disk = saveToDisk or false,
         serializer = false,
+        accept = false,
         parent = false,
         children = {},
         metadata = {},
@@ -207,6 +208,7 @@ end
 @tparam string datastoreName The name of the datastore that should have the action done to it
 @tparam string key The key of that datastore that is having the action done to it
 @tparam string valueJson The json string for the value being ingested
+@treturn string What was done with the value: 'loaded', or 'ignored' when the datastore did not accept it (see set_accept)
 
 @usage-- Replying to a data request
 Datastore.ingest('request', 'ExampleData', 'TestKey', 'Foo')
@@ -229,9 +231,13 @@ function DatastoreManager.ingest(action, datastoreName, key, valueJson)
             log('[ERROR] '..message)
             error(message, 0)
         end
+        -- Checked before any on_load handler runs, since those already act on the value
+        local accept = rawget(datastore, 'accept')
+        if accept and not accept(key, value) then return 'ignored' end
         local old_value = datastore:raw_get(key)
         value = datastore:raise_event('on_load', key, value, old_value)
         datastore:set(key, value)
+        return 'loaded'
 
     else
         assert(false, 'Datastore ingest error, Unknown action: '..tostring(action))
@@ -442,6 +448,21 @@ end)
 function Datastore:set_serializer(callback)
     assert(type(callback) == 'function', 'Callback must be a function')
     rawset(self, 'serializer', callback)
+end
+
+--[[-- Set a callback that decides if an ingested value is used, without one every value is
+@tparam function callback Called with the key and the ingested value, the value is ignored unless it returns true
+
+@usage-- Only load a value once
+local ExampleData = Datastore.connect('ExampleData')
+ExampleData:set_accept(function(key, value)
+    return ExampleData:raw_get(key) == nil
+end)
+
+]]
+function Datastore:set_accept(callback)
+    assert(type(callback) == 'function', 'Callback must be a function')
+    rawset(self, 'accept', callback)
 end
 
 --[[-- Set a default value to be returned by get if no other default is given, using will mean get will never return nil, set using the default will set to nil to save space

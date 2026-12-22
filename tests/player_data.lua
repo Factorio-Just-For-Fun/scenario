@@ -77,4 +77,13 @@ test('PD-011: an answer that is not a json object is refused and never saved', f
     end
 end)
 
+test('PD-004: a second answer in one session is ignored', function()
+    local player = joined_player()
+    equal(answer(player, { Statistics = { Playtime = 100 } }), 'loaded', 'first answer')
+    Playtime:increment(player)
+    equal(answer(player, { Statistics = { Playtime = 100 } }), 'ignored', 'second answer')
+    Harness.leave(player)
+    equal(saves(player)[1].Statistics.Playtime, 101, 'Playtime')
+end)
+
 Harness.finish()

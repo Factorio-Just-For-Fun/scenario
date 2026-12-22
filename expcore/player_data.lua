@@ -51,6 +51,13 @@ require 'config.expcore.command_general_parse' --- @dep config.expcore.command_g
 local PlayerData = Datastore.connect('PlayerData', true) -- saveToDisk
 PlayerData:set_serializer(Datastore.name_serializer) -- use player name
 
+--- Use an answer only while the player's data has not loaded: a second answer in the same session (a repeated
+-- request, or the bot reading its file again) holds older data than what the player has collected since
+PlayerData:set_accept(function(player_name)
+    local held_data = PlayerData:raw_get(player_name)
+    return not (held_data and held_data.valid == true)
+end)
+
 --- Store and enum for the data saving preference (which data groups get written to disk)
 local DataSavingPreference = PlayerData:combine('DataSavingPreference')
 -- Doubly mapped: index -> name and name -> index; lower index saves more (see on_save)
