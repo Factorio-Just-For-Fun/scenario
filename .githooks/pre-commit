@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pre-commit hook: lint the staged Lua files with luacheck (see .luacheckrc).
+# Pre-commit hook: lint the staged Lua files with luacheck, or every file when .luacheckrc itself is staged.
 #
 # Enable it (per clone) with:
 #   git config core.hooksPath .githooks
@@ -13,14 +13,16 @@ if [ "${SKIP_LINT:-0}" = "1" ]; then
     exit 0
 fi
 
-# Only act when Lua files are staged (quote-safe: filenames with spaces are preserved)
+# Only act when Lua files or the config are staged (quote-safe: filenames with spaces are preserved)
+config_staged=0
 lua_files=()
 while IFS= read -r line; do
     case "$line" in
         *.lua) lua_files+=("$line") ;;
+        .luacheckrc) config_staged=1 ;;
     esac
 done < <(git diff --cached --name-only --diff-filter=ACMR)
-if [ ${#lua_files[@]} -eq 0 ]; then
+if [ ${#lua_files[@]} -eq 0 ] && [ "$config_staged" -eq 0 ]; then
     exit 0
 fi
 
@@ -48,6 +50,11 @@ for f in "${lua_files[@]}"; do
         failed=1
     fi
 done
+
+# A changed config can cause warnings in files that are not staged
+if [ "$config_staged" -eq 1 ] && ! luacheck -q .; then
+    failed=1
+fi
 
 if [ "$failed" -eq 0 ]; then
     echo "pre-commit: luacheck passed"
