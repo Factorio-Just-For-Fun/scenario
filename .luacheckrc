@@ -5,12 +5,13 @@
 -- not know about. This scenario also defines a few globals of its own in
 -- control.lua and the overrides it loads.
 
-globals = {
+-- Only read: assigning one of these by accident breaks every module after it
+read_globals = {
     -- Factorio runtime globals
     'game',
+    'storage',
     'script',
     'defines',
-    'storage',
     'remote',
     'commands',
     'rcon',
@@ -21,7 +22,9 @@ globals = {
     'serpent',
     'util',
     'table_size',
+}
 
+globals = {
     -- Defined by this scenario (control.lua + overrides/)
     '_C',
     '_DEBUG',
@@ -58,3 +61,14 @@ exclude_files = {
     -- local smoke-test workspace (.github/scripts/smoke-test.sh): an extracted Factorio install
     '.smoke/**',
 }
+
+-- The tests replace Factorio's globals with stubs
+files['tests/'] = {
+    globals = {
+        'game', 'script', 'defines', 'storage', 'remote', 'commands', 'rcon', 'helpers', 'prototypes', 'settings',
+        'log', 'table_size', 'bit32', 'type',
+    },
+}
+
+-- Setting a field is how these two are used: storage.x = 1, game.speed = 1
+ignore = { '122/storage', '122/game' }
