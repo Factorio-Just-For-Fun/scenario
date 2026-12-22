@@ -359,6 +359,38 @@ test('TB-022: only a Veteran and above see when somebody last moved', function()
     end
 end)
 
+test('RT-008: an open camera follows its player, a closed one does not', function()
+    for _, player in ipairs{ table.unpack(game.connected_players) } do Engine.leave(player) end
+    local viewer = new_player('Moderator')
+    local target = new_player()
+    local camera = open(viewer, 'modules/gui/surveillance').container.scroll.cctv_st_1
+    local dropdowns = {}
+    for _, element in ipairs(Engine.elements(camera)) do
+        if element.type == 'drop-down' then table.insert(dropdowns, element) end
+    end
+    Engine.select(dropdowns[1], 2) -- the target
+    Engine.select(dropdowns[2], 1) -- enabled
+    local function follows(x)
+        target.physical_position = { x = x, y = 0 }
+        Engine.advance(1)
+        return camera.cctv_display.position.x == x
+    end
+    equal(follows(5), true, 'open')
+    open(viewer, 'modules/gui/surveillance') -- closes it
+    equal(follows(6), false, 'closed')
+    open(viewer, 'modules/gui/surveillance')
+    Engine.leave(viewer)
+    equal(follows(7), false, 'after leaving')
+    Engine.join(viewer)
+    equal(follows(8), true, 'after returning')
+    Engine.leave(target)
+    Engine.advance(1)
+    equal(camera.cctv_display.position.x, 0, 'position without a player')
+    Roles.unassign_player(viewer, 'Moderator')
+    Engine.advance(5)
+    equal(panel(viewer, 'modules/gui/surveillance'), false, 'the panel without the role')
+end)
+
 test('every command answers without an internal error', function()
     local staff, target = new_player('Administrator'), new_player('Regular')
     staff.admin = true
