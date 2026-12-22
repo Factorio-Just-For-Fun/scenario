@@ -627,3 +627,8 @@ ToolbarState:on_save(function(player_name, value)
 
     return { order, favourites, left_flows, top_flow_open }
 end)
+
+-- The patches above cover the buttons that exist now, so a button added later would be missing from the toolbar
+function Gui._prototype_element.add_to_top_flow()
+    error('modules.gui.toolbar must be the last gui file in config/_file_loader.lua', 2)
+end
