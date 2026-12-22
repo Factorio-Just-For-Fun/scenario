@@ -8,6 +8,12 @@ local Roles = require 'expcore.roles' --- @dep expcore.roles
 local Colours = require 'utils.color_presets' --- @dep utils.color_presets
 local format_chat_player_name, format_chat_colour_localized = _C.format_chat_player_name, _C.format_chat_colour_localized
 
+--- Jail (the role that defers role changes) is not only a role: the jail module sets the other roles aside, stops
+-- what the player is doing and tells the moderation feed, so it can't be given or taken with these commands
+local function is_jail_role(role)
+    return role:has_flag('defer_role_changes')
+end
+
 --- Assigns a role to a player
 -- @command assign-role
 -- @tparam LuaPlayer action_player the player to assign the role to
@@ -20,6 +26,7 @@ Commands.new_command('assign-role', {'expcom-roles.description-assign-role'})
 :set_flag('admin_only')
 :add_alias('rpromote', 'assign', 'role', 'add-role')
 :register(function(player, action_player, role)
+    if is_jail_role(role) then return Commands.error{'expcom-roles.use-jail', role.name} end
     local player_highest = Roles.get_player_highest_role(player)
 
     if player_highest.index < role.index then
@@ -42,6 +49,7 @@ Commands.new_command('unassign-role', {'expcom-roles.description-unassign-role'}
 :set_flag('admin_only')
 :add_alias('rdemote', 'unassign', 'rerole', 'remove-role')
 :register(function(player, action_player, role)
+    if is_jail_role(role) then return Commands.error{'expcom-roles.use-jail', role.name} end
     local player_highest = Roles.get_player_highest_role(player)
 
     if player_highest.index < role.index then

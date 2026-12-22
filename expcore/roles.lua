@@ -317,7 +317,9 @@ function Roles.assign_player(player, roles, by_player_name, skip_checks, silent)
         local assign_later = Roles.config.deferred_roles[valid_player.name] or {}
         for _, role in ipairs(role_objects) do
             local role_change = assign_later[role.name]
-            if role_change then
+            if role:has_flag('defer_role_changes') then -- luacheck: ignore 542
+                -- they already have it; queued, it would be given back as soon as it is removed
+            elseif role_change then
                 role_change.count = role_change.count + 1
                 if role_change.count == 1 then
                     role_change.by_player_name = _C.get_actor_name(by_player_name)

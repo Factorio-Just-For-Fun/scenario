@@ -26,6 +26,17 @@ local Roles = require 'expcore.roles'
 local PlayerData = require 'expcore.player_data'
 require 'modules.data.tag'
 require 'modules.data.greetings'
+require 'modules.commands.roles'
+require 'modules.commands.jail'
+require 'modules.addons.moderation-feed'
+local Jail = require 'modules.control.jail'
+
+local function role_names(player)
+    local names = {}
+    for index, role in ipairs(Roles.get_player_roles(player)) do names[index] = role.name end
+    table.sort(names)
+    return names
+end
 
 --- Run a command that takes these parameters and return what its callback got
 local function parse(auto_concat, parameters, text)
@@ -113,6 +124,26 @@ test('BUG-004: other parameters are split as before', function()
     equal(parse(false, { 'a', 'b' }, 'it"s fine'), { 'it"s', 'fine' }, 'a single quote mark')
     equal(parse(false, { 'a' }, 'one two'), nil, 'too many')
     equal(parse(false, { 'a' }, nil), {}, 'none')
+end)
+
+test('BUG-005: the role commands refuse Jail', function()
+    local player = player_with('Regular')
+    for _, command in ipairs{ 'assign-role', 'unassign-role' } do
+        Harness.command(nil, command, player.name..' Jail')
+        equal(Harness.replies[#Harness.replies], 'expcore-commands.command-fail', command)
+    end
+    equal(role_names(player), { 'Guest', 'Regular' }, 'roles')
+    Harness.command(nil, 'assign-role', player.name..' vet')
+    equal(role_names(player), { 'Guest', 'Regular', 'Veteran' }, 'roles after a normal role')
+end)
+
+test('BUG-005: unjail works after Jail was assigned a second time', function()
+    local player = player_with('Regular')
+    Jail.jail_player(player, 'Someone')
+    equal(role_names(player), { 'Guest', 'Jail' }, 'roles in jail')
+    Roles.assign_player(player, { 'Jail', 'Veteran' }, 'Someone')
+    Jail.unjail_player(player, 'Someone')
+    equal(role_names(player), { 'Guest', 'Regular', 'Veteran' }, 'roles after')
 end)
 
 Harness.finish()
