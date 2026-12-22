@@ -79,6 +79,26 @@ local guest_denied = {
     'wire_dragging',
     'switch_power_switch_state',
     'toggle_selected_entity',
+    -- schedules of trains and space platforms, and rockets; stopping a train and sending it to a station stay allowed, so that Guests can drive (owner decision)
+    'add_train_station',
+    'change_train_station',
+    'change_train_wait_condition',
+    'change_train_wait_condition_data',
+    'drag_train_schedule',
+    'drag_train_wait_condition',
+    'set_schedule_record_allow_unloading',
+    'change_train_name',
+    'set_trains_limit',
+    'set_train_stop_priority',
+    'connect_rolling_stock',
+    'disconnect_rolling_stock',
+    'send_train_to_pin_target',
+    'launch_rocket',
+    'set_rocket_silo_send_to_orbit_automated_mode',
+    'create_space_platform',
+    'instantly_create_space_platform',
+    'cancel_delete_space_platform',
+    'providing_to_other_platforms',
 }
 
 --- Trusted role group (Supporter, Veteran)
