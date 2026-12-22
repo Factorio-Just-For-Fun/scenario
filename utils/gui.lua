@@ -1,3 +1,4 @@
+-- Used by the debug window (modules/gui/debug) only; everything else uses expcore/gui
 local Global = require 'utils.global' --- @dep utils.global
 local Event = require 'utils.event' --- @dep utils.event
 
