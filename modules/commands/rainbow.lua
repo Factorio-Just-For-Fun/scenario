@@ -63,12 +63,13 @@ Commands.new_command('rainbow', {'expcom-rainbow.description'})
     local player_name = get_actor_name(player)
     local player_color = player and player.color or nil
     -- hue advances across the full 3-primary cycle over the whole message length (capped at 1 for short messages)
-    local color_step = 3/message:len()
+    local color_step = 3/_C.utf8_len(message)
     if color_step > 1 then color_step = 1 end
     local current_color = {r=1, g=0, b=0}
     local output = format_chat_colour(player_name..': ', player_color)
     -- only non-space characters are coloured; spaces pass through unchanged
-    output = output..message:gsub('%S', function(letter)
+    output = output..message:gsub(_C.utf8_pattern, function(letter)
+        if letter:find('^%s') then return end
         local rtn = format_chat_colour(letter, current_color)
         current_color = next_color(current_color, color_step)
         return rtn

@@ -28,7 +28,7 @@ local PlayerTagColors = PlayerData.Settings:combine('TagColor')
 local set_tag = function (player, tag, color)
     -- the tag may come from the external data service rather than the /tag command: apply the same rules
     -- (a string, no chat tags, at most 20 characters) before showing it to everyone
-    if type(tag) ~= 'string' then tag = nil else tag = sanitize_chat_string(tag):sub(1, 20) end
+    if type(tag) ~= 'string' then tag = nil else tag = _C.utf8_truncate(sanitize_chat_string(tag), 20) end
     if type(color) ~= 'string' then color = nil end
     if tag == nil or tag == '' then
         player.tag = ''

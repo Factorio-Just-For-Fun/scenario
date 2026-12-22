@@ -28,6 +28,7 @@ require 'modules.data.tag'
 require 'modules.data.greetings'
 require 'modules.commands.roles'
 require 'modules.commands.jail'
+require 'modules.commands.rainbow'
 require 'modules.addons.moderation-feed'
 local Jail = require 'modules.control.jail'
 require 'modules.addons.protection-jail'
@@ -198,6 +199,21 @@ test('BUG-009: rocket and nuke shots are logged, loading is not', function()
     shots_after(2, 'rocket', 1)
     Harness.raise(defines.events.on_player_died, { player_index = player.index })
     equal(shots_after(2, nil, 0), 0, 'the empty gun after a respawn')
+end)
+
+test('BUG-010: text is counted, cut and coloured by character', function()
+    equal(_C.utf8_len('aé你好'), 4, 'length')
+    equal(_C.utf8_truncate('aé你好', 3), 'aé你', 'cut')
+    equal(_C.utf8_truncate('aé', 3), 'aé', 'short enough')
+    local player = player_with('Moderator')
+    Harness.command(player, 'tag', ('你'):rep(20))
+    equal(player.tag, '- '..('你'):rep(20), 'a tag of 20 characters')
+    Harness.command(player, 'tag', ('你'):rep(21))
+    equal(player.tag, '- '..('你'):rep(20), 'the tag after one that is too long')
+    Harness.reset()
+    Harness.command(player, 'rainbow', '你 好')
+    local text = Harness.printed[1]:gsub('%[/?color[^%]]*%]', '|')
+    equal(text:match(': |(.*)$'), '|你| |好|', 'coloured pieces')
 end)
 
 Harness.finish()

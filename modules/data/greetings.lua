@@ -35,7 +35,7 @@ CustomMessages:on_load(function(player_name, player_message)
     end
     -- the stored message comes from the external data service: apply the /join-message rules again
     if type(player_message) == 'string' then
-        player_message = sanitize_chat_string(player_message):sub(1, 255)
+        player_message = _C.utf8_truncate(sanitize_chat_string(player_message), 255)
         if player_message == '' then player_message = nil end
     else
         player_message = nil

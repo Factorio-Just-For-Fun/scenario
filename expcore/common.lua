@@ -242,6 +242,30 @@ function Common.sanitize_chat_string(text)
     return text
 end
 
+--- One UTF-8 character: Lua's own string functions count and cut bytes, and e.g. a Chinese character has three
+Common.utf8_pattern = '[\0-\127\194-\244][\128-\191]*'
+
+--- Counts the characters in a UTF-8 string
+-- @tparam string text the string
+-- @treturn number the number of characters
+function Common.utf8_len(text)
+    local _, count = text:gsub(Common.utf8_pattern, '')
+    return count
+end
+
+--- Cuts a UTF-8 string to a number of characters, never inside one
+-- @tparam string text the string
+-- @tparam number max_length the most characters to keep
+-- @treturn string the start of the string
+function Common.utf8_truncate(text, max_length)
+    local count = 0
+    for start in text:gmatch('()'..Common.utf8_pattern) do
+        count = count + 1
+        if count > max_length then return text:sub(1, start - 1) end
+    end
+    return text
+end
+
 --- Describes where a surface is, for planets, space platforms and any other surface
 -- @tparam LuaSurface surface the surface to describe
 -- @treturn string a rich text icon for the location

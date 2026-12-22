@@ -28,10 +28,10 @@ Commands.add_parse('string-options',function(input, player, reject, options)
     return option or reject{'expcore-commands.reject-string-options', table.concat(options, ', ')}
 end)
 
---- Passes the input through unchanged, rejecting when it is longer than max_length (extra parse arg)
+--- Passes the input through unchanged, rejecting when it has more than max_length characters (extra parse arg)
 Commands.add_parse('string-max-length',function(input, player, reject, max_length)
     if not input then return end -- nil check
-    local length = input:len()
+    local length = _C.utf8_len(input)
     if length > max_length then
         return reject{'expcore-commands.reject-string-max-length',max_length}
     else
