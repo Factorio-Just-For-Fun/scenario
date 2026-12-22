@@ -86,4 +86,14 @@ test('PD-004: a second answer in one session is ignored', function()
     equal(saves(player)[1].Statistics.Playtime, 101, 'Playtime')
 end)
 
+test('PD-005: an answer for a player who has left does not use up their new map', function()
+    local player = joined_player()
+    Harness.leave(player)
+    equal(answer(player, { Statistics = { MapsPlayed = 3 } }), 'ignored', 'answer while offline')
+    Harness.join(player)
+    Harness.advance(400) -- the failed load must keep the flag as well
+    answer(player, { Statistics = { MapsPlayed = 3 } })
+    equal(PlayerData.Statistics.MapsPlayed:get(player), 4, 'MapsPlayed')
+end)
+
 Harness.finish()

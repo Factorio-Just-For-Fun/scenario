@@ -50,8 +50,9 @@ Statistics:on_load(function(player_name, player_statistics)
         end
     end
 
-    -- Increment your maps played if this is your first time on this map
-    if new_players[player_name] then
+    -- Increment your maps played if this is your first time on this map; the placeholder for a failed load
+    -- keeps the flag, so that the real data still gets the map if it loads later or on another join
+    if not PlayerData.is_placeholder_load() and new_players[player_name] then
         new_players[player_name] = nil
         local ctn = player_statistics.MapsPlayed
         player_statistics.MapsPlayed = ctn and ctn + 1 or 1

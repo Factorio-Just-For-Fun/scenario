@@ -52,8 +52,11 @@ local PlayerData = Datastore.connect('PlayerData', true) -- saveToDisk
 PlayerData:set_serializer(Datastore.name_serializer) -- use player name
 
 --- Use an answer only while the player's data has not loaded: a second answer in the same session (a repeated
--- request, or the bot reading its file again) holds older data than what the player has collected since
+-- request, or the bot reading its file again) holds older data than what the player has collected since.
+-- An answer for a player who has left is of no use either, the next join requests the data again
 PlayerData:set_accept(function(player_name)
+    local player = game.players[player_name]
+    if not player or not player.connected then return false end
     local held_data = PlayerData:raw_get(player_name)
     return not (held_data and held_data.valid == true)
 end)
@@ -97,6 +100,13 @@ Commands.new_command('save-data', 'Writes all your player data to a file on your
     helpers.write_file('expgaming_player_data.json', helpers.table_to_json(PlayerData:get(player, {})), false, player.index)
 end)
 
+--- True only while check_data_loaded ingests its placeholder, so that an on_load handler can tell it from
+-- the player's real data. Set and cleared within one call, so it never needs to be saved
+local loading_placeholder = false
+local function is_placeholder_load()
+    return loading_placeholder
+end
+
 --- Async function called after 5 seconds (300 ticks) with no player data loaded;
 -- tells the player the load failed and ingests a {"valid":false} placeholder as if it
 -- were the external data, so a later successful load can detect it and announce the restore
@@ -109,7 +119,10 @@ local check_data_loaded = Async.register(function(player, join_tick)
     local player_data = PlayerData:get(player)
     if not player_data or not player_data.valid then
         player.print{'expcore-data.data-failed'}
-        Datastore.ingest('request', 'PlayerData', player.name, '{"valid":false}')
+        loading_placeholder = true
+        local success, err = pcall(Datastore.ingest, 'request', 'PlayerData', player.name, '{"valid":false}')
+        loading_placeholder = false
+        if not success then error(err, 0) end
     end
 end)
 
@@ -191,5 +204,6 @@ return {
     Settings = PlayerData:combine('Settings'), -- Common place for settings
     Required = PlayerData:combine('Required'), -- Common place for required data
     DataSavingPreference = DataSavingPreference, -- Stores what data groups will be saved
+    is_placeholder_load = is_placeholder_load, -- True when on_load is raised because the data failed to load
     PreferenceEnum = PreferenceEnum -- Enum for the allowed options for data saving preference
 }
