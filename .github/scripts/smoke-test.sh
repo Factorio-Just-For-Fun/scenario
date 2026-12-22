@@ -141,6 +141,7 @@ latest_save() {
 console_commands=(
     '/list-roles'
     '/get-reports'
+    '/save-players'
     '/game-speed 1'
     '/search iron-plate'
     '/search-online iron-plate'

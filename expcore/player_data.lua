@@ -256,7 +256,7 @@ Event.add(defines.events.on_player_joined_game, function(event)
     PlayerData:request(player, game.tick)
 end)
 
---- Unload player data when they leave
+--- Unload player data when they leave; this is the last save of the session, see the saves during it below
 Event.add(defines.events.on_player_left_game, function(event)
     local player = game.players[event.player_index]
     local player_data = PlayerData:get(player)
@@ -265,6 +265,38 @@ Event.add(defines.events.on_player_left_game, function(event)
     if player_data and player_data.valid == true then
         PlayerData:unload(player)
     else clear_player_data(player.name) end
+end)
+
+--- Save a player whose data has loaded, without unloading it; returns if it was saved
+local function save_player_data(player)
+    local player_data = PlayerData:raw_get(player.name)
+    if not player_data or player_data.valid ~= true then return false end
+    PlayerData:save(player)
+    return true
+end
+
+--- Save every connected player about every 5 minutes, since a server that crashes or is killed raises no leave
+-- event and would lose their whole session. The players are spread over 30 slots of 10 seconds by their index,
+-- so that they are not all saved in one tick
+local save_slots, save_slot_ticks = 30, 600
+Event.on_nth_tick(save_slot_ticks, function(event)
+    local slot = event.tick / save_slot_ticks % save_slots
+    for _, player in pairs(game.connected_players) do
+        if player.index % save_slots == slot then save_player_data(player) end
+    end
+end)
+
+--- Saves the data of every connected player now; run it before the server is stopped or the map is changed
+-- @command save-players
+Commands.new_command('save-players', 'Saves the data of all online players, use before stopping the server')
+:set_flag('admin_only')
+:register(function()
+    local saved, total = 0, 0
+    for _, player in pairs(game.connected_players) do
+        total = total + 1
+        if save_player_data(player) then saved = saved + 1 end
+    end
+    return {'expcore-data.save-players', saved, total}
 end)
 
 ----- Module Return -----

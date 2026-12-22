@@ -65,9 +65,13 @@ and the smoke test, pinned to 2.1.25, on every push and PR.
 The Discord/RCON bot lives in `../Control` (repo Factorio-Just-For-Fun/Control)
 and talks to the scenario through files and RCON:
 
-- `ext/datastore.out` (script-output): datastore `request`/`save` lines. The bot
-  answers via `/interface Datastore.ingest('request', ...)`. A player whose data
-  doesn't arrive within 5 seconds gets a load-failure message.
+- `ext/datastore.out` (script-output): datastore lines, `request PlayerData <name>
+  <tag>` and `save PlayerData <name> <json>`. The bot answers a request via
+  `/interface Datastore.ingest('request', 'PlayerData', name, json, tag)`; the tag
+  is the join tick, so an answer for an earlier session is ignored. A player whose
+  data doesn't arrive within 5 seconds gets a load-failure message and the request
+  is repeated until it loads. Worlds keep their scripts, so the bot must also work
+  with older scenarios, which send no tag and ask only once.
 - `ext/moderation.out`: one JSON object per line (`event`, `player`, `by`,
   `reason`, `tick`) for reports, jails and unjails.
 - Discord chat is sent with `/sc game.print(...)`; the bot's string escaping is

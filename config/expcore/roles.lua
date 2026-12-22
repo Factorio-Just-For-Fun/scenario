@@ -48,6 +48,7 @@ Roles.new_role('Moderator')
     'command/kill/always',
     'command/clear-tag/always',
     'command/clear-reports',
+    'command/save-players',
     'command/clear-inventory',
     'command/home',
     'command/home-set',
