@@ -5,6 +5,7 @@
 
 local Commands = require 'expcore.commands' --- @dep expcore.commands
 local Roles = require 'expcore.roles' --- @dep expcore.roles
+local Event = require 'utils.event' --- @dep utils.event
 local Global = require 'utils.global' --- @dep utils.global
 local Mutes = require 'modules.control.mutes' --- @dep modules.control.mutes
 require 'config.expcore.command_general_parse'
@@ -104,6 +105,14 @@ PlayerTagColors:on_update(function(player_name, player_tag_color)
 
     set_tag(player, player_tag, player_tag_color)
 end)
+
+--- Which tags a player may have depends on their roles, which can change after the tag was set or loaded
+local function on_role_change(event)
+    local player = game.get_player(event.player_index)
+    set_tag(player, PlayerTags:get(player), PlayerTagColors:get(player))
+end
+Event.add(Roles.events.on_role_assigned, on_role_change)
+Event.add(Roles.events.on_role_unassigned, on_role_change)
 
 --- Sets your player tag.
 -- @command tag
