@@ -832,7 +832,7 @@ function Roles._prototype:set_parent(role)
     return self
 end
 
---[[-- Sets an auto assign condition that is checked every 60 seconds, if true is returned then the player will receive the role
+--[[-- Sets an auto assign condition that is checked on join and every 60 seconds, see also Roles.auto_assign, if true is returned then the player will receive the role
 nb: this is one way, failing false after already gaining the role will not revoke the role
 @tparam function callback receives only one param which is player to assign, return true to assign the player
 @treturn Roles._prototype allows chaining
@@ -976,9 +976,15 @@ local function role_update(event)
     end
 end
 
---- Used internally to test if a player should be auto assigned a role
-local function auto_assign(event)
-    local player = game.players[event.player_index]
+--[[-- Checks the auto assign conditions for a player now and gives them the roles whose condition passes;
+runs on join and every 60 seconds, call it when something the conditions depend on has changed
+@tparam LuaPlayer player the player to check
+
+@usage-- Check a player now rather than within the next 60 seconds
+Roles.auto_assign(game.player)
+
+]]
+function Roles.auto_assign(player)
     local roles = Roles.config.players[player.name] or {}
 
     local blocked = {}
@@ -1021,10 +1027,12 @@ Event.add(Roles.events.on_role_unassigned, role_update)
 Event.add(defines.events.on_player_joined_game, role_update)
 
 --- Every 60 seconds and on join auto role assignment is checked
-Event.add(defines.events.on_player_joined_game, auto_assign)
+Event.add(defines.events.on_player_joined_game, function(event)
+    Roles.auto_assign(game.players[event.player_index])
+end)
 Event.on_nth_tick(3600, function()
     for _, player in ipairs(game.connected_players) do
-        auto_assign{ player_index = player.index }
+        Roles.auto_assign(player)
     end
 end)
 

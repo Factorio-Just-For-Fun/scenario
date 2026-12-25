@@ -5,6 +5,18 @@ local Roles = require 'expcore.roles' --- @dep expcore.roles
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 local Statistics = PlayerData.Statistics
 local ActiveTime = require 'modules.control.active-time' --- @dep modules.control.active-time
+local Async = require 'expcore.async' --- @dep expcore.async
+
+--- The conditions below use the player's statistics, which are not there yet on join, so check them again when the
+-- data loads. The loaded values are only stored after every on_load handler has run, so the check waits for that
+local auto_assign = Async.register(function(player)
+    if player.valid and player.connected then Roles.auto_assign(player) end
+end)
+PlayerData.All:on_load(function(player_name)
+    if PlayerData.is_placeholder_load() then return end
+    local player = game.players[player_name]
+    if player then Async(auto_assign, player) end
+end)
 
 --- Flag triggers run (via expcore.async) whenever a player's roles change and on join;
 -- `state` is true when the player now has at least one role carrying the flag
@@ -168,7 +180,7 @@ Roles.new_role('Guest')
 }
 
 --- Jail role
--- set_block_auto_assign keeps the per-minute auto-assign pass from granting roles while jailed;
+-- set_block_auto_assign keeps auto-assign from granting roles while jailed;
 -- defer_role_changes queues any role (un)assignments until the player is unjailed;
 -- restrict_actions makes this role's allow list the only one that counts while jailed, so the
 -- Guest permissions every player has (report, tag, find-on-map, ...) do not apply
