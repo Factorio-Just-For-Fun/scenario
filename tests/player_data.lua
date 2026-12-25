@@ -331,4 +331,32 @@ test('PD-003: a stored valid flag does not make an answer a failed load', functi
     equal(Playtime:get(player), 102, 'Playtime')
 end)
 
+test('settings chosen before the data loads are kept', function()
+    local Settings = PlayerData.Settings
+    local stored = { Settings = { JoinMessage = 'old', UsesAlt = true, Colour = {{1, 1, 1}, {2, 2, 2}} } }
+    for _, fails_first in ipairs{ false, true } do
+        local player = joined_player()
+        Settings.JoinMessage:set(player, 'new')
+        Settings.UsesAlt:set(player, false)
+        player.color, player.chat_color = { r = 1, g = 0, b = 0 }, { r = 0, g = 1, b = 0 }
+        Harness.raise(defines.events.on_console_command, { command = 'color', parameters = 'red', player_index = player.index })
+        if fails_first then Harness.advance(400) end
+        answer(player, stored)
+        Harness.leave(player)
+        local saved = saves(player)[1].Settings
+        equal(saved.JoinMessage, 'new', 'JoinMessage')
+        equal(saved.UsesAlt, false, 'UsesAlt')
+        equal(saved.Colour, {{255, 0, 0}, {0, 255, 0}}, 'Colour')
+        Harness.reset()
+    end
+end)
+
+test('a colour picked when the data failed to load does not replace the stored one', function()
+    local player = joined_player()
+    Harness.advance(400)
+    answer(player, { Settings = { Colour = {{1, 1, 1}, {2, 2, 2}} } })
+    Harness.leave(player)
+    equal(saves(player)[1].Settings.Colour, {{1, 1, 1}, {2, 2, 2}}, 'Colour')
+end)
+
 Harness.finish()

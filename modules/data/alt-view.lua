@@ -8,6 +8,7 @@ local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 -- UsesAlt lives under PlayerData.Settings; off is saved as well, since nothing saved means the view is left alone
 local UsesAlt = PlayerData.Settings:combine('UsesAlt')
 UsesAlt:set_default(false, true)
+PlayerData.keep_choice(UsesAlt)
 -- metadata.stringify is used by the playerdata GUI to render the stored boolean as text
 UsesAlt:set_metadata{
     stringify = function(value) return value and 'Visible' or 'Hidden' end

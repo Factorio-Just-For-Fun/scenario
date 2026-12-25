@@ -10,6 +10,7 @@ require 'config.expcore.command_general_parse'
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 -- JoinMessage lives under PlayerData.Settings (a single string per player)
 local CustomMessages = PlayerData.Settings:combine('JoinMessage')
+PlayerData.keep_choice(CustomMessages)
 
 local sanitize_chat_string = _C.sanitize_chat_string --- @dep expcore.common
 local Event = require 'utils.event' --- @dep utils.event

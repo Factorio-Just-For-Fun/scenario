@@ -3,6 +3,7 @@
 
 local Event = require 'utils.event' --- @dep utils.event
 local Colours = require 'utils.color_presets' --- @dep utils.color_presets
+local Global = require 'utils.global' --- @dep utils.global
 local config = require 'config.preset_player_colours' --- @dep config.preset_player_colours
 
 --- Stores the colour that the player wants, as {[main r,g,b], [chat r,g,b]}
@@ -45,9 +46,21 @@ local function read_colour(value)
     return rtn
 end
 
+--- Names of players who used /color this session: that colour is newer than a stored one that loads later. The held
+--- colour alone doesn't tell, it may be one that was picked when the data failed to load
+local chosen = {}
+Global.register(chosen, function(tbl)
+    chosen = tbl
+end)
+
+Event.add(defines.events.on_player_joined_game, function(event)
+    chosen[game.players[event.player_index].name] = nil
+end)
+
 --- When a player's data loads, apply their saved colour; if none is saved pick their preset
 --- colour, else a random one (re-rolling until it is not in the disallow list) which is then saved.
-PlayerColours:on_load(function(player_name, stored_colour)
+PlayerColours:on_load(function(player_name, stored_colour, held_colour)
+    if chosen[player_name] and held_colour then stored_colour = held_colour end
     -- The stored value comes from the external data service: only use it if it holds two colours, and replace it
     -- with the picked colour otherwise, or it would fail again on every load
     local main = type(stored_colour) == 'table' and read_colour(stored_colour[1])
@@ -90,5 +103,6 @@ Event.add(defines.events.on_console_command, function(event)
     if not event.player_index then return end
     local player = game.players[event.player_index]
     if not player or not player.valid then return end
+    chosen[player.name] = true
     PlayerColours:set(player, {compact(player.color), compact(player.chat_color)})
 end)

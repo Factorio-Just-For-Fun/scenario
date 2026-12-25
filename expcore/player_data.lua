@@ -127,6 +127,15 @@ local function is_placeholder_load()
     return loading_placeholder
 end
 
+--- Make a setting keep what the player chose before their data loaded, which is newer than the stored value; call it
+-- before adding other on_load handlers, so that they are given the kept value. Only for a datastore that holds
+-- nothing before the load but what was chosen
+local function keep_choice(datastore)
+    datastore:on_load(function(_, _, chosen_value)
+        return chosen_value
+    end)
+end
+
 --- How often the data is requested again while it has not loaded, in seconds: the first retries are close
 -- together to get over a short fault, then once a minute for as long as the player stays
 local retry_delay, retry_delay_long, short_retries = 10, 60, 6
@@ -308,6 +317,7 @@ return {
     Settings = PlayerData:combine('Settings'), -- Common place for settings
     Required = PlayerData:combine('Required'), -- Common place for required data
     DataSavingPreference = DataSavingPreference, -- Stores what data groups will be saved
+    keep_choice = keep_choice, -- Makes a setting keep what was chosen before the data loaded
     is_placeholder_load = is_placeholder_load, -- True when on_load is raised because the data failed to load
     PreferenceEnum = PreferenceEnum -- Enum for the allowed options for data saving preference
 }

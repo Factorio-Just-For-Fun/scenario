@@ -20,6 +20,8 @@ local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
 -- Both live under PlayerData.Settings: Tag holds the tag text, TagColor holds the tag's colour name
 local PlayerTags = PlayerData.Settings:combine('Tag')
 local PlayerTagColors = PlayerData.Settings:combine('TagColor')
+PlayerData.keep_choice(PlayerTags)
+PlayerData.keep_choice(PlayerTagColors)
 
 --- Text a tag may only have when the player has this role or a higher one: the tag is shown after the name in chat, where
 -- "- Moderator" looks like a title. Found anywhere in the letters of the tag
@@ -114,7 +116,12 @@ Commands.new_command('tag', {'expcom-tag.description'})
     if Mutes.is_muted(player) then return Commands.error{'expcore-commands.muted'} end
     tag = sanitize_chat_string(tag) -- strip chat tags so the tag can't inject styled chat
     if is_reserved_tag(player, tag) then return Commands.error{'expcom-tag.reserved'} end
-    if tag:find('%S') then PlayerTags:set(player, tag) else PlayerTags:remove(player) end -- nothing left: no tag
+    if tag:find('%S') then
+        cleared_tags[player.name] = nil -- the new tag replaces the stored one, there is nothing left to drop
+        PlayerTags:set(player, tag)
+    else -- nothing left: no tag
+        clear_tag(player)
+    end
 end)
 
 --- Sets your player tag colour (a preset colour name resolved by the 'color' parse).

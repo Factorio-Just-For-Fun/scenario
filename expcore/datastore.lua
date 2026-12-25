@@ -624,7 +624,8 @@ function Datastore:raise_event(event_name, key, value, old_value, source)
     if source ~= 'child' and next(self.children) then
         if type(value) ~= 'table' then value = {} end
         for value_name, child in pairs(self.children) do
-            local old_child_value = old_value and old_value[value_name] or nil
+            local old_child_value -- may be false, so not written as: old_value and old_value[value_name] or nil
+            if old_value then old_child_value = old_value[value_name] end
             value[value_name] = child:raise_event(event_name, key, value[value_name], old_child_value, 'parent')
         end
     end
