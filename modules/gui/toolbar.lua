@@ -1,5 +1,8 @@
 local Gui = require "expcore.gui" --- @dep expcore.gui
 local PlayerData = require 'expcore.player_data' --- @dep expcore.player_data
+local Event = require 'utils.event' --- @dep utils.event
+local Global = require 'utils.global' --- @dep utils.global
+local Roles = require 'expcore.roles' --- @dep expcore.roles
 
 -- Per-player toolbar state: button order, favourites, open panels and top-flow open/closed.
 -- Backed by PlayerData, so it is restored on join (on_load) and persisted when the player leaves (on_save)
@@ -515,6 +518,26 @@ function Gui.update_top_flow(player)
     end
 end
 
+--- Saved panels that the player's role did not allow when their data loaded, by player index: { tick = tick of the load,
+--- ids = datastore ids }. The roles that come with play time are given just after the load, the panels are opened then
+local waiting_panels = {}
+Global.register(waiting_panels, function(tbl)
+    waiting_panels = tbl
+end)
+local max_wait = 300 -- ticks after the load; a later promotion should not open panels by itself
+
+-- expcore.gui adds its handler for this event first, so the panels that the role allows are already drawn
+Event.add(Roles.events.on_role_assigned, function(event)
+    local waiting = waiting_panels[event.player_index]
+    if not waiting then return end
+    waiting_panels[event.player_index] = nil
+    if game.tick - waiting.tick > max_wait then return end
+    local player = game.get_player(event.player_index)
+    for _, id in ipairs(waiting.ids) do
+        Gui.toggle_left_element(player, datastore_id_map[id].left_flow_element, true)
+    end
+end)
+
 --[[-- Restore the toolbar when the player's data loads: rebuild the elements array from the persisted ids and apply the saved panel/flow states
 @tparam string player_name the player to restore for
 @tparam table value the persisted {order, favourites, left_flows, top_flow_open} (nil if never saved)
@@ -559,19 +582,22 @@ ToolbarState:on_load(function(player_name, value)
         end
     end
 
-    -- Create a hash map of the open left flows
+    -- Create a hash map of the open left flows, with the id of each
     local left_flows = {}
     for _, id in ipairs(value[3]) do
         local element = datastore_id_map[id]
         if element and element.left_flow_element then
-            left_flows[element.left_flow_element] = true
+            left_flows[element.left_flow_element] = id
         end
     end
 
     -- Open the saved left flows; the others are left alone, the player may have opened them before the data arrived
+    local not_allowed = {}
     for _, left_element in ipairs(Gui.left_elements) do
-        if left_flows[left_element] then Gui.toggle_left_element(player, left_element, true) end
+        local id = left_flows[left_element]
+        if id and not Gui.toggle_left_element(player, left_element, true) then not_allowed[#not_allowed + 1] = id end
     end
+    waiting_panels[player.index] = #not_allowed > 0 and { tick = game.tick, ids = not_allowed } or nil
 
     -- Set the toolbar visible state (value[4]: was the top flow open)
     Gui.toggle_top_flow(player, value[4])

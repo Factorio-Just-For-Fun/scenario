@@ -206,6 +206,23 @@ test('a tag that names a role follows the role', function()
     equal(player.tag, '', 'tag without the role')
 end)
 
+test('a saved panel opens when the role for it comes with the data, not with a later promotion', function()
+    local function is_open(player)
+        local element = panel(player, 'modules/gui/surveillance')
+        return element and element.visible or false
+    end
+    local saved = '"Settings":{"ToolbarState":[[],[],["surveillance"],true]}'
+    local veteran, guest = new_player(), new_player()
+    answer(veteran, '{'..saved..',"Statistics":{"Playtime":4000,"MapsPlayed":9}}')
+    answer(guest, '{'..saved..'}')
+    equal(is_open(veteran), false, 'panel before the role')
+    Engine.advance(10)
+    equal(is_open(veteran), true, 'panel after the role')
+    Engine.advance(400)
+    Roles.assign_player(guest, 'Veteran')
+    equal(is_open(guest), false, 'panel after a later promotion')
+end)
+
 test('BUG-018, BUG-019: the player data panel shows real values as soon as it opens', function()
     local player = new_player('Moderator')
     answer(player, '{"Statistics":{"Playtime":120,"MachinesBuilt":10,"MachinesRemoved":0}}')
