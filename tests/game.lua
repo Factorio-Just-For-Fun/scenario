@@ -467,6 +467,16 @@ test('TB-006: an action Factorio adds is denied to Guests and named by the check
     defines.input_action.action_of_a_later_version = nil
 end)
 
+test('the shortcuts for planners, blueprints and wires work for everybody but the jailed', function()
+    local Groups = require 'expcore.permission_groups'
+    for _, name in ipairs{'Admin', 'Trusted', 'Standard', 'Guest', 'Default'} do
+        equal(Groups.get_group_by_name(name):is_allowed('spawn_item'), true, name)
+    end
+    equal(Groups.get_group_by_name('Restricted'):is_allowed('spawn_item'), false, 'Restricted')
+    equal(Groups.get_group_by_name('Trusted'):is_allowed('deconstruct'), true, 'deconstruct for Veterans')
+    equal(Groups.get_group_by_name('Guest'):is_allowed('deconstruct'), false, 'deconstruct for Guests')
+end)
+
 test('TB-008: a player is never in a group that allows more than their role', function()
     equal(table.concat(Engine.denied_actions('Default'), ' '), table.concat(Engine.denied_actions('Guest'), ' '), 'the first group')
     local player = Engine.new_player('Fresh')

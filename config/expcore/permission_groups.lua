@@ -42,9 +42,8 @@ local admin_only = {
     'set_infinity_container_filter_item',
     'set_infinity_container_remove_unfiltered_items',
     'set_infinity_pipe_filter',
-    -- cheats and map editor settings
+    -- cheats and map editor settings; not spawn_item, that is how the shortcuts give planners, blueprints and wires
     'cheat',
-    'spawn_item',
     'set_cheat_mode_quality',
     'instantly_create_space_platform',
     'set_infinity_container_logistic_mode',
@@ -172,8 +171,8 @@ local guest_allowed = {
     'set_player_color', 'set_pump_fluid_filter', 'set_request_from_buffers', 'set_signal', 'set_splitter_priority',
     'set_spoil_priority', 'set_train_stopped', 'set_turret_ignore_unlisted', 'set_use_inserter_filters',
     'set_vehicle_automatic_targeting_parameters', 'setup_assembling_machine', 'setup_blueprint',
-    'setup_single_blueprint_record', 'spectator_change_surface', 'stack_split', 'stack_transfer', 'start_repair',
-    'start_select_area', 'start_walking', 'stop_drag_build', 'swap_asteroid_chunk_slots', 'swap_entity_filter_slots',
+    'setup_single_blueprint_record', 'spawn_item', 'spectator_change_surface', 'stack_split', 'stack_transfer',
+    'start_repair', 'start_select_area', 'start_walking', 'stop_drag_build', 'swap_asteroid_chunk_slots', 'swap_entity_filter_slots',
     'swap_entity_slots', 'swap_item_filters', 'swap_logistic_filter_items', 'swap_mappers', 'swap_tile_slots',
     'switch_connect_to_logistic_network', 'switch_constant_combinator_state', 'switch_inserter_filter_mode_state',
     'switch_loader_filter_mode', 'switch_mining_drill_filter_mode_state', 'take_equipment',
