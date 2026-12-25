@@ -75,6 +75,8 @@ experimental builds, to catch an update that breaks the scenario.
   log files are not rotated.
 - The names of the statistics say what is counted; don't change the counting,
   saved values must stay comparable. Control's `statLabels` has the same names.
+- Jails by staff carry over to later maps without a time limit, automatic jails
+  don't. A role removed with `/unassign-role` stays away on that map only.
 - Supporters may `/jail` and `/unjail` anyone, including moderator, report and
   protection jails. This is by design.
 

@@ -223,6 +223,80 @@ test('a saved panel opens when the role for it comes with the data, not with a l
     equal(is_open(guest), false, 'panel after a later promotion')
 end)
 
+test('a jail by staff carries over to the next map, an automatic one does not', function()
+    local function in_jail(player) return Roles.player_has_role(player, 'Jail') end
+    --- The data the scenario saved last for a player
+    local function saved(player)
+        local prefix, rtn = 'save PlayerData '..player.name..' ', nil
+        for _, line in ipairs(Engine.files) do
+            if line.text:sub(1, #prefix) == prefix then rtn = line.text:sub(#prefix + 1) end
+        end
+        return rtn
+    end
+    --- A player who joins a map they have never been on, with the data of another
+    local function next_map(json)
+        local player = new_player()
+        answer(player, json)
+        Engine.advance(10)
+        return player
+    end
+
+    local griefer = new_player()
+    answer(griefer, '{"DataSavingPreference":"Required","Statistics":{"Playtime":4000,"MapsPlayed":9}}')
+    Engine.advance(10)
+    Engine.command(nil, 'jail', griefer.name..' took the "reactor"')
+    local json = saved(griefer)
+    equal(helpers.json_to_table(json).Required.Jail.reason, 'took the "reactor"', 'saved reason')
+    local again = next_map(json)
+    equal(in_jail(again), true, 'jail on the next map')
+    equal(again.permission_group.name, 'Restricted', 'group on the next map')
+    Engine.leave(again)
+    equal(helpers.json_to_table(saved(again)).Required.Jail.reason, 'took the "reactor"', 'reason saved on the next map')
+
+    Engine.join(again)
+    answer(again, json)
+    Engine.command(nil, 'unjail', again.name)
+    Engine.advance(10)
+    equal(in_jail(again), false, 'jail after an unjail')
+    equal(in_jail(next_map(saved(again))), false, 'jail on the map after an unjail')
+
+    local automatic = new_player()
+    answer(automatic)
+    Jail.jail_player(automatic, '<reports>', 'reported too many times')
+    Engine.leave(automatic)
+    equal(in_jail(next_map(saved(automatic))), false, 'automatic jail on the next map')
+end)
+
+test('a jail or unjail while the data is not loaded is saved when it loads', function()
+    local function in_jail(player) return Roles.player_has_role(player, 'Jail') end
+    local function stored(player)
+        local required = PlayerData.All:get(player, {}).Required
+        return required and required.Jail ~= nil or false
+    end
+    local jailed = new_player()
+    Engine.leave(jailed)
+    Engine.command(nil, 'jail', jailed.name..' test')
+    Engine.join(jailed)
+    Engine.advance(400) -- the data fails to load at first
+    answer(jailed)
+    equal(stored(jailed), true, 'jail')
+
+    local free = new_player()
+    answer(free, '{"Required":{"Jail":{"by":"Someone","reason":"test"}}}')
+    Engine.advance(10)
+    Engine.leave(free)
+    Engine.command(nil, 'unjail', free.name)
+    Engine.join(free)
+    answer(free, '{"Required":{"Jail":{"by":"Someone","reason":"test"}}}')
+    Engine.advance(10)
+    equal(stored(free) or in_jail(free), false, 'jail after an unjail while offline')
+
+    local odd = new_player()
+    answer(odd, '{"Required":{"Jail":{"by":5}}}')
+    Engine.advance(10)
+    equal(in_jail(odd), true, 'jail with a damaged entry')
+end)
+
 test('BUG-018, BUG-019: the player data panel shows real values as soon as it opens', function()
     local player = new_player('Moderator')
     answer(player, '{"Statistics":{"Playtime":120,"MachinesBuilt":10,"MachinesRemoved":0}}')

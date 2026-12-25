@@ -51,6 +51,7 @@ return {
     'modules.data.alt-view',
     'modules.data.tag',
     'modules.data.language',
+    'modules.data.jail', -- players jailed by staff stay in jail on later maps
 
     --- GUI
     'modules.gui.player-list',
