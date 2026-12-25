@@ -125,6 +125,7 @@ local Roles = {
         players        = {}, -- Contains the roles that players have
         auto_assign    = {}, -- Contains references to all roles which have auto assign conditions
         deferred_roles = {}, -- Contains the roles that are to be assigned to players when they are unjailed
+        withheld_roles = {}, -- Contains the roles that staff removed from players, see Roles.set_auto_assign_withheld
     },
     -- custom script events raised when player roles change
     events = {
@@ -134,9 +135,10 @@ local Roles = {
 }
 
 --- When global is loaded it will have the metatable re-assigned to the roles
-Global.register({ Roles.config.players, Roles.config.deferred_roles }, function(tbl)
+Global.register({ Roles.config.players, Roles.config.deferred_roles, Roles.config.withheld_roles }, function(tbl)
     Roles.config.players = tbl[1]
     Roles.config.deferred_roles = tbl[2]
+    Roles.config.withheld_roles = tbl[3]
 end)
 
 --- Getter.
@@ -976,6 +978,34 @@ local function role_update(event)
     end
 end
 
+--[[-- Sets whether a role is withheld from a player: auto assign then gives them neither this role nor a higher one, so
+that a role taken away by staff does not come back by itself. Assigning roles in any other way is not affected
+@tparam LuaPlayer player the player to withhold the role from
+@tparam ?string|table role the role to withhold, a role name or role object
+@tparam boolean state true to withhold the role, false to let auto assign give it again
+
+@usage-- Take a role from a player for good
+Roles.unassign_player(player, 'Regular', by_player_name)
+Roles.set_auto_assign_withheld(player, 'Regular', true)
+
+]]
+function Roles.set_auto_assign_withheld(player, role, state)
+    role = Roles.get_role_from_any(role)
+    if not role then return end
+    local withheld = Roles.config.withheld_roles[player.name] or {}
+    withheld[role.name] = state and true or nil
+    Roles.config.withheld_roles[player.name] = next(withheld) and withheld or nil
+end
+
+--- Whether this role, or a lower one, is withheld from the player
+local function is_withheld(player, role_name)
+    local index = Roles.config.roles[role_name].index
+    for withheld_name in pairs(Roles.config.withheld_roles[player.name] or {}) do
+        if index <= Roles.config.roles[withheld_name].index then return true end
+    end
+    return false
+end
+
 --[[-- Checks the auto assign conditions for a player now and gives them the roles whose condition passes;
 runs on join and every 60 seconds, call it when something the conditions depend on has changed
 @tparam LuaPlayer player the player to check
@@ -1006,7 +1036,7 @@ function Roles.auto_assign(player)
     local assigns, ctn = {}, 0
     -- Check roles with auto assign conditions and run the handler
     for role, condition in pairs(Roles.config.auto_assign) do
-        if not lookup[role] then
+        if not lookup[role] and not is_withheld(player, role) then
             local success, rtn = pcall(condition, player)
             if not success then
                 log{'expcore-roles.error-log-format-assign', role, rtn}

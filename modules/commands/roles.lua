@@ -30,6 +30,7 @@ Commands.new_command('assign-role', {'expcom-roles.description-assign-role'})
     local player_highest = Roles.get_player_highest_role(player)
 
     if player_highest.index < role.index then
+        Roles.set_auto_assign_withheld(action_player, role, false)
         Roles.assign_player(action_player, role, _C.get_actor_name(player))
 
     else
@@ -43,6 +44,7 @@ end)
 -- @tparam string role the name of the role to unassign from the player (autocompleted)
 -- nb: admin only (admin_only flag) and requires the command/unassign-role role permission
 -- nb: only roles strictly lower than the caller's highest role can be unassigned
+-- nb: a role that is given for play time stays away on this map until it is assigned again
 Commands.new_command('unassign-role', {'expcom-roles.description-unassign-role'})
 :add_param('player', false, 'player-role')
 :add_param('role', false, 'role')
@@ -53,6 +55,8 @@ Commands.new_command('unassign-role', {'expcom-roles.description-unassign-role'}
     local player_highest = Roles.get_player_highest_role(player)
 
     if player_highest.index < role.index then
+        -- or a role that comes with play time would be back within a minute
+        Roles.set_auto_assign_withheld(action_player, role, true)
         Roles.unassign_player(action_player, role, _C.get_actor_name(player))
 
     else
